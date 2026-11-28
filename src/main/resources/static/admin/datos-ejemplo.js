@@ -16,9 +16,17 @@
    - Una reserva ocupa desde el día de entrada hasta el día anterior a la salida
      (bloques de 24 h, de 10:00 a 10:00).
    - Los cobros de alquiler NO están en "movimientos": salen de reservas[].pagos.
-     "movimientos" guarda lo que se anota a mano (extras, propinas, gastos, pérdidas). */
+     "movimientos" guarda lo que se anota a mano (extras, propinas, gastos, pérdidas).
+   - Las fechas de las reservas actuales y próximas, los días cerrados, las habitaciones
+     por día, los días con pasadía y los precios NO se escriben aquí: vienen de
+     ../js/disponibilidad-ejemplo.js (compartido con la web pública, sin datos personales).
+     Aquí solo se añade lo privado: cliente, pagos, notas y transporte pedido. */
 (function () {
   'use strict';
+
+  var DISP = window.DISPONIBILIDAD_EJEMPLO;
+  if (!DISP) { return; } // sin el archivo compartido no hay datos: el panel muestra el error de carga
+  var CONFIG = DISP.config;
 
   var MS = 86400000;
 
@@ -152,7 +160,7 @@
     var bloques = entre(1, alta ? 4 : 3);
     if (dia + bloques > HOY - 2) { break; }
     var habitaciones = azar() < 0.55 ? 2 : 3;
-    var precio = habitaciones === 3 ? 150 : 100;
+    var precio = CONFIG.precioPorBloque[habitaciones];
     var total = precio * bloques;
     var cancelada = azar() < 0.07;
     var x = azar();
@@ -161,6 +169,7 @@
     var id = codigo();
     reservas.push({
       id: id,
+      tipo: 'estancia',
       clienteId: elegir(conEmail),
       entrada: iso(dia),
       salida: iso(dia + bloques),
@@ -235,56 +244,83 @@
     }
   }
 
-  // Reservas actuales y próximas (escritas a mano para que la maqueta tenga casos de todo tipo).
-  function reservaActual(o) {
-    var bloquesR = o.salida - o.entrada;
-    var precioR = o.habitaciones === 3 ? 150 : 100;
+  // Reservas actuales y próximas: las fechas, el tipo, las habitaciones y el estado vienen de
+  // la agenda compartida (DISP.agenda); aquí solo se añade la ficha privada de cada una.
+  // pagos: [días desde hoy, concepto, USD]. creada: [días desde hoy, 'HH:MM'].
+  var FICHAS = {
+    a01: { cliente: 'C02', huespedes: 6, creada: [-20, '11:20'], moneda: 'USD', origen: 'web',
+      pagos: [[-19, 'deposito', 150], [-2, 'resto', 150]] },
+    a02: { cliente: 'C04', huespedes: 4, creada: [-11, '19:05'], moneda: 'EUR', origen: 'web',
+      pagos: [[-10, 'deposito', 150]], nota: 'Cobrar el resto al llegar.' },
+    a03: { cliente: 'C06', huespedes: 5, creada: [-1, '16:30'], moneda: 'USD', origen: 'web',
+      transporte: {
+        trayecto: 'ida', pasajeros: 5,
+        ida: { lugar: 'provincia', provincia: 'Matanzas', municipio: 'Cárdenas', fecha: 5, hora: '08:30' }
+      } },
+    a04: { cliente: 'C08', huespedes: 3, creada: [-7, '10:40'], moneda: 'CUP', origen: 'whatsapp',
+      pagos: [[-6, 'deposito', 200]] },
+    a05: { cliente: 'C10', huespedes: 2, creada: [-3, '09:00'], moneda: 'USD', origen: 'whatsapp',
+      nota: 'Dijo que enviaría el depósito.' },
+    a06: { cliente: 'C11', huespedes: 6, creada: [-8, '18:45'], moneda: 'USD', origen: 'web',
+      nota: 'Canceló por cambio de vuelo.' },
+    // Pasadía: el precio se acordó con el cliente (el precio general de la pasadía está sin fijar).
+    a07: { cliente: 'C05', huespedes: 6, precioAcordado: 60, creada: [-4, '15:10'], moneda: 'USD', origen: 'whatsapp',
+      pagos: [[-3, 'deposito', 30]], nota: 'Cumpleaños familiar. Precio de la pasadía acordado por WhatsApp.' },
+    a08: { cliente: 'C03', huespedes: 6, creada: [-5, '12:10'], moneda: 'EUR', origen: 'telefono', deposito: 135,
+      pagos: [[-4, 'deposito', 135]], nota: 'Depósito negociado del 30 %.' },
+    a09: { cliente: 'C09', huespedes: 4, creada: [-1, '20:15'], moneda: 'USD', origen: 'telefono' },
+    a10: { cliente: 'C13', huespedes: 6, creada: [-2, '08:50'], moneda: 'USD', origen: 'web',
+      pagos: [[-2, 'deposito', 300]],
+      transporte: {
+        trayecto: 'ambos', pasajeros: 6,
+        ida: { lugar: 'aeropuerto', vuelo: 'XX 0000', fecha: 60, hora: '14:30' },
+        vuelta: { lugar: 'aeropuerto', vuelo: '', fecha: 64, hora: '07:00' }
+      } }
+  };
+
+  function tramo(t) {
+    if (!t) { return null; }
+    var copia = Object.assign({}, t);
+    copia.fecha = f(t.fecha);
+    return copia;
+  }
+
+  var idPorRef = {};
+  DISP.agenda.forEach(function (a) {
+    var o = FICHAS[a.ref];
+    if (!o) { return; }
+    var bloquesR = Math.round((Date.UTC(+a.salida.slice(0, 4), +a.salida.slice(5, 7) - 1, +a.salida.slice(8, 10)) -
+      Date.UTC(+a.entrada.slice(0, 4), +a.entrada.slice(5, 7) - 1, +a.entrada.slice(8, 10))) / MS);
+    var precioR = a.tipo === 'pasadia' ? o.precioAcordado : CONFIG.precioPorBloque[a.habitaciones];
     var idR = codigo();
+    idPorRef[a.ref] = idR;
     reservas.push({
       id: idR,
+      tipo: a.tipo,                 // estancia | pasadia
       clienteId: o.cliente,
-      entrada: f(o.entrada),
-      salida: f(o.salida),
-      habitaciones: o.habitaciones,
+      entrada: a.entrada,
+      salida: a.salida,
+      habitaciones: a.habitaciones, // null en una pasadía
       huespedes: o.huespedes,
-      estado: o.estado,
+      estado: a.estado,
       creada: f(o.creada[0]) + 'T' + o.creada[1],
       origen: o.origen,
-      precioPorBloque: precioR,
+      precioPorBloque: precioR,     // en una pasadía: el precio acordado (1 bloque)
       deposito: o.deposito !== undefined ? o.deposito : precioR * bloquesR / 2,
       moneda: o.moneda,
       tasa: tasaDe(o.moneda, HOY),
       pagos: (o.pagos || []).map(function (p) { return pago(HOY + p[0], p[2], o.moneda, p[1]); }),
+      transporte: o.transporte ? {
+        trayecto: o.transporte.trayecto,   // ida | vuelta | ambos
+        pasajeros: o.transporte.pasajeros,
+        ida: tramo(o.transporte.ida),
+        vuelta: tramo(o.transporte.vuelta)
+      } : null,
       nota: o.nota || ''
     });
-    return idR;
-  }
-
-  var rSale = reservaActual({ cliente: 'C02', entrada: -2, salida: 0, habitaciones: 3, huespedes: 6,
-    estado: 'confirmada', creada: [-20, '11:20'], moneda: 'USD', origen: 'web',
-    pagos: [[-19, 'deposito', 150], [-2, 'resto', 150]] });
-  var rEntra = reservaActual({ cliente: 'C04', entrada: 0, salida: 3, habitaciones: 2, huespedes: 4,
-    estado: 'confirmada', creada: [-11, '19:05'], moneda: 'EUR', origen: 'web',
-    pagos: [[-10, 'deposito', 150]], nota: 'Cobrar el resto al llegar.' });
-  reservaActual({ cliente: 'C06', entrada: 5, salida: 7, habitaciones: 3, huespedes: 5,
-    estado: 'pendiente', creada: [-1, '16:30'], moneda: 'USD', origen: 'web' });
-  reservaActual({ cliente: 'C08', entrada: 10, salida: 14, habitaciones: 2, huespedes: 3,
-    estado: 'confirmada', creada: [-7, '10:40'], moneda: 'CUP', origen: 'whatsapp',
-    pagos: [[-6, 'deposito', 200]] });
-  reservaActual({ cliente: 'C10', entrada: 19, salida: 21, habitaciones: 2, huespedes: 2,
-    estado: 'pendiente', creada: [-3, '09:00'], moneda: 'USD', origen: 'whatsapp',
-    nota: 'Dijo que enviaría el depósito.' });
-  reservaActual({ cliente: 'C11', entrada: 24, salida: 26, habitaciones: 3, huespedes: 6,
-    estado: 'cancelada', creada: [-8, '18:45'], moneda: 'USD', origen: 'web',
-    nota: 'Canceló por cambio de vuelo.' });
-  reservaActual({ cliente: 'C03', entrada: 30, salida: 33, habitaciones: 3, huespedes: 6,
-    estado: 'confirmada', creada: [-5, '12:10'], moneda: 'EUR', origen: 'telefono', deposito: 135,
-    pagos: [[-4, 'deposito', 135]], nota: 'Depósito negociado del 30 %.' });
-  reservaActual({ cliente: 'C09', entrada: 45, salida: 47, habitaciones: 2, huespedes: 4,
-    estado: 'pendiente', creada: [-1, '20:15'], moneda: 'USD', origen: 'telefono' });
-  reservaActual({ cliente: 'C13', entrada: 60, salida: 64, habitaciones: 3, huespedes: 6,
-    estado: 'confirmada', creada: [-2, '08:50'], moneda: 'USD', origen: 'web',
-    pagos: [[-2, 'deposito', 300]] });
+  });
+  var rSale = idPorRef.a01;
+  var rEntra = idPorRef.a02;
 
   movimiento(HOY - 2, 'ingreso', 'transporte', 50, 'USD', 'Traslado aeropuerto–casa (auto de 7 plazas con chofer)', rSale);
   movimiento(HOY - 1, 'ingreso', 'gastronomia', 60, 'USD', 'Cena criolla para 6 personas', rSale);
@@ -301,12 +337,17 @@
   var diaPasadoLibre = HOY - 9;
   while (ocupado(diaPasadoLibre)) { diaPasadoLibre -= 1; }
 
+  // Detalle privado de los días cerrados que vienen del archivo compartido.
+  var NOTAS_CERRADOS = {};
+  NOTAS_CERRADOS[f(16)] = 'Pintura de la terraza';
+  NOTAS_CERRADOS[f(17)] = 'Pintura de la terraza';
+  NOTAS_CERRADOS[f(40)] = 'Visita familiar';
+
   var bloqueos = [
-    { fecha: iso(diaPasadoLibre), motivo: 'mantenimiento', nota: 'Revisión del aire acondicionado' },
-    { fecha: f(16), motivo: 'mantenimiento', nota: 'Pintura de la terraza' },
-    { fecha: f(17), motivo: 'mantenimiento', nota: 'Pintura de la terraza' },
-    { fecha: f(40), motivo: 'uso-propio', nota: 'Visita familiar' }
-  ];
+    { fecha: iso(diaPasadoLibre), motivo: 'mantenimiento', nota: 'Revisión del aire acondicionado' }
+  ].concat(DISP.cerrados.map(function (c) {
+    return { fecha: c.fecha, motivo: c.motivo, nota: NOTAS_CERRADOS[c.fecha] || '' };
+  }));
 
   /* ---------- Visitas a la web (estadística anónima) ----------
      unicos: un identificador anónimo por navegador; sesiones: nueva tras 30 min sin actividad. */
@@ -333,12 +374,19 @@
     negocio: {
       nombre: 'Casita de Tercera',
       lugar: 'Costamar, La Habana',
-      horaCambio: '10:00',
-      maxHuespedes: 6,
-      precioPorBloque: { 2: 100, 3: 150 },   // USD por cada 24 h
-      porcentajeDeposito: 50,                 // negociable en cada reserva
-      horasCaducidadPendiente: 48             // provisional
+      horaCambio: CONFIG.horaCambio,
+      maxHuespedes: CONFIG.maxHuespedes,
+      habitacionesTotales: CONFIG.habitacionesTotales,
+      precioPorBloque: CONFIG.precioPorBloque,        // USD por cada 24 h; null = sin fijar
+      porcentajeDeposito: CONFIG.porcentajeDeposito,  // negociable en cada reserva
+      horasCaducidadPendiente: 48                     // provisional
     },
+    // Pasadía y transporte (precios null = sin fijar). Se editan en servicios.html.
+    servicios: { pasadia: CONFIG.pasadia, transporte: CONFIG.transporte },
+    // Habitaciones disponibles por día ('AAAA-MM-DD' → número); los días ausentes tienen todas.
+    habitaciones: DISP.habitaciones,
+    // Días en que se acepta pasadía ('AAAA-MM-DD').
+    pasadiaDias: DISP.pasadiaDias,
     tasasVigentes: { EUR: tasaEUR(HOY), CUP: tasaCUP(HOY) },
     clientes: clientes,
     reservas: reservas,

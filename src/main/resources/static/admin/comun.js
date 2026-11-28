@@ -261,6 +261,9 @@
     },
     MOTIVOS: { mantenimiento: 'Mantenimiento', 'uso-propio': 'Uso propio', otro: 'Otro motivo' },
     ORIGENES: { web: 'Página web', telefono: 'Teléfono', whatsapp: 'WhatsApp' },
+    TIPOS_RESERVA: { estancia: 'Estancia', pasadia: 'Pasadía' },
+    TRAYECTOS: { ida: 'Solo llegada a la casa', vuelta: 'Solo regreso desde la casa', ambos: 'Llegada y regreso' },
+    LUGARES: { aeropuerto: 'Aeropuerto José Martí (La Habana)', direccion: 'Dirección exacta', provincia: 'Solo la provincia' },
     CONCEPTOS: { deposito: 'Depósito', resto: 'Resto del pago', pago: 'Pago' },
     categoriasDe: function (tipo) {
       if (tipo === 'ingreso') { return catalogo.CATEGORIAS_INGRESO; }
@@ -459,9 +462,51 @@
       var hasta = desde + diasDelMes(mes.anio, mes.mes) - 1;
       return { desde: desde, hasta: hasta };
     },
-    /* Precio por bloque según habitaciones (datos.negocio). */
+    /* Precio por bloque según habitaciones (datos.negocio). null = sin fijar en «Servicios». */
     precio: function (datos, habitaciones) {
-      return datos.negocio.precioPorBloque[habitaciones] || 0;
+      var v = datos.negocio.precioPorBloque[habitaciones];
+      return typeof v === 'number' && v > 0 ? v : null;
+    },
+    esPasadia: function (r) {
+      return r.tipo === 'pasadia';
+    },
+    /* Habitaciones disponibles un día (0 = cerrado). Los días sin dato tienen todas. */
+    habitacionesDia: function (datos, n) {
+      var v = datos.habitaciones[aISO(n)];
+      return typeof v === 'number' ? v : datos.negocio.habitacionesTotales;
+    },
+    /* Mínimo de habitaciones disponibles en las noches [desde, hasta). */
+    habitacionesLibres: function (datos, desde, hasta) {
+      var min = datos.negocio.habitacionesTotales;
+      for (var d = desde; d < hasta; d++) { min = Math.min(min, calc.habitacionesDia(datos, d)); }
+      return min;
+    },
+    /* El dueño acepta pasadía ese día (y las pasadías están activas en «Servicios»). */
+    pasadiaPermitida: function (datos, n) {
+      return Boolean(datos.servicios.pasadia.activa) && datos.pasadiaDias.indexOf(aISO(n)) > -1;
+    },
+    /* "3 habitaciones · 5 huéspedes" o "Pasadía · 6 personas". */
+    textoGrupo: function (r) {
+      var personas = r.huespedes + (r.huespedes === 1 ? ' persona' : ' personas');
+      if (calc.esPasadia(r)) { return 'Pasadía · ' + personas; }
+      return r.habitaciones + (r.habitaciones === 1 ? ' habitación' : ' habitaciones') + ' · ' +
+        r.huespedes + (r.huespedes === 1 ? ' huésped' : ' huéspedes');
+    },
+    /* Un tramo del transporte en una línea: "Aeropuerto José Martí (La Habana), vuelo XX 0000 · sáb 5 dic, 14:30". */
+    textoTramo: function (t) {
+      if (!t) { return ''; }
+      var lugar = catalogo.LUGARES[t.lugar] || t.lugar;
+      if (t.lugar === 'aeropuerto' && t.vuelo) { lugar += ', vuelo ' + t.vuelo; }
+      if (t.lugar === 'direccion') {
+        lugar = [t.direccion, t.entreCalles ? 'entre ' + t.entreCalles : '', t.municipio, t.provincia]
+          .filter(Boolean).join(', ');
+        if (t.referencia) { lugar += ' (' + t.referencia + ')'; }
+      }
+      if (t.lugar === 'provincia') {
+        lugar = (t.municipio ? t.municipio + ', ' : '') + t.provincia + ' (dirección por WhatsApp)';
+      }
+      var cuando = t.fecha ? fecha.corta(deISO(t.fecha)) + (t.hora ? ', ' + t.hora : '') : '';
+      return lugar + (cuando ? ' · ' + cuando : '');
     },
     siguienteId: function (lista, prefijo) {
       var max = 0;

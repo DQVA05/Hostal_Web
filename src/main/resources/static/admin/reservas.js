@@ -4,7 +4,9 @@
      saldo, moneda, tasa y extras vendidos.
    - Cambio de estado con confirmación; cancelar libera las fechas.
    - Pendientes: plazo de 48 h (provisional).
-   - Alta manual (teléfono/WhatsApp) que rechaza fechas ocupadas o desactivadas.
+   - Alta manual (teléfono/WhatsApp) de una estancia o una pasadía; rechaza fechas ocupadas
+     o desactivadas y solo ofrece las habitaciones disponibles en esas fechas.
+   - Detalle del transporte pedido por el cliente (si lo pidió).
    Parámetros: ?id=R-0000 abre el detalle, ?nueva=1 abre el alta, ?cliente=C00 elige
    el cliente, ?filtro=pendiente|confirmada|completada|cancelada.
    Nada se guarda. TODO backend: GET/POST /api/reservas, PATCH /api/reservas/{id}/estado,
@@ -49,7 +51,17 @@
       emailError: $('nueva-email-error'),
       ofertas: $('nueva-ofertas'),
       entrada: $('nueva-entrada'),
+      entradaEtiqueta: $('nueva-entrada-etiqueta'),
       entradaError: $('nueva-entrada-error'),
+      salidaCampo: $('nueva-salida-campo'),
+      habGrupo: $('nueva-habitaciones-grupo'),
+      habAyuda: $('nueva-habitaciones-ayuda'),
+      habError: $('nueva-habitaciones-error'),
+      precioPasadiaCampo: $('nueva-precio-pasadia-campo'),
+      precioPasadia: $('nueva-precio-pasadia'),
+      precioPasadiaAyuda: $('nueva-precio-pasadia-ayuda'),
+      precioPasadiaError: $('nueva-precio-pasadia-error'),
+      huespedesEtiqueta: $('nueva-huespedes-etiqueta'),
       salida: $('nueva-salida'),
       salidaError: $('nueva-salida-error'),
       fechasError: $('nueva-fechas-error'),
@@ -190,9 +202,11 @@
           h('span', { class: 'item-titulo', text: A.calc.nombreCliente(datos, r.clienteId) }),
           A.insigniaEstado(r.estado)
         ]),
-        h('p', { class: 'item-linea', text: 'Entrada ' + F.corta(F.deISO(r.entrada)) + ' · Salida ' + F.corta(F.deISO(r.salida)) }),
-        h('p', { class: 'item-linea texto-suave', text: r.id + ' · ' + bloques + (bloques === 1 ? ' bloque' : ' bloques') +
-          ' de 24 h · ' + r.habitaciones + ' habitaciones · ' + r.huespedes + (r.huespedes === 1 ? ' huésped' : ' huéspedes') }),
+        h('p', { class: 'item-linea', text: A.calc.esPasadia(r) ? 'Pasadía el ' + F.corta(F.deISO(r.entrada))
+          : 'Entrada ' + F.corta(F.deISO(r.entrada)) + ' · Salida ' + F.corta(F.deISO(r.salida)) }),
+        h('p', { class: 'item-linea texto-suave', text: r.id + ' · ' + (A.calc.esPasadia(r) ? ''
+          : bloques + (bloques === 1 ? ' bloque' : ' bloques') + ' de 24 h · ') + A.calc.textoGrupo(r) +
+          (r.transporte ? ' · con transporte' : '') }),
         r.estado !== 'cancelada' ? h('p', { class: 'item-linea' }, [
           'Total ' + D.usd(A.calc.total(r)) + ' · ',
           h('span', { class: saldo > 0 ? 'negativo' : 'positivo', text: saldo > 0 ? 'Falta ' + D.usd(saldo) : 'Pagada' })
@@ -253,15 +267,19 @@
           h('span', { text: 'Reserva cancelada: sus fechas están libres en el calendario.' })]));
       }
 
-      cuerpo.appendChild(h('h3', { class: 'seccion', style: 'margin-top: 1rem', text: 'Estancia' }));
+      var pasadia = A.calc.esPasadia(r);
+      cuerpo.appendChild(h('h3', { class: 'seccion', style: 'margin-top: 1rem', text: pasadia ? 'Pasadía' : 'Estancia' }));
       cuerpo.appendChild(h('dl', { class: 'datos' }, [
+        fila('Tipo', pasadia ? 'Pasadía (un solo día, sin dormir)' : 'Estancia (bloques de 24 h)'),
         fila('Teléfono', c ? c.telefono : '—'),
         fila('Correo', c && c.email ? c.email : 'No dejó correo'),
-        fila('Entrada', F.mediaConAnio(F.deISO(r.entrada)) + ', ' + datos.negocio.horaCambio),
-        fila('Salida', F.mediaConAnio(F.deISO(r.salida)) + ', ' + datos.negocio.horaCambio),
-        fila('Bloques de 24 h', String(bloques)),
-        fila('Habitaciones', String(r.habitaciones)),
-        fila('Huéspedes', String(r.huespedes)),
+        pasadia ? fila('Día', F.mediaConAnio(F.deISO(r.entrada)) +
+          (datos.servicios.pasadia.horario ? ', ' + datos.servicios.pasadia.horario : ''))
+          : fila('Entrada', F.mediaConAnio(F.deISO(r.entrada)) + ', ' + datos.negocio.horaCambio),
+        pasadia ? null : fila('Salida', F.mediaConAnio(F.deISO(r.salida)) + ', ' + datos.negocio.horaCambio),
+        pasadia ? null : fila('Bloques de 24 h', String(bloques)),
+        pasadia ? null : fila('Habitaciones', String(r.habitaciones)),
+        fila(pasadia ? 'Personas' : 'Huéspedes', String(r.huespedes)),
         fila('Reservó por', A.catalogo.ORIGENES[r.origen] || r.origen),
         fila('Fecha de la reserva', F.momento(F.deMomento(r.creada)))
       ]));
@@ -269,7 +287,7 @@
       cuerpo.appendChild(h('h3', { class: 'seccion', style: 'margin-top: 1rem', text: 'Dinero' }));
       var porcentaje = total ? Math.round(r.deposito / total * 100) : 0;
       cuerpo.appendChild(h('dl', { class: 'datos' }, [
-        fila('Precio por bloque', D.usd(r.precioPorBloque)),
+        fila(pasadia ? 'Precio acordado' : 'Precio por bloque', D.usd(r.precioPorBloque)),
         fila('Total', textoDinero(total, r.moneda, r.tasa)),
         fila('Depósito acordado', D.usd(r.deposito) + ' (' + porcentaje + ' %)'),
         fila('Pagado', D.usd(pagado)),
@@ -281,6 +299,20 @@
             text: r.estado === 'cancelada' ? 'Nada (cancelada)' : (saldo > 0 ? textoDinero(saldo, r.moneda, r.tasa) : 'Nada') })
         ])
       ]));
+
+      if (r.transporte) {
+        var t = r.transporte;
+        cuerpo.appendChild(h('h3', { class: 'seccion', style: 'margin-top: 1rem' }, [A.icono('auto'), ' Transporte pedido']));
+        cuerpo.appendChild(h('dl', { class: 'datos' }, [
+          fila('Trayecto', A.catalogo.TRAYECTOS[t.trayecto] || t.trayecto),
+          t.ida ? fila('Recogida (llegada)', A.calc.textoTramo(t.ida)) : null,
+          t.vuelta ? fila('Destino (regreso)', A.calc.textoTramo(t.vuelta)) : null,
+          fila('Pasajeros', String(t.pasajeros)),
+          t.ida && t.ida.mapa ? fila('Mapa (llegada)', t.ida.mapa) : null,
+          t.vuelta && t.vuelta.mapa ? fila('Mapa (regreso)', t.vuelta.mapa) : null
+        ]));
+        cuerpo.appendChild(h('p', { class: 'texto-suave', text: 'Cuando cobre el transporte, anótelo como extra para que sume en «Dinero».' }));
+      }
 
       cuerpo.appendChild(h('h3', { class: 'seccion', style: 'margin-top: 1rem', text: 'Pagos recibidos' }));
       if (!r.pagos.length) {
@@ -438,18 +470,80 @@
       el.cliente.value = elegido || '';
     }
 
-    function rellenarHabitaciones() {
+    function tipoNueva() {
+      return radio(el.fNueva, 'tipo-reserva') === 'pasadia' ? 'pasadia' : 'estancia';
+    }
+
+    /* Fechas elegidas en el alta. En una pasadía la salida es el día siguiente (ocupa un día). */
+    function fechasNueva() {
+      var entrada = F.deISO(el.entrada.value);
+      var salida = tipoNueva() === 'pasadia' ? entrada + 1 : F.deISO(el.salida.value);
+      if (isNaN(entrada) || isNaN(salida) || salida <= entrada) { return null; }
+      return { entrada: entrada, salida: salida };
+    }
+
+    /* Solo se pueden elegir las habitaciones disponibles en TODAS las noches y con precio fijado. */
+    function actualizarHabitaciones() {
+      var total = datos.negocio.habitacionesTotales;
+      var f = fechasNueva();
+      var libres = f ? A.calc.habitacionesLibres(datos, f.entrada, f.salida) : total;
+      var elegida = Number(radio(el.fNueva, 'habitaciones'));
       A.vaciar(el.habitaciones);
-      Object.keys(datos.negocio.precioPorBloque).forEach(function (n) {
-        el.habitaciones.appendChild(h('label', { class: 'opcion' }, [
-          h('input', { type: 'radio', name: 'habitaciones', value: n }),
-          h('span', { text: n + ' habitaciones · ' + D.usd(datos.negocio.precioPorBloque[n]) + ' cada 24 h' })
+      var validas = [];
+      for (var n = 1; n <= total; n++) {
+        var precio = A.calc.precio(datos, n);
+        var cabe = n <= libres;
+        var nombre = n + (n === 1 ? ' habitación' : ' habitaciones');
+        var texto = !cabe ? nombre + ' · no disponibles en esas fechas'
+          : (precio === null ? nombre + ' · precio sin fijar (vea «Servicios y precios»)' : nombre + ' · ' + D.usd(precio) + ' cada 24 h');
+        var vale = cabe && precio !== null;
+        if (vale) { validas.push(n); }
+        el.habitaciones.appendChild(h('label', { class: 'opcion' + (vale ? '' : ' opcion-inactiva') }, [
+          h('input', { type: 'radio', name: 'habitaciones', value: String(n), disabled: !vale }),
+          h('span', { text: texto })
         ]));
-      });
-      A.vaciar(el.huespedes);
-      for (var i = 1; i <= datos.negocio.maxHuespedes; i++) {
-        el.huespedes.appendChild(h('option', { value: String(i), text: i + (i === 1 ? ' huésped' : ' huéspedes') }));
       }
+      // Se mantiene la elegida si sigue valiendo; si no, la mayor que valga.
+      var marcar = validas.indexOf(elegida) > -1 ? elegida : (validas.length ? validas[validas.length - 1] : null);
+      if (marcar !== null) {
+        el.fNueva.querySelector('input[name="habitaciones"][value="' + marcar + '"]').checked = true;
+      }
+      el.habAyuda.textContent = f && libres < total
+        ? 'En esas fechas solo hay ' + libres + (libres === 1 ? ' habitación disponible.' : ' habitaciones disponibles.')
+        : 'La casa tiene ' + total + ' habitaciones.';
+      A.errorCampo(el.habGrupo, el.habError, validas.length ? '' :
+        'En esas fechas no hay ninguna opción con precio fijado. Fije el precio en «Servicios y precios» o elija otras fechas.');
+    }
+
+    function rellenarHuespedes() {
+      var pasadia = tipoNueva() === 'pasadia';
+      var max = pasadia && datos.servicios.pasadia.maxPersonas ? datos.servicios.pasadia.maxPersonas : datos.negocio.maxHuespedes;
+      var antes = el.huespedes.value || '2';
+      A.vaciar(el.huespedes);
+      for (var i = 1; i <= max; i++) {
+        el.huespedes.appendChild(h('option', { value: String(i),
+          text: i + (pasadia ? (i === 1 ? ' persona' : ' personas') : (i === 1 ? ' huésped' : ' huéspedes')) }));
+      }
+      el.huespedes.value = Number(antes) <= max ? antes : String(max);
+      el.huespedesEtiqueta.textContent = pasadia ? 'Personas' : 'Huéspedes';
+    }
+
+    /* Estancia o pasadía: muestra solo los campos que corresponden. */
+    function tipoReserva() {
+      var pasadia = tipoNueva() === 'pasadia';
+      el.salidaCampo.hidden = pasadia;
+      el.habGrupo.hidden = pasadia;
+      el.precioPasadiaCampo.hidden = !pasadia;
+      el.entradaEtiqueta.textContent = pasadia ? 'Día de la pasadía' : 'Día de entrada (a las ' + datos.negocio.horaCambio + ')';
+      var precioGeneral = datos.servicios.pasadia.precio;
+      el.precioPasadiaAyuda.textContent = precioGeneral
+        ? 'Precio general de la pasadía: ' + D.usd(precioGeneral) + '. Cámbielo si acordó otro.'
+        : 'El precio general de la pasadía no está fijado en «Servicios y precios»: escriba el que acordó con el cliente.';
+      if (pasadia && !el.precioPasadia.value && precioGeneral) {
+        el.precioPasadia.value = String(precioGeneral).replace('.', ',');
+      }
+      rellenarHuespedes();
+      actualizarHabitaciones();
     }
 
     function primerDiaLibre(desde) {
@@ -459,13 +553,20 @@
     }
 
     function calculoNueva() {
-      var entrada = F.deISO(el.entrada.value);
-      var salida = F.deISO(el.salida.value);
-      var hab = radio(el.fNueva, 'habitaciones');
-      if (isNaN(entrada) || isNaN(salida) || salida <= entrada || !hab) { return null; }
-      var bloques = salida - entrada;
-      var precio = A.calc.precio(datos, Number(hab));
-      return { entrada: entrada, salida: salida, bloques: bloques, precio: precio, total: precio * bloques, habitaciones: Number(hab) };
+      var f = fechasNueva();
+      if (!f) { return null; }
+      var bloques = f.salida - f.entrada;
+      if (tipoNueva() === 'pasadia') {
+        var acordado = D.leer(el.precioPasadia.value);
+        if (!(acordado > 0)) { return null; }
+        return { tipo: 'pasadia', entrada: f.entrada, salida: f.salida, bloques: 1, precio: D.r2(acordado),
+          total: D.r2(acordado), habitaciones: null };
+      }
+      var hab = Number(radio(el.fNueva, 'habitaciones'));
+      var precio = hab ? A.calc.precio(datos, hab) : null;
+      if (!hab || precio === null || hab > A.calc.habitacionesLibres(datos, f.entrada, f.salida)) { return null; }
+      return { tipo: 'estancia', entrada: f.entrada, salida: f.salida, bloques: bloques, precio: precio,
+        total: precio * bloques, habitaciones: hab };
     }
 
     function actualizarNueva() {
@@ -475,13 +576,16 @@
       A.vaciar(el.precio);
       el.precio.appendChild(A.icono('dinero'));
       if (!calc) {
-        el.precio.appendChild(h('p', { text: 'Elija las fechas y las habitaciones para ver el precio.' }));
+        el.precio.appendChild(h('p', { text: tipoNueva() === 'pasadia'
+          ? 'Elija el día y escriba el precio acordado para ver el total.'
+          : 'Elija las fechas y las habitaciones para ver el precio.' }));
       } else {
         el.precio.appendChild(h('div', null, [
           h('p', { class: 'item-titulo', text: 'Total: ' + D.usd(calc.total) +
             (moneda !== 'USD' && tasa > 0 ? ' (≈ ' + D.monto(D.deUSD(calc.total, moneda, tasa), moneda) + ')' : '') }),
-          h('p', { class: 'texto-suave', text: calc.bloques + (calc.bloques === 1 ? ' bloque' : ' bloques') + ' de 24 h × ' +
-            D.usd(calc.precio) + '. Los extras se cobran aparte.' })
+          h('p', { class: 'texto-suave', text: (calc.tipo === 'pasadia' ? 'Pasadía de un día. '
+            : calc.bloques + (calc.bloques === 1 ? ' bloque' : ' bloques') + ' de 24 h × ' + D.usd(calc.precio) + '. ') +
+            'Los extras se cobran aparte.' })
         ]));
         if (!depositoEditado) {
           el.deposito.value = String(D.r2(calc.total * datos.negocio.porcentajeDeposito / 100)).replace('.', ',');
@@ -494,8 +598,10 @@
     }
 
     function comprobarFechas() {
+      var campoFechas = tipoNueva() === 'pasadia' ? el.entrada : el.salida;
       A.errorCampo(el.salida, el.fechasError, '');
-      var calc = calculoNueva();
+      A.errorCampo(el.entrada, el.fechasError, '');
+      var calc = fechasNueva();
       if (!calc) { return true; }
       var conflictos = A.calc.conflictos(datos, calc.entrada, calc.salida);
       if (!conflictos.length) { return true; }
@@ -503,7 +609,7 @@
       var lista = conflictos.slice(0, 3).map(function (c) {
         return F.corta(c.dia) + ' (' + motivos[c.motivo] + (c.reserva ? ' ' + c.reserva.id : '') + ')';
       }).join(', ');
-      A.errorCampo(el.salida, el.fechasError, 'Esas fechas no están libres: ' + lista +
+      A.errorCampo(campoFechas, el.fechasError, (tipoNueva() === 'pasadia' ? 'Ese día no está libre: ' : 'Esas fechas no están libres: ') + lista +
         (conflictos.length > 3 ? ' y ' + (conflictos.length - 3) + ' días más' : '') + '. Elija otras fechas.');
       return false;
     }
@@ -527,7 +633,8 @@
     function limpiarErroresNueva() {
       [[el.cliente, el.clienteError], [el.nombre, el.nombreError], [el.telefono, el.telefonoError],
         [el.email, el.emailError], [el.entrada, el.entradaError], [el.salida, el.salidaError],
-        [el.salida, el.fechasError], [el.tasa, el.tasaError], [el.deposito, el.depositoError]]
+        [el.salida, el.fechasError], [el.entrada, el.fechasError], [el.tasa, el.tasaError], [el.deposito, el.depositoError],
+        [el.habGrupo, el.habError], [el.precioPasadia, el.precioPasadiaError]]
         .forEach(function (p) { A.errorCampo(p[0], p[1], ''); });
     }
 
@@ -544,7 +651,12 @@
       el.salida.min = F.aISO(diaHoy + 1);
       el.entrada.value = F.aISO(libre);
       el.salida.value = F.aISO(libre + 1);
+      marcar(el.fNueva, 'tipo-reserva', 'estancia');
+      el.precioPasadia.value = '';
+      el.huespedes.value = '2';
+      tipoReserva();
       marcar(el.fNueva, 'habitaciones', '2');
+      actualizarHabitaciones();
       el.huespedes.value = '2';
       marcar(el.fNueva, 'nueva-moneda', 'USD');
       marcar(el.fNueva, 'pagado', 'no');
@@ -579,11 +691,26 @@
       var salida = F.deISO(el.salida.value);
       if (isNaN(entrada)) { error(el.entrada, el.entradaError, 'Elija el día de entrada.'); }
       else if (entrada < diaHoy) { error(el.entrada, el.entradaError, 'La entrada no puede ser un día que ya pasó.'); }
-      if (isNaN(salida)) { error(el.salida, el.salidaError, 'Elija el día de salida.'); }
-      else if (!isNaN(entrada) && salida <= entrada) {
-        error(el.salida, el.salidaError, 'La salida tiene que ser después de la entrada (al menos un día).');
+      var pasadia = tipoNueva() === 'pasadia';
+      if (!pasadia) {
+        if (isNaN(salida)) { error(el.salida, el.salidaError, 'Elija el día de salida.'); }
+        else if (!isNaN(entrada) && salida <= entrada) {
+          error(el.salida, el.salidaError, 'La salida tiene que ser después de la entrada (al menos un día).');
+        }
       }
-      if (!primero && !comprobarFechas()) { primero = el.salida; }
+      if (!primero && !comprobarFechas()) { primero = pasadia ? el.entrada : el.salida; }
+      if (pasadia) {
+        if (!(D.leer(el.precioPasadia.value) > 0)) {
+          error(el.precioPasadia, el.precioPasadiaError, 'Escriba el precio que acordó, en dólares. Por ejemplo: 60.');
+        }
+      } else if (!primero && fechasNueva()) {
+        var habElegida = Number(radio(el.fNueva, 'habitaciones'));
+        var habLibres = A.calc.habitacionesLibres(datos, fechasNueva().entrada, fechasNueva().salida);
+        if (!habElegida || habElegida > habLibres || A.calc.precio(datos, habElegida) === null) {
+          error(el.habGrupo, el.habError, 'Elija cuántas habitaciones (en esas fechas hay ' + habLibres + ' disponibles).');
+          primero = el.fNueva.querySelector('input[name="habitaciones"]:not(:disabled)') || el.entrada;
+        }
+      }
       var moneda = radio(el.fNueva, 'nueva-moneda') || 'USD';
       var tasa = 1;
       if (moneda !== 'USD') {
@@ -633,6 +760,7 @@
       var id = A.calc.siguienteId(datos.reservas, 'R-');
       var r = {
         id: id,
+        tipo: v.calc.tipo,
         clienteId: clienteId,
         entrada: F.aISO(v.calc.entrada),
         salida: F.aISO(v.calc.salida),
@@ -648,14 +776,17 @@
         pagos: v.pagado && v.deposito > 0 ? [{
           fecha: F.aISO(F.hoy()), monto: D.deUSD(v.deposito, v.moneda, v.tasa), moneda: v.moneda, tasa: v.tasa, concepto: 'deposito'
         }] : [],
+        transporte: null,
         nota: el.nota.value.trim()
       };
       datos.reservas = datos.reservas.concat([r]);
       A.cerrarDialogo(el.dNueva);
       if (filtro !== 'todas' && filtro !== r.estado) { filtro = 'todas'; }
       repintar();
-      A.aviso('Reserva ' + id + ' guardada (' + A.catalogo.ESTADOS[r.estado].nombre.toLowerCase() + '): ' +
-        F.corta(v.calc.entrada) + ' – ' + F.corta(v.calc.salida) + ', ' + D.usd(v.calc.total) + '.', {
+      A.aviso((v.calc.tipo === 'pasadia' ? 'Pasadía ' : 'Reserva ') + id + ' guardada (' +
+        A.catalogo.ESTADOS[r.estado].nombre.toLowerCase() + '): ' +
+        (v.calc.tipo === 'pasadia' ? F.corta(v.calc.entrada) : F.corta(v.calc.entrada) + ' – ' + F.corta(v.calc.salida)) +
+        ', ' + D.usd(v.calc.total) + '.', {
         deshacer: function () {
           datos.reservas = antesReservas;
           datos.clientes = antesClientes;
@@ -780,6 +911,12 @@
       var n = e.target.name;
       if (n === 'tipo-cliente') { tipoCliente(); }
       if (n === 'nueva-moneda') { actualizarMonedaNueva(true); return; }
+      if (n === 'tipo-reserva') {
+        tipoReserva();
+        actualizarNueva();
+        comprobarFechas();
+        return;
+      }
       if (e.target === el.entrada) {
         // Si la salida queda antes de la entrada, se propone una noche más.
         var ent = F.deISO(el.entrada.value);
@@ -787,6 +924,7 @@
         if (!isNaN(ent)) { el.salida.min = F.aISO(ent + 1); }
       }
       if (e.target === el.entrada || e.target === el.salida || n === 'habitaciones') {
+        if (n !== 'habitaciones') { actualizarHabitaciones(); }
         actualizarNueva();
         comprobarFechas();
         return;
@@ -794,6 +932,7 @@
       actualizarNueva();
     });
     el.tasa.addEventListener('input', actualizarNueva);
+    el.precioPasadia.addEventListener('input', actualizarNueva);
     el.deposito.addEventListener('input', function () { depositoEditado = true; });
 
     el.pagoCancelar.addEventListener('click', function () { A.cerrarDialogo(el.dPago); });
@@ -807,7 +946,8 @@
     el.pagoTasa.addEventListener('input', function () { ponerMontoSugerido(); equivalentePago(); });
 
     /* ---------- Arranque ---------- */
-    rellenarHabitaciones();
+    rellenarHuespedes();
+    actualizarHabitaciones();
     pintarFiltros();
     pintarLista();
     var idParam = A.parametro('id');

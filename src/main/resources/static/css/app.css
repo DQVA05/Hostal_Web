@@ -29,6 +29,7 @@
   --sobre-acento: #FFFFFF;
   --borde-suave: #D5D9D3;          /* separadores decorativos */
   --rango: #E3E8EC;                /* días dentro de la estancia */
+  --rango-estancia: #CFDBE6;       /* relleno de la estancia en el calendario; el borde lo da --principal */
   --desactivado: #8A9196;          /* días no disponibles */
   --inactivo-fondo: #E6E8E4;       /* botones deshabilitados */
   --inactivo-borde: #D0D4CE;
@@ -94,6 +95,7 @@
     --sobre-acento: #11161B;
     --borde-suave: #2E3A44;
     --rango: #2A3A48;
+    --rango-estancia: #33506A;
     --desactivado: #6F7A84;
     --inactivo-fondo: #252E36;
     --inactivo-borde: #34404A;
@@ -127,6 +129,7 @@
   --sobre-acento: #11161B;
   --borde-suave: #2E3A44;
   --rango: #2A3A48;
+  --rango-estancia: #33506A;
   --desactivado: #6F7A84;
   --inactivo-fondo: #252E36;
   --inactivo-borde: #34404A;
@@ -952,8 +955,12 @@ html:not(.js) .seleccion {
 /* Días. Estados: reposo, hover, focus-visible, activo, seleccionado
    (entrada/salida y estancia), hoy, deshabilitado. */
 .dia {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   width: 100%;
+  line-height: 1.15;
   min-height: var(--tactil);       /* 44 px de alto; el ancho es ≥ 40 px desde 360 px */
   background: transparent;
   border: 1px solid transparent;
@@ -963,7 +970,7 @@ html:not(.js) .seleccion {
   cursor: pointer;
 }
 
-.dia:not(:disabled):active {
+.dia:not(:disabled):not([aria-disabled="true"]):active {
   background: var(--rango);
 }
 
@@ -977,9 +984,15 @@ html:not(.js) .seleccion {
   font-weight: 700;
 }
 
+/* Estancia: relleno + borde arriba y abajo con el color principal, como una banda que
+   une la entrada con la salida. El borde (15:1 claro, 10:1 oscuro sobre la superficie)
+   hace visible el periodo aunque el relleno sea suave. */
 .dia.en-rango {
-  background: var(--rango);
+  background: var(--rango-estancia);
+  border-color: var(--principal) transparent;
+  border-width: 2px 0;
   border-radius: 0;
+  font-weight: 600;
 }
 
 .dia.es-entrada,
@@ -994,6 +1007,31 @@ html:not(.js) .seleccion {
   position: relative;
   z-index: 1;
   outline-offset: 1px;
+}
+
+/* Días futuros que no se pueden elegir. Siguen siendo enfocables (aria-disabled) para que,
+   al pulsarlos, la página explique por qué. Ocupado o cerrado: además, tachado. */
+.dia[aria-disabled="true"] {
+  color: var(--desactivado);
+  cursor: not-allowed;
+}
+
+.dia.no-disponible {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+/* Quedan menos habitaciones: número pequeño bajo el día ("2 hab"). */
+.dia-nota {
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--texto-suave);
+}
+
+.dia.es-entrada .dia-nota,
+.dia.es-salida .dia-nota {
+  color: inherit;
 }
 
 .leyenda {
@@ -1022,12 +1060,34 @@ html:not(.js) .seleccion {
 }
 
 .muestra-rango {
-  background: var(--rango);
-  border: 1px solid var(--borde);
+  background: var(--rango-estancia);
+  border-block: 2px solid var(--principal);
 }
 
 .muestra-hoy {
   border: 1px solid var(--principal);
+}
+
+.muestra-no,
+.muestra-pocas {
+  display: grid;
+  place-items: center;
+  width: auto;
+  min-width: 1rem;
+  height: auto;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.muestra-no {
+  color: var(--desactivado);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.muestra-pocas {
+  color: var(--texto-suave);
 }
 
 .calendario-error {
@@ -1101,6 +1161,7 @@ html:not(.js) .seleccion {
 }
 
 .campo input,
+.campo select,
 .campo textarea {
   width: 100%;
   min-height: var(--tactil);
@@ -1119,6 +1180,7 @@ html:not(.js) .seleccion {
 }
 
 .campo input:focus-visible,
+.campo select:focus-visible,
 .campo textarea:focus-visible {
   outline-offset: 1px;
 }
@@ -1132,6 +1194,7 @@ html:not(.js) .seleccion {
 
 /* Error: borde más grueso + icono + texto (el color no es la única señal). */
 .campo input[aria-invalid="true"],
+.campo select[aria-invalid="true"],
 .campo textarea[aria-invalid="true"] {
   border: 2px solid var(--error);
   padding: calc(var(--e-2) - 1px) calc(var(--e-3) - 1px);
@@ -1265,6 +1328,192 @@ html:not(.js) .seleccion {
 .estado-formulario {
   color: var(--error);
   font-weight: 600;
+}
+
+/* 15a. Pasos de la reserva: tipo, habitaciones y transporte.
+        Tarjetas de elección (radio + título + detalle): toda la tarjeta se toca
+        (≥ 48 px), la elegida lleva borde grueso y fondo, y la que no se puede elegir
+        lleva borde discontinuo y dice por qué en su detalle. */
+.elecciones {
+  display: grid;
+  gap: var(--e-3);
+}
+
+.eleccion {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--e-3);
+  min-height: var(--tactil);
+  padding: var(--e-3) var(--e-4);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  cursor: pointer;
+}
+
+.eleccion input {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: 0.1rem;
+  accent-color: var(--principal);
+  cursor: inherit;
+}
+
+.eleccion-texto {
+  display: grid;
+  gap: 2px;
+}
+
+.eleccion-texto strong {
+  font-weight: 700;
+}
+
+.eleccion-texto > span {
+  font-size: var(--t-1);
+  color: var(--texto-suave);
+}
+
+.eleccion:has(input:checked) {
+  border: 2px solid var(--principal);
+  padding: calc(var(--e-3) - 1px) calc(var(--e-4) - 1px);
+  background: var(--rango);
+}
+
+.eleccion:has(input:focus-visible) {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.eleccion-inactiva {
+  background: var(--inactivo-fondo);
+  border-style: dashed;
+  border-color: var(--inactivo-borde);
+  color: var(--inactivo-texto);
+  cursor: not-allowed;
+}
+
+.eleccion-inactiva .eleccion-texto > span {
+  color: var(--inactivo-texto);
+}
+
+@media (min-width: 30rem) {
+  .elecciones-fila {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.grupo-habitaciones .campo-error,
+.grupo-transporte .campo-error {
+  margin-top: var(--e-2);
+}
+
+/* Transporte: el detalle aparece debajo, con una línea a la izquierda que lo une
+   a «Sí, lo necesito» (ley de proximidad). */
+.transporte-detalle {
+  display: grid;
+  gap: var(--e-6);
+  margin-top: var(--e-5);
+  padding-left: var(--e-4);
+  border-left: 3px solid var(--borde-suave);
+}
+
+.subgrupo {
+  min-width: 0;
+  border: 0;
+}
+
+.subgrupo > legend {
+  margin-bottom: var(--e-3);
+  font-weight: 700;
+  font-size: var(--t-2);
+  color: var(--principal);
+}
+
+.tramo-campos {
+  margin-top: var(--e-5);
+}
+
+.tramo-lugar + .tramo-campos {
+  margin-top: var(--e-5);
+}
+
+/* Día y hora en la misma fila (son cortos). */
+.campo-doble {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--e-3);
+}
+
+.mismo-lugar {
+  margin-top: calc(var(--e-3) * -1);
+}
+
+.enlace-mapa {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tactil);
+  color: var(--principal);
+  font-weight: 600;
+}
+
+.transporte-precio {
+  font-weight: 600;
+  color: var(--principal);
+}
+
+.transporte-precio:empty {
+  display: none;
+}
+
+/* Desglose del precio en el resumen: concepto a la izquierda, importe a la derecha;
+   el total, más grande. */
+.desglose-titulo {
+  margin-top: var(--e-5);
+  margin-bottom: var(--e-1);
+  font-family: var(--fuente-texto);
+  font-size: var(--t-2);
+  font-weight: 600;
+  color: var(--principal);
+}
+
+.desglose dl > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--e-4);
+  padding-block: var(--e-2);
+  border-bottom: 1px solid var(--borde-suave);
+}
+
+.desglose dd {
+  flex: none;
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;             /* "300 USD" no se parte en dos líneas */
+}
+
+.desglose .desglose-total dt,
+.desglose .desglose-total dd {
+  font-weight: 700;
+  font-size: var(--t-3, 1.25rem);
+  color: var(--principal);
+}
+
+.desglose .desglose-anticipo {
+  border-bottom: 0;
+}
+
+.desglose-vacio {
+  color: var(--texto-suave);
+}
+
+.desglose-tarifas {
+  margin-top: var(--e-2);
+  padding-left: var(--e-5);
+  list-style: disc;
+  color: var(--texto-suave);
 }
 
 /* 15b. Llamadas a la acción: acción + beneficio real en una segunda línea (ley de Fitts:
@@ -1701,7 +1950,7 @@ html:not(.js) .seleccion {
     border-color: var(--borde);
   }
 
-  .dia:not(:disabled):not(.es-entrada):not(.es-salida):hover {
+  .dia:not(:disabled):not([aria-disabled="true"]):not(.es-entrada):not(.es-salida):hover {
     border-color: var(--borde);
   }
 

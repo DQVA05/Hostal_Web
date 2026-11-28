@@ -6,6 +6,8 @@
   <meta name="description" content="Reserva de la Casita de Tercera, en Costamar, La Habana: regulaciones de la casa, fechas y precio.">
   <title>Reservar · Casita de Tercera</title>
   <th:block th:replace="~{fragments/head :: recursos}"></th:block>
+  <!-- Disponibilidad y precios de ejemplo (compartidos con el panel). TODO backend: GET /api/servicios y /api/disponibilidad. -->
+  <script th:src="@{/js/disponibilidad-ejemplo.js}" defer></script>
   <script th:src="@{/js/reserva.js}" defer></script>
 </head>
 
@@ -15,8 +17,8 @@
   <main id="contenido" class="pagina-reserva" tabindex="-1">
     <div class="contenedor contenedor-reserva">
       <h1 class="titulo-pagina">Reservar</h1>
-      <p class="entradilla">Seleccione primero el día de entrada y después el de salida.
-        Cada reserva es de 24 horas: va de 10:00 a. m. a 10:00 a. m.</p>
+      <p class="entradilla">Elija las fechas, las habitaciones y, si lo necesita, el transporte.
+        Cada estancia es de 24 horas: va de 10:00 a. m. a 10:00 a. m.</p>
 
       <!-- 1. Regulaciones de la casa: visibles antes del calendario. El texto vive en fragments/reglas.html. -->
       <section id="reglas" class="bloque-reglas" aria-labelledby="titulo-reglas">
@@ -34,10 +36,25 @@
            TODO backend: recibir este POST y repetir allí todas las validaciones. -->
       <form id="formulario-reserva" class="formulario" method="post" th:action="@{/reserva}" novalidate>
 
-        <!-- 2. Fechas: calendario con la leyenda y la selección pegadas a él. -->
+        <!-- 2. Tipo de reserva. Solo aparece si el dueño acepta pasadías (reserva.js lo muestra). -->
+        <fieldset class="grupo grupo-tipo" id="grupo-tipo" hidden>
+          <legend><h2>¿Qué desea reservar?</h2></legend>
+          <div class="elecciones elecciones-fila">
+            <label class="eleccion">
+              <input type="radio" name="tipo" value="estancia" checked>
+              <span class="eleccion-texto"><strong>Estancia</strong><span>Bloques de 24 horas, de 10:00 a 10:00</span></span>
+            </label>
+            <label class="eleccion">
+              <input type="radio" name="tipo" value="pasadia">
+              <span class="eleccion-texto"><strong>Pasadía</strong><span>La casa para un solo día, sin dormir</span></span>
+            </label>
+          </div>
+        </fieldset>
+
+        <!-- 3. Fechas: calendario con la leyenda y la selección pegadas a él. -->
         <fieldset class="grupo grupo-fechas">
-          <legend><h2>Fechas</h2></legend>
-          <p class="grupo-ayuda">La entrada más temprana es mañana. La salida debe ser posterior a la entrada.</p>
+          <legend><h2 id="fechas-titulo">Fechas</h2></legend>
+          <p class="grupo-ayuda" id="fechas-ayuda">La entrada más temprana es mañana. La salida debe ser posterior a la entrada.</p>
 
           <div class="fechas">
             <div class="calendario" id="calendario" aria-busy="true">
@@ -72,9 +89,11 @@
               </table>
 
               <ul class="leyenda" aria-hidden="true">
-                <li><span class="muestra muestra-extremo"></span>Entrada y salida</li>
-                <li><span class="muestra muestra-rango"></span>Estancia</li>
+                <li><span class="muestra muestra-extremo"></span><span id="leyenda-extremo">Entrada y salida</span></li>
+                <li id="leyenda-rango"><span class="muestra muestra-rango"></span>Estancia</li>
                 <li><span class="muestra muestra-hoy"></span>Hoy (no disponible)</li>
+                <li><span class="muestra muestra-no">8</span>Ocupado o cerrado</li>
+                <li id="leyenda-pocas"><span class="muestra muestra-pocas">2</span>Quedan menos habitaciones</li>
               </ul>
               <p class="campo-error calendario-error" id="calendario-error" role="alert" hidden></p>
               <p class="calendario-ayuda">Con el teclado: flechas para cambiar de día; Re&nbsp;Pág y Av&nbsp;Pág para cambiar de mes.</p>
@@ -83,10 +102,10 @@
             <div class="seleccion">
               <dl class="seleccion-datos">
                 <div>
-                  <dt>Entrada</dt>
+                  <dt id="seleccion-entrada-etiqueta">Entrada</dt>
                   <dd id="seleccion-entrada">Sin seleccionar</dd>
                 </div>
-                <div>
+                <div id="seleccion-salida-fila">
                   <dt>Salida</dt>
                   <dd id="seleccion-salida">Sin seleccionar</dd>
                 </div>
@@ -97,7 +116,145 @@
           </div>
         </fieldset>
 
-        <!-- 3. Datos del cliente. Etiqueta, ayuda, campo y error forman un bloque. -->
+        <!-- 4. Habitaciones: solo las disponibles en TODAS las noches elegidas y con precio fijado
+             (reserva.js actualiza las opciones). Oculto en la pasadía. -->
+        <fieldset class="grupo grupo-habitaciones" id="grupo-habitaciones" aria-describedby="habitaciones-ayuda">
+          <legend><h2>Habitaciones</h2></legend>
+          <p class="grupo-ayuda" id="habitaciones-ayuda">Elija primero las fechas. Después verá cuántas habitaciones hay libres y el precio de cada opción.</p>
+          <div class="elecciones" id="habitaciones-opciones"></div>
+          <p class="campo-error" id="habitaciones-error" hidden></p>
+        </fieldset>
+
+        <!-- 5. Transporte (opcional): se despliega paso a paso, solo con lo que hace falta. -->
+        <fieldset class="grupo grupo-transporte" id="grupo-transporte" hidden>
+          <legend><h2>Transporte <span class="opcional">(opcional)</span></h2></legend>
+          <p class="grupo-ayuda" id="transporte-ayuda">Le recogemos y le llevamos con chofer. Se cobra aparte.</p>
+          <div class="elecciones elecciones-fila">
+            <label class="eleccion">
+              <input type="radio" name="transporte" value="no" checked>
+              <span class="eleccion-texto"><strong>No, gracias</strong><span>Llego por mi cuenta</span></span>
+            </label>
+            <label class="eleccion">
+              <input type="radio" name="transporte" value="si">
+              <span class="eleccion-texto"><strong>Sí, lo necesito</strong><span>Recogida y/o regreso</span></span>
+            </label>
+          </div>
+
+          <div class="transporte-detalle" id="transporte-detalle" hidden>
+            <fieldset class="subgrupo">
+              <legend>¿Qué trayecto necesita?</legend>
+              <div class="elecciones">
+                <label class="eleccion">
+                  <input type="radio" name="trayecto" value="ambos" checked>
+                  <span class="eleccion-texto"><strong>Llegada y regreso</strong><span>Le recogemos y, al terminar, le llevamos</span></span>
+                </label>
+                <label class="eleccion">
+                  <input type="radio" name="trayecto" value="ida">
+                  <span class="eleccion-texto"><strong>Solo la llegada</strong><span>Le recogemos y le traemos a la casa</span></span>
+                </label>
+                <label class="eleccion">
+                  <input type="radio" name="trayecto" value="vuelta">
+                  <span class="eleccion-texto"><strong>Solo el regreso</strong><span>Le llevamos desde la casa</span></span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div id="tramo-ida"></div>
+            <label class="casilla mismo-lugar" id="mismo-lugar-casilla">
+              <input type="checkbox" id="mismo-lugar" checked>
+              <span>Para el regreso, llevarme al mismo lugar donde me recogen</span>
+            </label>
+            <div id="tramo-vuelta"></div>
+
+            <div class="campo">
+              <label for="transporte-pasajeros">Pasajeros</label>
+              <p class="campo-ayuda" id="transporte-pasajeros-ayuda">El auto tiene 7 plazas.</p>
+              <select id="transporte-pasajeros" aria-describedby="transporte-pasajeros-ayuda"></select>
+              <p class="campo-error" id="transporte-pasajeros-error" hidden></p>
+            </div>
+            <p class="transporte-precio" id="transporte-precio" aria-live="polite"></p>
+          </div>
+        </fieldset>
+
+        <!-- Plantilla de un tramo del transporte (llegada o regreso). reserva.js la copia y
+             cambia TRAMO por "ida" o "vuelta" en ids, nombres y referencias. -->
+        <template id="plantilla-tramo">
+          <fieldset class="subgrupo tramo" data-tramo="TRAMO">
+            <legend class="tramo-titulo"></legend>
+            <div class="tramo-lugar">
+              <div class="elecciones">
+                <label class="eleccion">
+                  <input type="radio" name="TRAMO-lugar" value="aeropuerto">
+                  <span class="eleccion-texto"><strong>Aeropuerto José Martí</strong><span>La Habana</span></span>
+                </label>
+                <label class="eleccion">
+                  <input type="radio" name="TRAMO-lugar" value="direccion">
+                  <span class="eleccion-texto"><strong>Una dirección exacta</strong><span>Casa, hotel u otro lugar</span></span>
+                </label>
+                <label class="eleccion">
+                  <input type="radio" name="TRAMO-lugar" value="provincia">
+                  <span class="eleccion-texto"><strong>Solo la provincia</strong><span>La dirección exacta la acordamos por WhatsApp</span></span>
+                </label>
+              </div>
+              <p class="campo-error" id="TRAMO-lugar-error" hidden></p>
+            </div>
+            <div class="campos tramo-campos">
+              <div class="campo" data-si="aeropuerto">
+                <label for="TRAMO-vuelo">Número de vuelo <span class="opcional">(opcional)</span></label>
+                <p class="campo-ayuda" id="TRAMO-vuelo-ayuda">Nos ayuda a esperarle si el vuelo se retrasa.</p>
+                <input type="text" id="TRAMO-vuelo" maxlength="12" autocomplete="off" spellcheck="false" aria-describedby="TRAMO-vuelo-ayuda">
+              </div>
+              <div class="campo" data-si="direccion provincia">
+                <label for="TRAMO-provincia">Provincia</label>
+                <p class="campo-ayuda" id="TRAMO-provincia-ayuda">El precio depende de la provincia.</p>
+                <select id="TRAMO-provincia" aria-describedby="TRAMO-provincia-ayuda"></select>
+                <p class="campo-error" id="TRAMO-provincia-error" hidden></p>
+              </div>
+              <div class="campo" data-si="direccion provincia">
+                <label for="TRAMO-municipio" id="TRAMO-municipio-etiqueta">Municipio</label>
+                <p class="campo-ayuda" id="TRAMO-municipio-ayuda">Por ejemplo: Plaza de la Revolución, Varadero, Viñales…</p>
+                <input type="text" id="TRAMO-municipio" maxlength="60" autocomplete="off" aria-describedby="TRAMO-municipio-ayuda">
+                <p class="campo-error" id="TRAMO-municipio-error" hidden></p>
+              </div>
+              <div class="campo" data-si="direccion">
+                <label for="TRAMO-direccion">Calle y número</label>
+                <p class="campo-ayuda" id="TRAMO-direccion-ayuda">Por ejemplo: Calle 23 n.º 456, apartamento 3.</p>
+                <input type="text" id="TRAMO-direccion" maxlength="120" autocomplete="off" aria-describedby="TRAMO-direccion-ayuda">
+                <p class="campo-error" id="TRAMO-direccion-error" hidden></p>
+              </div>
+              <div class="campo" data-si="direccion">
+                <label for="TRAMO-entre">Entre calles <span class="opcional">(opcional)</span></label>
+                <input type="text" id="TRAMO-entre" maxlength="80" autocomplete="off">
+              </div>
+              <div class="campo" data-si="direccion">
+                <label for="TRAMO-referencia">Punto de referencia <span class="opcional">(opcional)</span></label>
+                <p class="campo-ayuda" id="TRAMO-referencia-ayuda">Algo que se vea desde la calle: un parque, una tienda, el color de la casa…</p>
+                <input type="text" id="TRAMO-referencia" maxlength="120" autocomplete="off" aria-describedby="TRAMO-referencia-ayuda">
+              </div>
+              <div class="campo" data-si="direccion">
+                <label for="TRAMO-mapa">Enlace del mapa <span class="opcional">(opcional)</span></label>
+                <p class="campo-ayuda" id="TRAMO-mapa-ayuda">Si lo tiene, pegue el enlace de Google Maps u otra aplicación de mapas.</p>
+                <input type="url" id="TRAMO-mapa" maxlength="300" autocomplete="off" spellcheck="false" inputmode="url" aria-describedby="TRAMO-mapa-ayuda">
+                <p class="campo-error" id="TRAMO-mapa-error" hidden></p>
+                <a class="enlace-mapa" id="TRAMO-ver-mapa" href="#" target="_blank" rel="noopener noreferrer" hidden>Comprobar la dirección en el mapa <span class="solo-lectores">(se abre en otra pestaña)</span></a>
+              </div>
+              <div class="campo-doble">
+                <div class="campo">
+                  <label for="TRAMO-fecha">Día</label>
+                  <input type="date" id="TRAMO-fecha">
+                  <p class="campo-error" id="TRAMO-fecha-error" hidden></p>
+                </div>
+                <div class="campo">
+                  <label for="TRAMO-hora">Hora</label>
+                  <input type="time" id="TRAMO-hora" step="300">
+                  <p class="campo-error" id="TRAMO-hora-error" hidden></p>
+                </div>
+              </div>
+            </div>
+          </fieldset>
+        </template>
+
+        <!-- 6. Datos del cliente. Etiqueta, ayuda, campo y error forman un bloque. -->
         <fieldset class="grupo grupo-datos">
           <legend><h2>Sus datos</h2></legend>
           <p class="grupo-ayuda">Los tres campos son obligatorios.</p>
@@ -138,49 +295,38 @@
           </div>
         </fieldset>
 
-        <!-- 4. Resumen y precio, junto al botón. -->
+        <!-- 7. Resumen y precio total, junto al botón. -->
         <section class="resumen" aria-labelledby="titulo-resumen">
           <h2 id="titulo-resumen">Resumen</h2>
           <dl class="resumen-datos">
             <div>
-              <dt>Entrada</dt>
+              <dt id="resumen-entrada-etiqueta">Entrada</dt>
               <dd id="resumen-entrada">Sin seleccionar</dd>
             </div>
-            <div>
+            <div id="resumen-salida-fila">
               <dt>Salida</dt>
               <dd id="resumen-salida">Sin seleccionar</dd>
             </div>
-            <div>
+            <div id="resumen-noches-fila">
               <dt>Cantidad de noches</dt>
               <dd id="resumen-noches" class="resumen-noches">&mdash;</dd>
             </div>
+            <div id="resumen-habitaciones-fila">
+              <dt>Habitaciones</dt>
+              <dd id="resumen-habitaciones">Sin elegir</dd>
+            </div>
+            <div id="resumen-transporte-fila" hidden>
+              <dt>Transporte</dt>
+              <dd id="resumen-transporte"></dd>
+            </div>
           </dl>
 
-          <!-- reserva.js calcula los totales con los precios de data-precio. -->
-          <table class="precios">
-            <caption>Precio</caption>
-            <thead>
-              <tr>
-                <th scope="col"><span class="solo-lectores">Opción</span></th>
-                <th scope="col">Por cada 24 h</th>
-                <th scope="col" id="precios-total">Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr data-precio="100">
-                <th scope="row">2 habitaciones</th>
-                <td>100 USD</td>
-                <td class="precio-total">&mdash;</td>
-              </tr>
-              <tr data-precio="150">
-                <th scope="row">3 habitaciones</th>
-                <td>150 USD</td>
-                <td class="precio-total">&mdash;</td>
-              </tr>
-            </tbody>
-          </table>
-          <p class="precio-nota">Anticipo del 50 %, negociable. Pago en USD o EUR; en CUP de forma puntual, a la tasa de cambio vigente.</p>
-          <p class="precio-nota">Gastronomía y transporte de 7 plazas con chofer se cobran aparte.</p>
+          <!-- Desglose del precio: lo calcula reserva.js con los precios de disponibilidad-ejemplo.js
+               (nunca inventa uno: lo que no tiene precio fijado aparece «a confirmar»). -->
+          <h3 class="desglose-titulo">Precio</h3>
+          <div id="desglose" class="desglose" aria-live="polite"></div>
+          <p class="precio-nota">Pago en USD o EUR; en CUP de forma puntual, a la tasa de cambio vigente.</p>
+          <p class="precio-nota">La gastronomía se cobra aparte.</p>
 
           <div class="resumen-acciones">
             <!-- Empieza deshabilitado: se habilita al elegir entrada y salida. -->
@@ -189,7 +335,7 @@
               <span>Reservar</span>
               <span class="boton-subtexto">La casa entera solo para su grupo</span>
             </button>
-            <p class="ayuda-boton" id="reservar-ayuda">Para continuar, elija las fechas de entrada y salida.</p>
+            <p class="ayuda-boton" id="reservar-ayuda">Para continuar, elija las fechas.</p>
             <p class="estado estado-formulario" id="estado-formulario" role="status"></p>
           </div>
         </section>
@@ -210,9 +356,12 @@
           <div><dt>A nombre de</dt><dd id="confirmacion-nombre"></dd></div>
           <div><dt>Correo electrónico</dt><dd id="confirmacion-correo"></dd></div>
           <div><dt>Teléfono</dt><dd id="confirmacion-telefono"></dd></div>
-          <div><dt>Entrada</dt><dd id="confirmacion-entrada"></dd></div>
-          <div><dt>Salida</dt><dd id="confirmacion-salida"></dd></div>
-          <div><dt>Cantidad de noches</dt><dd id="confirmacion-noches"></dd></div>
+          <div><dt>Tipo</dt><dd id="confirmacion-tipo"></dd></div>
+          <div><dt id="confirmacion-entrada-etiqueta">Entrada</dt><dd id="confirmacion-entrada"></dd></div>
+          <div id="confirmacion-salida-fila"><dt>Salida</dt><dd id="confirmacion-salida"></dd></div>
+          <div id="confirmacion-noches-fila"><dt>Cantidad de noches</dt><dd id="confirmacion-noches"></dd></div>
+          <div id="confirmacion-habitaciones-fila"><dt>Habitaciones</dt><dd id="confirmacion-habitaciones"></dd></div>
+          <div id="confirmacion-transporte-fila"><dt>Transporte</dt><dd id="confirmacion-transporte"></dd></div>
           <div><dt>Precio</dt><dd id="confirmacion-precio"></dd></div>
           <div><dt>Ofertas futuras</dt><dd id="confirmacion-ofertas"></dd></div>
         </dl>
@@ -220,8 +369,8 @@
         <h3>Próximos pasos</h3>
         <ol class="pasos">
           <li>Revisamos que sus fechas estén libres y le contestamos. <span class="pendiente">[PENDIENTE: plazo de respuesta]</span></li>
-          <li>Acordamos el anticipo del 50 % (negociable). Pago en USD o EUR; en CUP de forma puntual, a la tasa de cambio vigente.</li>
-          <li>El día de entrada, la casa es suya desde las 10:00 hasta las 10:00 del día de salida.</li>
+          <li>Le confirmamos lo que aparece «a confirmar» (por ejemplo, el precio del transporte) y acordamos el anticipo del 50 % (negociable). Pago en USD o EUR; en CUP de forma puntual, a la tasa de cambio vigente.</li>
+          <li id="paso-llegada">El día de entrada, la casa es suya desde las 10:00 hasta las 10:00 del día de salida.</li>
         </ol>
 
         <h3>¿Tiene dudas? Hable con nosotros</h3>
@@ -249,16 +398,24 @@
     <div class="dialogo-cuerpo" tabindex="0" role="region" aria-label="Fechas y regulaciones de la casa" autofocus>
       <dl class="dialogo-fechas">
         <div>
-          <dt>Entrada</dt>
+          <dt id="dialogo-entrada-etiqueta">Entrada</dt>
           <dd id="dialogo-entrada"></dd>
         </div>
-        <div>
+        <div id="dialogo-salida-fila">
           <dt>Salida</dt>
           <dd id="dialogo-salida"></dd>
         </div>
-        <div>
+        <div id="dialogo-noches-fila">
           <dt>Cantidad de noches</dt>
           <dd id="dialogo-noches"></dd>
+        </div>
+        <div id="dialogo-habitaciones-fila">
+          <dt>Habitaciones</dt>
+          <dd id="dialogo-habitaciones"></dd>
+        </div>
+        <div id="dialogo-transporte-fila">
+          <dt>Transporte</dt>
+          <dd id="dialogo-transporte"></dd>
         </div>
         <div>
           <dt>Precio</dt>

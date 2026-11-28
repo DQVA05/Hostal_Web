@@ -19,7 +19,8 @@
 
     var activas = datos.reservas.filter(function (r) { return r.estado !== 'cancelada'; });
     var llegan = activas.filter(function (r) { return r.entrada === hoyISO; });
-    var salen = activas.filter(function (r) { return r.salida === hoyISO; });
+    // Una pasadía empieza y termina el mismo día: solo aparece en «Llegan hoy».
+    var salen = activas.filter(function (r) { return r.salida === hoyISO && !A.calc.esPasadia(r); });
     // Cobros pendientes: reservas confirmadas con saldo, en curso o que llegan en los próximos 7 días.
     var cobros = activas.filter(function (r) {
       return r.estado === 'confirmada' && A.calc.saldo(r) > 0 && F.deISO(r.entrada) <= diaHoy + 7;
@@ -56,8 +57,9 @@
           h('span', { class: 'item-titulo', text: A.calc.nombreCliente(datos, r.clienteId) }),
           A.insigniaEstado(r.estado)
         ]),
-        h('p', { class: 'item-linea texto-suave', text: r.id + ' · ' + r.huespedes + ' huéspedes · ' + r.habitaciones +
-          ' habitaciones · ' + F.corta(F.deISO(r.entrada)) + ' – ' + F.corta(F.deISO(r.salida)) }),
+        h('p', { class: 'item-linea texto-suave', text: r.id + ' · ' + A.calc.textoGrupo(r) + ' · ' +
+          (A.calc.esPasadia(r) ? F.corta(F.deISO(r.entrada))
+            : F.corta(F.deISO(r.entrada)) + ' – ' + F.corta(F.deISO(r.salida))) }),
         extra ? h('p', { class: 'item-linea', text: extra }) : null,
         h('p', { class: 'item-linea' + (saldo > 0 ? ' negativo' : ' positivo'),
           text: saldo > 0 ? 'Falta por cobrar: ' + D.usd(saldo) : 'Pagada por completo' }),

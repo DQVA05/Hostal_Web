@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="light dark">
+  <title>Servicios y precios · Administración · Casita de Tercera</title>
+  <!-- Aplica el tema guardado antes de pintar (sin destello). Solo el tema usa localStorage. -->
+  <script>
+    (function () {
+      try {
+        var t = window.localStorage.getItem('tema');
+        if (t === 'claro' || t === 'oscuro') { document.documentElement.setAttribute('data-tema', t); }
+      } catch (e) { /* sin almacenamiento: se sigue el tema del sistema */ }
+    })();
+  </script>
+  <link rel="stylesheet" href="admin.css">
+  <script src="../js/disponibilidad-ejemplo.js" defer></script>
+  <script src="datos-ejemplo.js" defer></script>
+  <script src="comun.js" defer></script>
+  <script src="servicios.js" defer></script>
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <p class="banner-maqueta" role="note"><span class="icono i-info" aria-hidden="true"></span>Maqueta con datos ficticios. Nada se guarda</p>
+  <header class="cabecera">
+    <div class="marca">
+      <span class="marca-nombre">Casita de Tercera</span>
+      <span class="marca-sub">Administración</span>
+    </div>
+    <button type="button" class="boton-tema" data-boton-tema>
+      <span class="icono i-luna" aria-hidden="true"></span><span class="icono i-sol" aria-hidden="true"></span>
+      <span class="texto-a-oscuro">Modo oscuro</span><span class="texto-a-claro">Modo claro</span>
+    </button>
+  </header>
+  <nav class="nav" aria-label="Menú principal">
+    <ul class="nav-lista">
+      <li><a class="nav-enlace" href="inicio.html"><span class="icono i-casa" aria-hidden="true"></span><span class="nav-texto">Inicio</span></a></li>
+      <li><a class="nav-enlace" href="calendario.html"><span class="icono i-calendario" aria-hidden="true"></span><span class="nav-texto">Calendario</span></a></li>
+      <li><a class="nav-enlace" href="reservas.html"><span class="icono i-reservas" aria-hidden="true"></span><span class="nav-texto">Reservas</span></a></li>
+      <li><a class="nav-enlace" href="dinero.html"><span class="icono i-dinero" aria-hidden="true"></span><span class="nav-texto">Dinero</span></a></li>
+      <li class="nav-mas">
+        <button type="button" class="nav-enlace nav-mas-boton" data-menu-mas aria-expanded="false" aria-controls="menu-mas"><span class="icono i-mas" aria-hidden="true"></span><span class="nav-texto">Más</span></button>
+        <ul class="menu-mas" id="menu-mas" hidden>
+          <li><a href="clientes.html"><span class="icono i-clientes" aria-hidden="true"></span>Clientes</a></li>
+          <li><a href="informe.html"><span class="icono i-informe" aria-hidden="true"></span>Informe</a></li>
+          <li><a href="servicios.html" aria-current="page"><span class="icono i-ajustes" aria-hidden="true"></span>Servicios y precios</a></li>
+          <li><a class="enlace-salir" href="acceso.html"><span class="icono i-salir" aria-hidden="true"></span>Salir</a></li>
+        </ul>
+      </li>
+    </ul>
+  </nav>
+
+  <main id="contenido" class="contenido" tabindex="-1">
+    <header class="pagina-cabecera">
+      <h1>Servicios y precios</h1>
+      <p class="ayuda">Fije aquí los precios y decida qué servicios ofrece. Si deja un precio vacío, la web dirá «a confirmar» y nunca inventará uno.</p>
+    </header>
+    <noscript><p class="nota nota-error">Este panel necesita JavaScript activado.</p></noscript>
+
+    <div data-listo>
+      <div id="pendientes" aria-live="polite"></div>
+
+      <form id="form-servicios" novalidate>
+        <section class="seccion" aria-labelledby="alojamiento-titulo">
+          <h2 id="alojamiento-titulo">Alojamiento</h2>
+          <p class="ayuda">Precio en dólares por cada 24 horas, según las habitaciones que use el grupo.</p>
+          <div class="tarjeta formulario" id="precios-habitaciones"></div>
+        </section>
+
+        <section class="seccion" aria-labelledby="pasadia-titulo">
+          <h2 id="pasadia-titulo">Pasadía</h2>
+          <p class="ayuda">El cliente alquila la casa para un solo día, sin dormir. Los días en que la acepta se eligen en el Calendario.</p>
+          <div class="tarjeta formulario">
+            <fieldset>
+              <legend>¿Acepta pasadías?</legend>
+              <div class="opciones">
+                <label class="opcion"><input type="radio" name="pasadia-activa" value="si"><span class="icono i-check" aria-hidden="true"></span><span>Sí, las acepto</span></label>
+                <label class="opcion"><input type="radio" name="pasadia-activa" value="no"><span class="icono i-cerrar" aria-hidden="true"></span><span>No por ahora</span></label>
+              </div>
+              <p class="campo-ayuda">Si elige «No», la web no ofrece la pasadía en ningún día.</p>
+            </fieldset>
+            <div class="campo">
+              <label for="pasadia-precio">Precio de la pasadía (USD) <span class="opcional">(vacío = a confirmar)</span></label>
+              <input type="text" id="pasadia-precio" inputmode="decimal" autocomplete="off" aria-describedby="pasadia-precio-error">
+              <p class="error-campo" id="pasadia-precio-error"></p>
+            </div>
+            <div class="campo">
+              <label for="pasadia-horario">Horario <span class="opcional">(vacío = a confirmar)</span></label>
+              <input type="text" id="pasadia-horario" maxlength="60" autocomplete="off" aria-describedby="pasadia-horario-ayuda">
+              <p class="campo-ayuda" id="pasadia-horario-ayuda">Escríbalo como lo diría al cliente. Por ejemplo: «de 10:00 a 18:00».</p>
+            </div>
+            <div class="campo">
+              <label for="pasadia-personas">Máximo de personas <span class="opcional">(vacío = a confirmar)</span></label>
+              <input type="text" id="pasadia-personas" inputmode="numeric" autocomplete="off" aria-describedby="pasadia-personas-error">
+              <p class="error-campo" id="pasadia-personas-error"></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="seccion" aria-labelledby="transporte-titulo">
+          <h2 id="transporte-titulo">Transporte</h2>
+          <p class="ayuda" id="transporte-ayuda"></p>
+          <div class="tarjeta formulario">
+            <fieldset>
+              <legend>¿Ofrece transporte?</legend>
+              <div class="opciones">
+                <label class="opcion"><input type="radio" name="transporte-activo" value="si"><span class="icono i-check" aria-hidden="true"></span><span>Sí, lo ofrezco</span></label>
+                <label class="opcion"><input type="radio" name="transporte-activo" value="no"><span class="icono i-cerrar" aria-hidden="true"></span><span>No por ahora</span></label>
+              </div>
+            </fieldset>
+            <div class="campo">
+              <label for="transporte-aeropuerto">Aeropuerto José Martí, por trayecto (USD) <span class="opcional">(vacío = a confirmar)</span></label>
+              <input type="text" id="transporte-aeropuerto" inputmode="decimal" autocomplete="off" aria-describedby="transporte-aeropuerto-error">
+              <p class="error-campo" id="transporte-aeropuerto-error"></p>
+            </div>
+            <details class="desplegable" id="provincias-desplegable">
+              <summary><span class="icono i-auto" aria-hidden="true"></span><span>Precio por provincia, por trayecto (USD)</span></summary>
+              <p class="campo-ayuda">Se usa cuando el cliente da una dirección o solo la provincia. Vacío = a confirmar.</p>
+              <div class="formulario rejilla-provincias" id="precios-provincias"></div>
+            </details>
+          </div>
+        </section>
+
+        <div class="seccion pila">
+          <button type="submit" class="boton boton-principal boton-grande"><span class="icono i-check" aria-hidden="true"></span><span>Guardar cambios</span></button>
+          <p class="nota"><span class="icono i-info" aria-hidden="true"></span><span>En esta maqueta los cambios solo duran mientras la página esté abierta y todavía no llegan a la web pública: para eso hace falta el servidor.</span></p>
+        </div>
+      </form>
+    </div>
+  </main>
+</body>
+</html>

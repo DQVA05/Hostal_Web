@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <th:block th:replace="~{fragments/head :: seo('Reservar: fechas libres y precio | Casita de Tercera', 'Elija sus fechas en el calendario de la Casita de Tercera, en Costamar, La Habana: vea los días libres y el precio total de su estancia al momento.', '/reserva')}"></th:block>
   <th:block th:replace="~{fragments/head :: recursos}"></th:block>
-  <!-- Disponibilidad y precios de ejemplo (compartidos con el panel). TODO backend: GET /api/servicios y /api/disponibilidad. -->
-  <script th:src="@{/js/disponibilidad-ejemplo.js}" defer></script>
+  <!-- Fechas libres, precios y servicios de este momento. Van dentro de la página para no hacer otro
+       viaje al servidor; reserva.js los renueva con GET /api/disponibilidad. -->
+  <script th:utext="|window.DISPONIBILIDAD = ${disponibilidadJson};|"></script>
   <script th:src="@{/js/reserva.js}" defer></script>
 </head>
 
@@ -31,9 +32,8 @@
           Las regulaciones de la casa y los precios se pueden leer sin activarlo.</p>
       </noscript>
 
-      <!-- El envío lo intercepta reserva.js: todavía no se manda ni se guarda ningún dato.
-           TODO backend: recibir este POST y repetir allí todas las validaciones. -->
-      <form id="formulario-reserva" class="formulario" method="post" th:action="@{/reserva}" novalidate>
+      <!-- Lo envía reserva.js a POST /api/reservas; el servidor repite todas las validaciones. -->
+      <form id="formulario-reserva" class="formulario" method="post" novalidate>
 
         <!-- Resumen de errores al pulsar «Reservar»: un enlace por cada dato que falta o está mal.
              reserva.js lo rellena y le pasa el foco. -->
@@ -354,7 +354,7 @@
             </div>
           </dl>
 
-          <!-- Desglose del precio: lo calcula reserva.js con los precios de disponibilidad-ejemplo.js
+          <!-- Desglose del precio: lo calcula reserva.js con los precios que fijó el dueño
                (nunca inventa uno: lo que no tiene precio fijado aparece «a confirmar»). -->
           <h3 class="desglose-titulo">Precio</h3>
           <div id="desglose" class="desglose" aria-live="polite"></div>
@@ -375,14 +375,19 @@
       </form>
 
       <!-- 5. Confirmación: el final de la reserva (ley del pico y el final). La muestra reserva.js
-           al confirmar en el diálogo. Resumen claro, próximos pasos, contacto y agradecimiento.
-           TODO backend: cuando la solicitud se envíe de verdad, quitar el aviso «sin envío». -->
+           cuando el servidor ya guardó la solicitud. Resumen claro, próximos pasos, contacto y agradecimiento. -->
       <section id="confirmacion" class="confirmacion" aria-labelledby="confirmacion-titulo" hidden>
-        <p class="antetitulo">Solicitud preparada</p>
+        <p class="antetitulo">Solicitud recibida</p>
         <h2 id="confirmacion-titulo" tabindex="-1">¡Gracias!</h2>
-        <p class="entradilla">Este es el resumen de su solicitud. Guárdelo o haga una captura de pantalla.</p>
-        <p class="aviso aviso-sin-envio">La reserva en línea estará disponible próximamente: esta solicitud todavía no se ha enviado.
-          Para reservar ya, llámenos o escríbanos (datos de contacto más abajo).</p>
+        <p class="entradilla">Ya tenemos su solicitud y guardamos sus fechas. Su código es
+          <strong id="confirmacion-codigo"></strong>: haga una captura de pantalla para no perderlo.</p>
+        <!-- Solo si el dueño puso su número: abre WhatsApp con el mensaje ya escrito (lo prepara reserva.js). -->
+        <div class="acciones" th:if="${config.whatsapp()}">
+          <a class="boton boton-principal boton-cta" id="confirmacion-whatsapp" rel="noopener" target="_blank" th:href="|https://wa.me/${config.whatsapp()}|">
+            <span>Avisarnos por WhatsApp</span>
+            <span class="boton-subtexto">El mensaje ya va escrito con su código</span>
+          </a>
+        </div>
 
         <h3>Resumen</h3>
         <dl class="resumen-datos confirmacion-datos">
@@ -402,21 +407,21 @@
 
         <h3>Próximos pasos</h3>
         <ol class="pasos">
-          <li>Revisamos que sus fechas estén libres y le contestamos. <span class="pendiente">[PENDIENTE: plazo de respuesta]</span></li>
-          <li>Le confirmamos lo que aparece «a confirmar» (por ejemplo, el precio del transporte) y acordamos el anticipo del 50 % (negociable). Pago en USD o EUR; en CUP de forma puntual, a la tasa de cambio vigente.</li>
+          <li>Revisamos su solicitud y le contestamos por teléfono, WhatsApp o correo. La reserva queda en firme cuando se la confirmemos.</li>
+          <li>Le confirmamos lo que aparece «a confirmar» (por ejemplo, el precio del transporte) y acordamos el anticipo del <th:block th:text="${config.porcentajeDeposito()}">50</th:block> % (negociable). Pago en USD o EUR; en CUP de forma puntual, a la tasa de cambio vigente.</li>
           <li id="paso-llegada">El día de entrada, la casa es suya desde las 10:00 hasta las 10:00 del día de salida.</li>
         </ol>
 
         <h3>¿Tiene dudas? Hable con nosotros</h3>
         <ul class="contacto-lista">
-          <li>WhatsApp: <span class="pendiente">[PENDIENTE: número de WhatsApp]</span></li>
+          <li th:if="${config.whatsapp()}">WhatsApp: <a rel="noopener" target="_blank" th:href="|https://wa.me/${config.whatsapp()}|" th:text="|+${config.whatsapp()}|">WhatsApp</a></li>
           <li>Teléfono: <a href="tel:+5354698462">+53 54698462</a></li>
         </ul>
 
+        <p>¿Necesita cambiar algo? Díganos su código y lo arreglamos.</p>
         <p class="cierre">Gracias por elegir la Casita de Tercera. ¡Le esperamos en Costamar!</p>
         <div class="acciones">
           <a class="boton boton-secundario" th:href="@{/}">Volver al inicio</a>
-          <button type="button" class="boton boton-texto" id="boton-modificar">Cambiar fechas o datos</button>
         </div>
       </section>
     </div>

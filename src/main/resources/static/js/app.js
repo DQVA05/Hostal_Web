@@ -2,7 +2,7 @@
    - Botón de modo claro/oscuro (el tema inicial lo aplica el <head>, sin destello).
    - Esqueletos de carga de las fotos.
    - Barra fija «Reservar» del móvil (portada y «Sobre nosotros»).
-   JavaScript nativo, sin dependencias ni peticiones al servidor. */
+   JavaScript nativo, sin dependencias. */
 (function () {
   'use strict';
 

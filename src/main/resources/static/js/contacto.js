@@ -1,15 +1,12 @@
 /* Casita de Tercera: bloque de contacto de la portada.
    - Validación en el navegador: correo obligatorio y mensaje de 10 a 1000 caracteres.
    - Contador de caracteres en vivo (el lector de pantalla lo oye al dejar de escribir).
-   - Campo trampa para robots: si viene relleno, se muestra el éxito sin enviar nada.
+   - Campo trampa para robots: si viene relleno, el servidor responde bien y no guarda nada.
    - Estado de éxito con foco en su título.
    - Borrador en sessionStorage (solo esta pestaña): si falla la conexión o se recarga la
      página, lo escrito no se pierde. Se borra al enviarse.
    - Sin conexión: avisa y no borra nada. Mientras «envía», el botón no admite otro toque.
-   NO envía datos: todavía no hay backend.
-   TODO backend: enviar con fetch('/api/contacto', { method: 'POST' }) un JSON con
-   { nombre, correo, mensaje, ofertas } y el token CSRF (Spring Security lo pone en el
-   formulario como campo oculto _csrf); repetir allí todas las validaciones. */
+   Envío: POST /api/contacto (js/api.js). El dueño lo lee en «Mensajes», en el panel. */
 (function () {
   'use strict';
 
@@ -166,14 +163,8 @@
   }
 
   formulario.addEventListener('submit', function (evento) {
-    evento.preventDefault(); // nunca se envía: todavía no hay backend
+    evento.preventDefault();
     el.estado.textContent = '';
-
-    // Robot: el campo trampa viene relleno. Se finge el éxito y no se hace nada más.
-    if (el.trampa && el.trampa.value) {
-      mostrarExito();
-      return;
-    }
 
     const conError = campos.filter(function (c) { return !validarCampo(c); });
     if (conError.length) {
@@ -182,17 +173,22 @@
       return;
     }
 
-    // Sin conexión: se dice y no se pierde nada (el borrador sigue guardado).
-    if (navigator.onLine === false) {
-      el.estado.textContent = 'No hay conexión a internet. Su mensaje sigue aquí: cuando vuelva la conexión, pulse «Enviar mensaje» otra vez.';
-      return;
-    }
-    // TODO backend: aquí se enviaría (POST /api/contacto). Mientras llega la respuesta, el
-    // botón queda desactivado (sin envíos dobles); si falla, se avisa y se puede reintentar.
+    // Mientras llega la respuesta, el botón queda desactivado (sin envíos dobles). Si falla, se
+    // avisa y no se pierde nada: lo escrito sigue ahí.
     el.enviar.disabled = true;
-    borrarBorrador();
-    mostrarExito();
-    el.enviar.disabled = false;
+    el.estado.textContent = 'Enviando su mensaje…';
+    window.CasitaApi.pedir('POST', '/api/contacto', {
+      nombre: el.nombre.value.trim(), correo: el.correo.value, mensaje: el.mensaje.value.trim(),
+      ofertas: el.ofertas.checked, web: el.trampa ? el.trampa.value : ''
+    }).then(function () {
+      el.estado.textContent = '';
+      borrarBorrador();
+      mostrarExito();
+    }, function (fallo) {
+      el.estado.textContent = fallo.mensaje || (fallo.tipo === 'sin-red'
+        ? 'No hay conexión a internet. Su mensaje sigue aquí: cuando vuelva la conexión, pulse «Enviar mensaje» otra vez.'
+        : 'No pudimos enviar su mensaje. Sigue aquí: pulse «Enviar mensaje» para intentarlo de nuevo.');
+    }).then(function () { el.enviar.disabled = false; });
   });
 
   el.otro.addEventListener('click', function () {

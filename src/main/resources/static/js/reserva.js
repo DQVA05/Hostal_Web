@@ -3,18 +3,16 @@
    habitaciones, transporte opcional, datos del cliente, resumen con el precio total,
    diálogo de aceptación de las regulaciones de la casa, pantalla de confirmación y
    botón "Volver arriba".
-   La disponibilidad y los precios salen de window.DISPONIBILIDAD_EJEMPLO
-   (static/js/disponibilidad-ejemplo.js, compartido con el panel). Nunca se inventa un
+   La disponibilidad y los precios vienen del servidor: escritos en la página al abrirla
+   (window.DISPONIBILIDAD) y renovados con GET /api/disponibilidad. Nunca se inventa un
    precio: lo que no tiene precio fijado aparece «a confirmar».
    Servicios que el dueño ofrece (pasadía, transporte): window.CasitaServicios
    (static/js/servicios.js). Se miran con las fechas de la estancia; lo que no se ofrece
    desaparece del formulario y sus datos se borran para que nunca se envíen.
    Borrador: lo escrito se guarda en sessionStorage (solo esta pestaña; se borra al cerrarla
    o al terminar la solicitud) para no perderlo si falla la conexión o se recarga la página.
-   NO envía datos: nada va al servidor, a localStorage, a la consola ni a la URL.
-   TODO backend: leer GET /api/servicios y GET /api/disponibilidad, recibir POST /api/reservas
-   (responder 409 si las fechas ya no están libres), repetir allí todas las validaciones,
-   guardar los datos y el consentimiento de ofertas. */
+   Envío: POST /api/reservas (js/api.js). El servidor repite las validaciones, calcula el precio
+   definitivo y responde 409 si las fechas ya no están libres. */
 (function () {
   'use strict';
 
@@ -135,27 +133,31 @@
     return formatoNumero.format(cantidad) + ' USD';
   }
 
-  /* ---------- Disponibilidad y precios ----------
-     Hoy vienen de disponibilidad-ejemplo.js; mañana, de la API con la misma forma. */
-  const DISP = window.DISPONIBILIDAD_EJEMPLO || null;
-  const CONFIG = DISP ? DISP.config : {
+  /* ---------- Disponibilidad y precios ---------- */
+  const DISP = window.DISPONIBILIDAD || null;
+  let CONFIG = DISP ? DISP.config : {
     horaCambio: '10:00', habitacionesTotales: 3, maxHuespedes: 6, precioPorBloque: {}, porcentajeDeposito: 50,
     pasadia: {}, transporte: { plazas: 0, provincias: [], preciosPorProvincia: {} }
   };
   const TOTAL_HAB = CONFIG.habitacionesTotales;
+  let cargada = 0;              // momento de la última carga
   const ocupados = new Set();   // noches con una reserva (pendiente o confirmada)
   const cerrados = new Set();   // días cerrados por el dueño
   const habPorDia = new Map();  // días con menos habitaciones que el total
   const pasadiaDias = new Set();
-  if (DISP) {
-    DISP.agenda.forEach(function (a) {
-      if (a.estado === 'cancelada') { return; }
+  function cargarDisponibilidad(disp) {
+    CONFIG = disp.config;
+    cargada = Date.now();
+    [ocupados, cerrados, habPorDia, pasadiaDias].forEach(function (c) { c.clear(); });
+    disp.agenda.forEach(function (a) {
       for (let d = deISO(a.entrada); d < deISO(a.salida); d++) { ocupados.add(d); }
     });
-    DISP.cerrados.forEach(function (c) { cerrados.add(deISO(c.fecha)); });
-    Object.keys(DISP.habitaciones).forEach(function (k) { habPorDia.set(deISO(k), DISP.habitaciones[k]); });
-    DISP.pasadiaDias.forEach(function (k) { pasadiaDias.add(deISO(k)); });
+    disp.cerrados.forEach(function (k) { cerrados.add(deISO(k)); });
+    Object.keys(disp.habitaciones).forEach(function (k) { habPorDia.set(deISO(k), disp.habitaciones[k]); });
+    disp.pasadiaDias.forEach(function (k) { pasadiaDias.add(deISO(k)); });
+    if (window.CasitaServicios) { window.CasitaServicios.poner(disp.servicios); }
   }
+  if (DISP) { cargarDisponibilidad(DISP); }
 
   function precioValido(valor) {
     return typeof valor === 'number' && valor > 0 ? valor : null;
@@ -175,8 +177,7 @@
   }
 
   /* ---------- Servicios que el dueño ofrece ----------
-     Se lee una vez y se vuelve a leer al volver a la pestaña, al volver con «Atrás» y si
-     otra pestaña lo cambia. TODO backend: GET /api/servicios. */
+     Se vuelve a leer cada vez que se renueva la disponibilidad. */
   const SERV = window.CasitaServicios || null;
   let estadoServicios = SERV ? SERV.leer() : null;
   function releerServicios() {
@@ -300,6 +301,8 @@
     intro: document.querySelector('.contenedor-reserva > .entradilla'),
     bloqueReglas: $('reglas'),
     confirmacion: $('confirmacion'),
+    confirmacionCodigo: $('confirmacion-codigo'),
+    confirmacionWhatsapp: $('confirmacion-whatsapp'),
     confirmacionTitulo: $('confirmacion-titulo'),
     confirmacionNombre: $('confirmacion-nombre'),
     confirmacionCorreo: $('confirmacion-correo'),
@@ -317,7 +320,6 @@
     confirmacionPrecio: $('confirmacion-precio'),
     confirmacionOfertas: $('confirmacion-ofertas'),
     pasoLlegada: $('paso-llegada'),
-    modificar: $('boton-modificar'),
     ofertas: $('ofertas')
   };
 
@@ -1313,7 +1315,9 @@
     lineas.forEach(function (l) {
       if (typeof l.valor === 'number') { total += l.valor; } else { faltan += 1; }
     });
-    return { lineas: lineas, total: total, faltan: faltan, anticipo: total * CONFIG.porcentajeDeposito / 100 };
+    // El anticipo es solo de la casa: el transporte se cobra aparte.
+    const casa = typeof lineas[0].valor === 'number' ? lineas[0].valor : 0;
+    return { lineas: lineas, total: total, faltan: faltan, anticipo: Math.round(casa * CONFIG.porcentajeDeposito) / 100 };
   }
 
   function filaDesglose(dl, concepto, valor, clase) {
@@ -1357,8 +1361,8 @@
       filaDesglose(dl, l.concepto, l.valor === undefined ? 'Elija las habitaciones' : (l.valor === null ? 'A confirmar' : usd(l.valor)));
     });
     filaDesglose(dl, c.faltan ? 'Total (sin lo que falta por confirmar)' : 'Total', c.total > 0 ? usd(c.total) : '—', 'desglose-total');
-    if (c.total > 0) {
-      filaDesglose(dl, 'Anticipo del ' + CONFIG.porcentajeDeposito + ' % (negociable)', usd(c.anticipo), 'desglose-anticipo');
+    if (c.anticipo > 0) {
+      filaDesglose(dl, 'Anticipo del ' + CONFIG.porcentajeDeposito + ' % de la casa (negociable)', usd(c.anticipo), 'desglose-anticipo');
     }
     el.desglose.appendChild(dl);
     if (c.faltan && c.lineas.some(function (l) { return l.valor === null; })) {
@@ -1372,11 +1376,15 @@
   /* Precio en una frase, para el diálogo y la confirmación. */
   function textoPrecio() {
     const c = calcularPrecio();
-    if (!c || c.total <= 0) {
+    return c ? frasePrecio(c.total, c.faltan > 0, c.anticipo) : frasePrecio(0);
+  }
+
+  function frasePrecio(total, faltan, anticipo) {
+    if (!(total > 0)) {
       return 'A confirmar: se lo decimos por WhatsApp.';
     }
-    return usd(c.total) + (c.faltan ? ' más lo que está «a confirmar»' : '') + '. Anticipo: ' + usd(c.anticipo) +
-      ' (' + CONFIG.porcentajeDeposito + ' %, negociable).';
+    return usd(total) + (faltan ? ' más lo que está «a confirmar»' : '') + '.' +
+      (anticipo > 0 ? ' Anticipo: ' + usd(anticipo) + ' (' + CONFIG.porcentajeDeposito + ' % de la casa, negociable).' : '');
   }
 
   /* ---------- Resumen ---------- */
@@ -1678,7 +1686,7 @@
     actualizarVolverArriba();
   }
 
-  // Nunca se envía el formulario: todavía no hay backend que lo reciba.
+  // El formulario no se envía directamente: primero se aceptan las regulaciones en el diálogo.
   el.formulario.addEventListener('submit', function (evento) {
     evento.preventDefault();
     el.estadoFormulario.textContent = '';
@@ -1728,19 +1736,17 @@
   });
 
   /* ---------- Envío ----------
-     TODO backend: POST /api/reservas con datosSolicitud(). Respuestas: 201 creada ·
-     409 las fechas ya no están libres · cualquier otro error. Mientras no exista el servidor
-     se da por buena (la confirmación avisa de que aún no se envía nada). Para probar los
-     fallos: ?simular=lento (no contesta y se agota el tiempo), error, 409 o sin-red. */
-  const TIEMPO_MAXIMO = 15000;
+     POST /api/reservas. Respuestas: 201 creada · 409 las fechas ya no están libres ·
+     422 datos no válidos · 429 demasiados envíos (las dos últimas explican el motivo). */
   const MENSAJES_ENVIO = {
     'sin-red': 'No hay conexión a internet. Sus datos siguen aquí: cuando vuelva la conexión, pulse «Confirmar reserva» otra vez.',
     tiempo: 'La conexión está muy lenta y no recibimos respuesta. Sus datos siguen aquí: pulse «Confirmar reserva» para intentarlo de nuevo.',
-    error: 'No pudimos enviar la solicitud. Sus datos siguen aquí: pulse «Confirmar reserva» para intentarlo de nuevo, o escríbanos por WhatsApp.'
+    error: 'No pudimos enviar la solicitud. Sus datos siguen aquí: pulse «Confirmar reserva» para intentarlo de nuevo, o llámenos.'
   };
 
   function datosSolicitud() {
     const tr = calcularTransporte();
+    const texto = function (campo) { return campo.value.trim() || null; };
     return {
       tipo: estado.tipo,
       entrada: aISO(estado.entrada),
@@ -1751,7 +1757,11 @@
         trayecto: tr.trayecto,
         pasajeros: tr.pasajeros,
         tramos: tr.tramos.map(function (x) {
-          return { tramo: x.clave, lugar: lugarDe(x.lugar), provincia: x.lugar.provincia.value || null,
+          const l = x.lugar;
+          return { tramo: x.clave, lugar: lugarDe(l),
+            vuelo: l === x.datos ? texto(l.vuelo) : null,   // al volver «al mismo lugar», el vuelo es otro
+            provincia: texto(l.provincia), municipio: texto(l.municipio), direccion: texto(l.direccion),
+            entreCalles: texto(l.entre), referencia: texto(l.referencia), mapa: texto(l.mapa),
             fecha: x.datos.fecha.value, hora: x.datos.hora.value };
         })
       } : null,
@@ -1761,23 +1771,18 @@
     };
   }
 
+  /* El mismo envío lleva siempre la misma clave, también tras recargar la página: si la respuesta se
+     perdió por el camino, el reintento no crea otra reserva. Si cambia algún dato, es otro envío. */
+  const CLAVE_ENVIO = 'casita.envio.reserva.v1';
   function enviarSolicitud(datos) {
-    void datos; // TODO backend: fetch('/api/reservas', { method: 'POST', body: JSON.stringify(datos) })
-    const modo = (new URLSearchParams(window.location.search).get('simular') || '').toLowerCase();
-    return new Promise(function (resolver, rechazar) {
-      if (navigator.onLine === false || modo === 'sin-red') {
-        rechazar({ tipo: 'sin-red' });
-        return;
-      }
-      const limite = setTimeout(function () { rechazar({ tipo: 'tiempo' }); }, TIEMPO_MAXIMO);
-      if (modo === 'lento') { return; }   // un servidor que no contesta: salta el tiempo máximo
-      setTimeout(function () {
-        clearTimeout(limite);
-        if (modo === '409') { rechazar({ tipo: 'ocupado' }); }
-        else if (modo === 'error') { rechazar({ tipo: 'error' }); }
-        else { resolver(); }
-      }, modo ? 1200 : 0);
-    });
+    const contenido = JSON.stringify(datos);
+    let envio = null;
+    try { envio = JSON.parse(window.sessionStorage.getItem(CLAVE_ENVIO) || 'null'); } catch (e) { envio = null; }
+    if (!envio || envio.contenido !== contenido) {
+      envio = { contenido: contenido, clave: window.CasitaApi.clave() };
+      try { window.sessionStorage.setItem(CLAVE_ENVIO, JSON.stringify(envio)); } catch (e) { /* sin almacenamiento */ }
+    }
+    return window.CasitaApi.pedir('POST', '/api/reservas', Object.assign({ clave: envio.clave }, datos));
   }
 
   function enviar() {
@@ -1788,29 +1793,54 @@
     el.cancelar.disabled = true;
     el.dialogo.setAttribute('aria-busy', 'true');
     el.mensaje.textContent = 'Enviando su solicitud…';
-    enviarSolicitud(datosSolicitud()).then(function () {
+    enviarSolicitud(datosSolicitud()).then(function (creada) {
       terminarEnvio();
       borrarBorrador();
-      mostrarConfirmacion();
+      try { window.sessionStorage.removeItem(CLAVE_ENVIO); } catch (e) { /* sin almacenamiento */ }
+      mostrarConfirmacion(creada);
     }, function (fallo) {
       terminarEnvio();
-      if (fallo && fallo.tipo === 'ocupado') {
+      if (fallo.estado === 409) {
         // Otra persona reservó esas fechas mientras tanto: se eligen otras, el resto se conserva.
         cerrarDialogo();
-        estado.entrada = null;
-        estado.salida = null;
-        estado.foco = null;
-        actualizarTodo();
-        pintarCalendario(false);
-        mostrarErrorCalendario('Mientras completaba la solicitud, otra persona reservó esas fechas. ' +
+        quitarFechas('Mientras completaba la solicitud, otra persona reservó esas fechas. ' +
           'Elija otras: el resto de sus datos sigue aquí.');
         el.calendario.scrollIntoView({ block: 'start' });
         enfocarDiaActivo();
+        renovarDisponibilidad();
         return;
       }
-      el.mensaje.textContent = MENSAJES_ENVIO[fallo && fallo.tipo] || MENSAJES_ENVIO.error;
+      el.mensaje.textContent = fallo.mensaje || MENSAJES_ENVIO[fallo.tipo] || MENSAJES_ENVIO.error;
       el.confirmar.focus();
     });
+  }
+
+  function quitarFechas(motivo) {
+    estado.entrada = null;
+    estado.salida = null;
+    estado.foco = null;
+    anularAceptacion();
+    actualizarTodo();
+    pintarCalendario(false);
+    mostrarErrorCalendario(motivo);
+  }
+
+  /* Vuelve a pedir las fechas libres, los precios y los servicios. Si las fechas elegidas ya no
+     valen, se dice; si falla la conexión, se sigue con lo que había (el servidor comprueba al enviar). */
+  function renovarDisponibilidad() {
+    if (!DISP) { return; }
+    window.CasitaApi.pedir('GET', '/api/disponibilidad').then(function (disp) {
+      cargarDisponibilidad(disp);
+      releerServicios();
+      const valen = estado.entrada === null || (esPasadia() ? pasadiaPosible(estado.entrada)
+        : nocheLibre(estado.entrada) && (estado.salida === null || estado.salida <= limiteSalida(estado.entrada)));
+      if (!valen && !estado.enviando && !el.dialogo.open) {
+        quitarFechas('Las fechas que eligió acaban de ocuparse. Elija otras: el resto de sus datos sigue aquí.');
+        return;
+      }
+      actualizarTodo();
+      pintarCalendario(el.calendario.contains(document.activeElement));
+    }, function () { /* sin conexión: nada que hacer */ });
   }
 
   function terminarEnvio() {
@@ -1822,14 +1852,14 @@
   }
 
   /* ---------- Pantalla de confirmación (final de la reserva) ----------
-     Resumen claro, próximos pasos, contacto y agradecimiento. El formulario solo se
-     oculta: con «Cambiar fechas o datos» vuelve tal como estaba. */
+     Resumen claro, próximos pasos, contacto y agradecimiento. El código y el precio son los
+     que guardó el servidor. */
   function valorDe(id) {
     const campo = $(id);
     return campo ? campo.value.trim() : '';
   }
 
-  function mostrarConfirmacion() {
+  function mostrarConfirmacion(creada) {
     if (!el.confirmacion) {
       return;
     }
@@ -1846,6 +1876,16 @@
       habFila: el.confirmacionHabFila, hab: el.confirmacionHab, personas: el.confirmacionPersonas,
       transporte: el.confirmacionTransporte, precio: el.confirmacionPrecio
     });
+    const conTransporte = quiereTransporte();
+    el.confirmacionCodigo.textContent = creada.codigo;
+    el.confirmacionPrecio.textContent = frasePrecio((creada.total || 0) + (creada.transportePrecio || 0),
+      creada.total === null || (conTransporte && creada.transportePrecio === null), creada.anticipo);
+    if (el.confirmacionWhatsapp) {
+      el.confirmacionWhatsapp.href += '?text=' + encodeURIComponent('Hola, soy ' + nombre + '. Acabo de pedir ' +
+        (esPasadia() ? 'una pasadía para el ' + textoFecha(estado.entrada)
+          : 'la casa del ' + textoFecha(estado.entrada) + ' al ' + textoFecha(estado.salida)) +
+        ' para ' + textoPersonas(estado.personas) + '. Mi código es ' + creada.codigo + '.');
+    }
     el.confirmacionOfertas.textContent = el.ofertas && el.ofertas.checked ? 'Sí, desea recibirlas' : 'No';
     if (el.pasoLlegada) {
       el.pasoLlegada.textContent = esPasadia()
@@ -1863,19 +1903,6 @@
     const reducido = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollTo({ top: 0, behavior: reducido ? 'auto' : 'smooth' });
     actualizarVolverArriba();
-  }
-
-  function ocultarConfirmacion() {
-    el.confirmacion.hidden = true;
-    [el.intro, el.bloqueReglas, el.formulario].forEach(function (nodo) {
-      if (nodo) { nodo.hidden = false; }
-    });
-    enfocarDiaActivo();
-    actualizarVolverArriba();
-  }
-
-  if (el.modificar) {
-    el.modificar.addEventListener('click', ocultarConfirmacion);
   }
 
   el.cancelar.addEventListener('click', cerrarDialogo);
@@ -2103,26 +2130,18 @@
   if (el.correo) { el.correo.addEventListener('blur', sugerirCorreo); }
 
   /* ---------- Volver a la página ----------
-     Con «Atrás» el navegador puede reponer valores viejos del formulario: se vuelve a mirar
-     qué servicios se ofrecen y se borra lo que ya no vale. También si otra pestaña cambia
-     los servicios o se vuelve a esta pestaña. */
-  window.addEventListener('pageshow', function () {
-    releerServicios();
+     Con «Atrás» el navegador puede reponer valores viejos del formulario, y la pestaña puede
+     llevar horas abierta: se borra lo que ya no vale y se pide la disponibilidad de ahora. */
+  const CADUCA = 60000;
+  window.addEventListener('pageshow', function (evento) {
     marcarRadio('tipo', estado.tipo);
     actualizarTodo();
     pintarCalendario(false);
-  });
-  window.addEventListener('storage', function (evento) {
-    if (SERV && evento.key === SERV.CLAVE) {
-      releerServicios();
-      actualizarTodo();
-      pintarCalendario(false);
-    }
+    if (evento.persisted && el.confirmacion.hidden) { renovarDisponibilidad(); }
   });
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible') {
-      releerServicios();
-      actualizarTodo();
+    if (document.visibilityState === 'visible' && el.confirmacion.hidden && Date.now() - cargada > CADUCA) {
+      renovarDisponibilidad();
     }
   });
 

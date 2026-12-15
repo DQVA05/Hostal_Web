@@ -1,0 +1,103 @@
+package com.hostal.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.http.HttpMethod.PUT;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.Map;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import jakarta.servlet.http.Cookie;
+
+class PaginasPublicasTest extends IntegracionTest {
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/", "/reserva", "/sobre-nosotros"})
+    void cadaPaginaTieneSuDireccionCanonicaYNingunPendienteDeDominio(String ruta) throws Exception {
+        mvc.perform(get(ruta)).andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("<link rel=\"canonical\" href=\"https://casita.test" + ruta + "\">"),
+                        not(containsString("PENDIENTE: dominio")),
+                        not(containsString("PENDIENTE: número de WhatsApp")))));
+    }
+
+    @Test
+    void laPortadaMuestraLosPreciosQueFijoElDueno() throws Exception {
+        bd.sql("update ajustes set precio_2 = 120, precio_3 = 180, porcentaje_deposito = 40").update();
+        mvc.perform(get("/")).andExpect(content().string(allOf(
+                containsString("120 USD"), containsString("180 USD"), containsString("Anticipo del 40 %"),
+                containsString("\"priceRange\": \"120–180 USD por 24 horas\""),
+                not(containsString("100 USD")), not(containsString("1 habitación")))));
+    }
+
+    @Test
+    void elWhatsappSoloApareceCuandoElDuenoLoPone() throws Exception {
+        mvc.perform(get("/sobre-nosotros")).andExpect(content().string(not(containsString("wa.me"))));
+        bd.sql("update ajustes set whatsapp = '5350000009'").update();
+        mvc.perform(get("/sobre-nosotros")).andExpect(content().string(containsString("https://wa.me/5350000009")));
+        mvc.perform(get("/reserva")).andExpect(content().string(containsString("https://wa.me/5350000009")));
+    }
+
+    @Test
+    void laReservaLlevaLaDisponibilidadYNoPermiteEscaparDelScript() throws Exception {
+        bd.sql("update ajustes set pasadia_horario = '</script><script>alert(1)'").update();
+        mvc.perform(get("/reserva")).andExpect(content().string(allOf(
+                containsString("window.DISPONIBILIDAD = {"), not(containsString("</script><script>alert(1)")))));
+    }
+
+    @Test
+    void robotsYSitemapUsanLaDireccionReal() throws Exception {
+        mvc.perform(get("/robots.txt")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Sitemap: https://casita.test/sitemap.xml")));
+        mvc.perform(get("/sitemap.xml")).andExpect(status().isOk())
+                .andExpect(content().string(allOf(containsString("<loc>https://casita.test/reserva</loc>"), not(containsString("admin")))));
+    }
+
+    @Test
+    void losDatosDeEjemploYaNoSePublican() throws Exception {
+        mvc.perform(get("/js/disponibilidad-ejemplo.js")).andExpect(status().isNotFound());
+        mvc.perform(get("/admin/datos-ejemplo.js").with(user("dueno"))).andExpect(status().isNotFound());
+    }
+
+    private Cookie visitar(String ruta, Cookie cookie) throws Exception {
+        var peticion = get(ruta).header("User-Agent", "Mozilla/5.0 (Android)");
+        if (cookie != null) { peticion.cookie(cookie); }
+        Cookie nueva = mvc.perform(peticion).andReturn().getResponse().getCookie("visita");
+        return nueva != null ? nueva : cookie;
+    }
+
+    @Test
+    void laMismaPersonaCuentaUnaVezAunqueEntreVarias() throws Exception {
+        Cookie ana = visitar("/", null);
+        visitar("/reserva", ana);                       // misma sesión
+        reloj.ahora = AHORA.plusSeconds(31 * 60);
+        visitar("/", ana);                              // sesión nueva: más de 30 min
+        visitar("/", null);                             // otra persona
+        mvc.perform(get("/").header("User-Agent", "Googlebot/2.1"));
+        mvc.perform(get("/").with(user("dueno")).header("User-Agent", "Mozilla/5.0"));   // el dueño no cuenta
+
+        assertThat(this.<Map<String, Integer>>delPanel("$.visitas.mensual['2026-12']"))
+                .containsEntry("unicos", 2).containsEntry("sesiones", 3).containsEntry("paginas", 4);
+        assertThat(this.<Integer>delPanel("$.visitas.anual['2026'].unicos")).isEqualTo(2);
+    }
+
+    @Test
+    void unaCookieManipuladaNoRompeLaPagina() throws Exception {
+        mvc.perform(get("/").header("User-Agent", "Mozilla/5.0").cookie(new Cookie("visita", "x' or 1=1"))).andExpect(status().isOk());
+    }
+
+    @Test
+    void laWebSabeAntesDePintarQueServicioNoSeOfrece() throws Exception {
+        panel(PUT, "/api/admin/servicios/transporte", "{\"activo\":false,\"hasta\":null}");
+        mvc.perform(get("/")).andExpect(content().string(containsString("\"transporte\":{\"activo\":false")));
+    }
+}

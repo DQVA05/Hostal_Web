@@ -1,0 +1,14 @@
+# Producción: arrancar con SPRING_PROFILES_ACTIVE=prod, detrás de un proxy con HTTPS.
+server:
+  forward-headers-strategy: native
+  servlet:
+    session:
+      cookie:
+        secure: true
+spring:
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          max-age: 1h
+          cache-public: true

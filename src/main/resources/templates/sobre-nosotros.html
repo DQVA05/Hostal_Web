@@ -51,10 +51,10 @@
             <dt>Dirección</dt>
             <dd th:insert="~{fragments/footer :: direccion}">Dirección</dd>
           </div>
-          <div class="dato">
+          <!-- Aparece cuando el dueño escribe su número en «Servicios y precios». -->
+          <div class="dato" th:if="${config.whatsapp()}">
             <dt>WhatsApp</dt>
-            <!-- TODO: cuando haya número, poner aquí un enlace https://wa.me/<número sin + ni espacios>. -->
-            <dd><span class="pendiente">[PENDIENTE: número de WhatsApp]</span></dd>
+            <dd><a rel="noopener" target="_blank" th:href="|https://wa.me/${config.whatsapp()}|" th:text="|+${config.whatsapp()}|">WhatsApp</a></dd>
           </div>
           <div class="dato">
             <dt>Teléfono</dt>

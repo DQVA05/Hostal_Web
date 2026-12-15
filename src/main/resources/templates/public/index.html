@@ -10,7 +10,7 @@
   <script th:src="@{/js/contacto.js}" defer></script>
   <!-- Datos estructurados: SOLO lo que se sabe seguro. Faltan a propósito (no se inventan ni se
        ponen marcadores): dirección exacta, teléfono confirmado, coordenadas, fotos y dominio. -->
-  <script type="application/ld+json">
+  <script type="application/ld+json" th:inline="text">
   {
     "@context": "https://schema.org",
     "@type": "LodgingBusiness",
@@ -18,7 +18,7 @@
     "description": "Casa completa en Costamar, La Habana, que se alquila a un solo grupo de hasta 6 personas, con 2 o 3 habitaciones, en estancias de 24 horas de 10:00 a 10:00.",
     "checkinTime": "10:00",
     "checkoutTime": "10:00",
-    "priceRange": "100–150 USD por 24 horas",
+    [# th:if="${rangoPrecios}"]"priceRange": "[(${rangoPrecios})]",[/]
     "amenityFeature": [
       { "@type": "LocationFeatureSpecification", "name": "Climatización", "value": true },
       { "@type": "LocationFeatureSpecification", "name": "Agua caliente y fría", "value": true },
@@ -205,23 +205,20 @@
       <div class="contenedor">
         <h2 id="titulo-precios">Precios</h2>
 
+        <!-- Los fija el dueño en «Servicios y precios». Solo salen las opciones con precio. -->
         <div class="tarifas">
-          <div class="tarifa">
-            <p class="tarifa-nombre">2 habitaciones</p>
-            <p class="tarifa-precio">100 USD</p>
-            <p class="tarifa-nota">por cada 24 horas</p>
-          </div>
-          <div class="tarifa">
-            <p class="tarifa-nombre">3 habitaciones</p>
-            <p class="tarifa-precio">150 USD</p>
+          <div class="tarifa" th:each="tarifa : ${tarifas}">
+            <p class="tarifa-nombre" th:text="${tarifa.habitaciones()} + (${tarifa.habitaciones()} == 1 ? ' habitación' : ' habitaciones')">2 habitaciones</p>
+            <p class="tarifa-precio" th:text="${tarifa.precio()} + ' USD'">100 USD</p>
             <p class="tarifa-nota">por cada 24 horas</p>
           </div>
         </div>
+        <p th:if="${tarifas.isEmpty()}">Precios a confirmar: escríbanos o llámenos.</p>
 
         <dl class="datos">
           <div class="dato">
             <dt>Pago</dt>
-            <dd>Anticipo del 50 %, negociable. Pago en USD o EUR; en CUP de forma puntual, a la tasa de cambio vigente.</dd>
+            <dd>Anticipo del <th:block th:text="${config.porcentajeDeposito()}">50</th:block> %, negociable. Pago en USD o EUR; en CUP de forma puntual, a la tasa de cambio vigente.</dd>
           </div>
         </dl>
 
@@ -246,8 +243,8 @@
       </div>
     </section>
 
-    <!-- 4. Contacto: justo antes del pie. Sin backend todavía: validación en el navegador y
-         estado de éxito. TODO backend: recibir POST /api/contacto (ver contacto.js). -->
+    <!-- 4. Contacto: justo antes del pie. contacto.js lo envía a POST /api/contacto y el dueño
+         lo lee en «Mensajes», en el panel. -->
     <section id="contacto" class="seccion contacto" aria-labelledby="titulo-contacto" data-ocultar-barra>
       <div class="contenedor contenedor-estrecho">
         <h2 id="titulo-contacto">¿Tiene una idea o sugerencia? Escríbanos</h2>
@@ -307,9 +304,7 @@
         <div class="exito" id="contacto-exito" hidden>
           <h3 id="contacto-exito-titulo" tabindex="-1">¡Gracias por escribirnos!</h3>
           <p id="contacto-exito-texto">Sus ideas nos ayudan a mejorar la casa.</p>
-          <!-- TODO backend: cuando exista POST /api/contacto, quitar este aviso. -->
-          <p class="aviso aviso-sin-envio">El envío en línea todavía no está activo, así que este mensaje aún no nos ha llegado.
-            Si es urgente, llámenos al <a href="tel:+5354698462">+53 54698462</a>.</p>
+          <p>Si es urgente, llámenos al <a href="tel:+5354698462">+53 54698462</a>.</p>
           <button type="button" class="boton boton-secundario" id="contacto-otro">Escribir otro mensaje</button>
         </div>
 

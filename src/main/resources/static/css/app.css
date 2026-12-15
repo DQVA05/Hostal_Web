@@ -1721,10 +1721,6 @@ html[data-transporte="off"] [data-servicio-aviso="transporte"] {
   font-size: var(--t-4);
 }
 
-.aviso-sin-envio {
-  margin-top: 0;
-}
-
 /* 15d. Confirmación de la reserva: el final de la experiencia. */
 .confirmacion {
   margin-top: var(--e-7);

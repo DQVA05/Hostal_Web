@@ -11,4 +11,4 @@ spring:
       cache:
         cachecontrol:
           max-age: 1h
-          cache-public: true
+          cache-private: true   # solo en el navegador: un proxy no debe guardar las páginas del panel

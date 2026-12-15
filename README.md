@@ -7,53 +7,76 @@
 
 A web platform for managing the **Casita de Tercera “Costamar”** hostel in Havana, Cuba. The project aims to present room availability and rates, accept reservation requests, and support guest, payment, and accommodation management.
 
-> **Project status:** under active development. The current version provides a public home page and Spring MVC configuration; some management features are planned and not yet implemented.
+> **Project status:** feature complete for a first release. It still needs content from the owner (photos, house story, some prices) before going public.
+
+The whole house is rented to one group at a time (2 or 3 rooms, up to 6 guests, 24-hour blocks from 10:00 to 10:00).
 
 ## Features
 
-### Available now
+**Public site** (Spanish, mobile first)
 
-- Spring Boot web application with Java 21
-- Server-side rendering with Thymeleaf
-- Public hostel landing page
-- Basic weather, capacity, and date information displayed dynamically
-- Responsive-oriented custom CSS
-- PostgreSQL JDBC configuration
-- Flyway and JPA dependencies for database migrations and persistence
-- Spring Boot Actuator support
+- Landing page, "Sobre nosotros" and booking page with live availability and prices
+- Booking requests for stays or day passes (*pasadía*), with optional transport; the server computes the final price
+- Optional WhatsApp hand-off with the booking code already written
+- Contact form, sitemap, robots.txt, canonical URLs and structured data
 
-### Planned
+**Owner's panel** (`/admin`, password protected)
 
-- Room catalog with prices and availability
-- Reservation request workflow
-- Guest registration and management
-- Check-in and check-out records
-- Payment tracking
-- Occupancy dashboard
-- Administrative authentication and authorization
-- Currency and local price support
-- Automated tests and deployment configuration
+- Today's arrivals and departures, requests to confirm, pending payments
+- Calendar: close or open days, rooms available per day, day-pass days
+- Bookings: search, manual entry, confirm, cancel, negotiated price and deposit, payments in USD, EUR or CUP
+- Ledger of income, expenses, losses and tips; monthly and yearly report (PDF and CSV)
+- Customers, messages, prices, services on/off and anonymous visit counts
+- "Undo" for almost every change
+
+**Guarantees**
+
+- Two active bookings can never share a night: checked inside a locked transaction and enforced by a PostgreSQL exclusion constraint
+- Retrying a request after a lost connection does not duplicate bookings or payments
+- BCrypt passwords, CSRF protection, rate limits on login and public forms
 
 ## Technology stack
 
-- **Language:** Java 21
-- **Framework:** Spring Boot 4.2.0
-- **Web:** Spring MVC and Thymeleaf
-- **Persistence:** Spring Data JPA
-- **Database migrations:** Flyway
-- **Database:** PostgreSQL
-- **Frontend:** HTML5 and CSS
-- **Build tool:** Maven Wrapper
+Java 21 · Spring Boot 4.2 (MVC, Security, Data JPA, Validation) · Thymeleaf · PostgreSQL · Flyway · vanilla HTML, CSS and JavaScript, with no external services.
 
-## Requirements
-
-Before running the project, install:
-
-- Java 21 or newer
-- PostgreSQL
-- Maven is optional because the repository includes the Maven Wrapper
-
+```text
+src/main/java/com/hostal/web/
+  config/       security, time zone, rate limits, visit counter
+  controller/   public pages and API · admin/ panel API
+  service/      business rules
+  repository/   Spring Data repositories
+  model/        JPA entities
+  dto/          request and response shapes
+src/main/resources/
+  db/migration/ Flyway scripts
+  templates/    public pages
+  static/       public JS and CSS · admin/ owner's panel
 ```
+
+## Getting started
+
+Requirements: Java 21 and PostgreSQL 14 or newer.
+
+```bash
+sudo -u postgres psql -c "create role hostal login password 'choose-one'" -c "create database costamar owner hostal"
+cp src/atad.env.ejemplo src/atad.env    # then fill in DB_PASSWORD and ADMIN_CLAVE
+./mvnw spring-boot:run
+```
+
+- Public site: <http://localhost:8080>
+- Owner's panel: <http://localhost:8080/admin>
+
+Flyway creates the tables on first start. `src/atad.env` is ignored by Git: never commit it.
+
+## Tests
+
+```bash
+./mvnw test
+```
+
+The tests need PostgreSQL. They run in a separate schema called `pruebas` inside the same database and refuse to run anywhere else.
+
+Production setup, backups and password recovery: [docs/instalacion.md](docs/instalacion.md) (Spanish).
 
 ## License
 

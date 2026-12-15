@@ -1,5 +1,8 @@
 # Informe v5 — Ajustes del panel, de la reserva y SEO · Casita de Tercera
 
+> **Actualización, 15 de diciembre de 2026:** el servidor que aquí se pedía ya existe. Cómo instalarlo y mantenerlo:
+> [instalacion.md](instalacion.md). Este informe se conserva como estaba.
+
 Fecha: 28 de noviembre de 2026 · Rama `frontend-publico` · Sin commit.
 Alcance: Parte A (panel), Parte B (web pública), auditoría de diseño y Parte C (casos de
 error, revisiones por perfiles e informe). Solo frontend con datos de ejemplo: no se tocó Java,

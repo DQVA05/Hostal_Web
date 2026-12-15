@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="color-scheme" content="light dark">
   <title>Entrar · Administración · Casita de Tercera</title>
-  <!-- Aplica el tema guardado antes de pintar (sin destello). localStorage: solo el tema y la configuración de servicios. -->
+  <!-- Aplica el tema guardado antes de pintar (sin destello). localStorage: solo el tema. -->
   <script>
     (function () {
       try {
@@ -16,13 +16,13 @@
     })();
   </script>
   <link rel="stylesheet" href="admin.css">
+  <script src="../js/api.js" defer></script>
   <script src="../js/servicios.js" defer></script>
   <script src="comun.js" defer></script>
   <script src="acceso.js" defer></script>
 </head>
 <body class="sin-nav">
   <a class="saltar" href="#contenido">Saltar al contenido</a>
-  <p class="banner-maqueta" role="note"><span class="icono i-info" aria-hidden="true"></span>Maqueta con datos ficticios. Solo la configuración de servicios se guarda en este navegador.</p>
   <header class="cabecera">
     <div class="marca">
       <span class="marca-nombre">Casita de Tercera</span>
@@ -37,10 +37,6 @@
   <main id="contenido" class="acceso" tabindex="-1">
     <h1>Entrar</h1>
     <p class="ayuda">Panel para llevar las reservas y el dinero de la casa.</p>
-    <p class="nota nota-aviso seccion" style="margin-top: 1rem">
-      <span class="icono i-alerta" aria-hidden="true"></span>
-      <span>Acceso de demostración, sin protección. Escriba cualquier usuario y contraseña.</span>
-    </p>
     <noscript><p class="nota nota-error">Este panel necesita JavaScript activado.</p></noscript>
 
     <form class="formulario seccion" id="form-acceso" novalidate style="margin-top: 1.5rem">
@@ -59,6 +55,7 @@
         </div>
         <p class="error-campo" id="clave-error"></p>
       </div>
+      <p class="error-campo" id="acceso-error" role="alert"></p>
       <button type="submit" class="boton boton-principal boton-grande">
         <span class="icono i-entrar" aria-hidden="true"></span><span>Entrar</span>
       </button>

@@ -1,9 +1,8 @@
-/* Casita de Tercera · Panel (maqueta) · Clientes.
+/* Casita de Tercera · Panel · Clientes.
    Búsqueda por nombre, correo o teléfono. Ficha: contacto, permiso para ofertas,
    reservas, pagos, incidencias y notas. Avisa si dos clientes comparten teléfono.
    Cuenta las personas que dejaron sus datos (clientes distintos por correo).
-   Parámetros: ?id=C00 muestra un cliente, ?buscar=texto rellena la búsqueda.
-   TODO backend: GET /api/clientes?buscar=…, GET /api/clientes/{id}. */
+   Parámetros: ?id=C00 muestra un cliente, ?buscar=texto rellena la búsqueda. */
 (function () {
   'use strict';
 
@@ -62,7 +61,7 @@
     }
     [
       cifra('Personas que dejaron sus datos', String(correos.size),
-        'Clientes distintos contados por su correo (sin repetir). Hay ' + datos.clientes.length + ' fichas; ' +
+        'Clientes distintos contados por su correo (sin repetir). Hay ' + datos.clientes.length + (datos.clientes.length === 1 ? ' ficha; ' : ' fichas; ') +
         sinCorreo + ' sin correo.', 'cifra-ancha'),
       cifra('Aceptan ofertas', String(conOfertas), 'Dieron permiso para recibirlas'),
       cifra('Fichas en total', String(datos.clientes.length))
@@ -122,6 +121,28 @@
 
     function fila(dt, dd) {
       return h('div', null, [h('dt', { text: dt }), h('dd', null, dd)]);
+    }
+
+    /* Pide un texto en un diálogo y lo guarda en la ficha. */
+    function escribir(c, opciones) {
+      var area = h('textarea', { id: 'texto-ficha', rows: '5', maxlength: String(opciones.maximo) });
+      area.value = opciones.valor;
+      A.confirmar({
+        titulo: opciones.titulo,
+        texto: opciones.texto,
+        contenido: h('div', { class: 'campo' }, [h('label', { for: 'texto-ficha', text: opciones.etiqueta }), area]),
+        aceptar: 'Guardar',
+        validar: function () { return opciones.obligatorio && !area.value.trim() ? 'Escriba qué pasó.' : ''; }
+      }).then(function (ok) {
+        return ok && A.guardar(opciones.metodo, '/api/admin/clientes/' + c.id + opciones.ruta, { texto: area.value.trim() });
+      }).then(function (guardado) {
+        if (!guardado) { return; }
+        Object.assign(c, guardado);
+        soloId = c.id;   // se queda en la misma ficha, abierta, para ver lo que se guardó
+        pintar();
+        el.lista.querySelector('details').open = true;
+        A.aviso(opciones.hecho);
+      });
     }
 
     function ficha(c) {
@@ -199,9 +220,17 @@
         });
         cuerpo.appendChild(ulI);
       }
+      cuerpo.appendChild(A.boton('Anotar incidencia', 'sumar', 'boton-secundario', function () {
+        escribir(c, { titulo: 'Incidencia de ' + c.nombre, texto: 'Se guarda con la fecha de hoy y no se puede borrar.',
+          etiqueta: '¿Qué pasó?', valor: '', maximo: 500, obligatorio: true, metodo: 'POST', ruta: '/incidencias', hecho: 'Incidencia anotada.' });
+      }));
 
       cuerpo.appendChild(h('h4', { class: 'item-titulo', text: 'Notas' }));
       cuerpo.appendChild(h('p', { class: c.notas ? null : 'texto-suave', text: c.notas || 'Sin notas.' }));
+      cuerpo.appendChild(A.boton('Cambiar notas', 'editar', 'boton-secundario', function () {
+        escribir(c, { titulo: 'Notas de ' + c.nombre, texto: 'Solo las ve usted.', etiqueta: 'Notas', valor: c.notas, maximo: 1000,
+          metodo: 'PUT', ruta: '/notas', hecho: 'Notas guardadas.' });
+      }));
       historial.appendChild(cuerpo);
       li.appendChild(historial);
 

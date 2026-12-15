@@ -1,12 +1,12 @@
-/* Casita de Tercera · Panel (maqueta) · código común a todas las páginas.
+/* Casita de Tercera · Panel · código común a todas las páginas.
    - Fechas en hora de La Habana (copiado y ampliado de la web pública, reserva.js).
    - Dinero: formatos, monedas y tasas de cambio.
    - Cálculos de negocio: los MISMOS en todas las páginas para que las cifras coincidan.
    - Interfaz: tema claro/oscuro, menú "Más", diálogos de confirmación, avisos con
-     "Deshacer" y estados de carga, vacío y error (?estado=carga|vacio|error).
-   - Servicios que ofrece (pasadía y transporte): aviso en «Más» y vuelta automática.
-   Los datos viven en memoria. localStorage guarda solo el tema y, como única excepción,
-   la configuración de servicios ('casita.servicios.v1', ver ../js/servicios.js). */
+     "Deshacer" y estados de carga, vacío y error.
+   - Servicios que ofrece (pasadía y transporte): aviso en «Más».
+   Los datos vienen de GET /api/admin/datos al abrir la página. Cada cambio se manda con
+   Admin.guardar() y solo se enseña cuando el servidor confirma que lo guardó. */
 (function () {
   'use strict';
 
@@ -257,7 +257,7 @@
       return moneda === 'EUR' ? '¿Cuántos dólares (USD) vale 1 euro?' : '¿Cuántos pesos (CUP) vale 1 dólar?';
     },
     /* Comprobaciones de sentido común para cazar un cero de más o una tasa mal escrita.
-       No son reglas del negocio: solo límites muy anchos. TODO backend: repetirlas. */
+       No son reglas del negocio: solo límites muy anchos. El servidor las repite (Moneda.java). */
     MAXIMO_USD: 100000,
     demasiado: function (cantidad, moneda, tasa) {
       var usd = dinero.aUSD(cantidad, moneda, tasa);
@@ -273,6 +273,11 @@
     textoTasaRara: function (moneda) {
       return moneda === 'EUR' ? 'Esa tasa no parece correcta: 1 euro suele valer entre 0,5 y 2 dólares. Revísela.'
         : 'Esa tasa no parece correcta: escriba cuántos pesos (CUP) vale 1 dólar, por ejemplo 420.';
+    },
+    /* Última tasa que usó el dueño para esa moneda, lista para el campo; '' si nunca la usó. */
+    tasaPropuesta: function (datos, moneda) {
+      var tasa = datos.tasasVigentes[moneda];
+      return tasa ? String(tasa).replace('.', ',') : '';
     },
     /* Acepta "12,50", "12.50", "1.250,50" o "1250". Devuelve NaN si no es un número. */
     leer: function (texto) {
@@ -372,6 +377,17 @@
     pagado: function (r) {
       return r2(r.pagos.reduce(function (s, p) { return s + dinero.aUSD(p.monto, p.moneda, p.tasa); }, 0));
     },
+    /* Pasadía pedida en la web sin precio fijado: el dueño tiene que acordarlo. */
+    sinPrecio: function (r) {
+      return r.precioPorBloque === null;
+    },
+    /* Lo que falta por cobrar, en palabras y con su color. */
+    textoSaldo: function (r) {
+      if (calc.sinPrecio(r)) { return { texto: 'Precio por acordar', clase: 'negativo' }; }
+      var saldo = calc.saldo(r);
+      return saldo > 0 ? { texto: 'Falta por cobrar: ' + dinero.usd(saldo), clase: 'negativo' }
+        : { texto: 'Pagada por completo', clase: 'positivo' };
+    },
     saldo: function (r) {
       var s = r2(calc.total(r) - calc.pagado(r));
       return Math.abs(s) < 0.05 ? 0 : s; // céntimos de redondeo al convertir monedas
@@ -408,7 +424,7 @@
       return desactivados.has(n) ? 'desactivado' : 'disponible';
     },
     /* REGLA ÚNICA para «Activar» y «Desactivar» días. Función pura: no lee nada de fuera,
-       así el servidor puede validar exactamente igual (PUT /api/bloqueos).
+       y el servidor valida exactamente igual (CalendarioService.java).
        rango:  lista de días [{ dia, estado, pasado }], donde
                estado = 'disponible' | 'desactivado' | 'pendiente' | 'reservado'
                pasado = true si el día es anterior a hoy (fecha de La Habana).
@@ -606,37 +622,54 @@
       }
       var cuando = t.fecha ? fecha.corta(deISO(t.fecha)) + (t.hora ? ', ' + t.hora : '') : '';
       return lugar + (cuando ? ' · ' + cuando : '');
-    },
-    siguienteId: function (lista, prefijo) {
-      var max = 0;
-      lista.forEach(function (x) {
-        var n = parseInt(String(x.id).replace(/\D/g, ''), 10);
-        if (n > max) { max = n; }
-      });
-      return prefijo + ('000' + (max + 1)).slice(-4);
     }
   };
 
-  /* ================= Servicios que ofrece (pasadía y transporte) =================
-     El estado vive en este navegador (localStorage 'casita.servicios.v1') y lo lee también
-     la web pública: ver ../js/servicios.js, donde está el contrato.
-     TODO backend: GET/PUT /api/servicios. */
-  var S = window.CasitaServicios || null;
-  var cacheServicios = null;
-  var oyentesServicios = [];
+  /* ================= Guardar en el servidor ================= */
+  var guardando = false;
 
-  function estadoServicios() {
-    if (!cacheServicios) {
-      cacheServicios = S ? S.leer() : {
-        pasadia: { activo: true, desde: null, hasta: null, actualizado: null, reactivado: null },
-        transporte: { activo: true, desde: null, hasta: null, actualizado: null, reactivado: null }
-      };
-    }
-    return cacheServicios;
+  /* Manda un cambio. La promesa da la respuesta (true si viene vacía) o, si no se guardó, false:
+     el aviso con el motivo ya está en pantalla y quien llama no tiene que tocar nada.
+     Mientras se guarda un cambio no se admite otro: un doble toque no lo manda dos veces. */
+  function guardar(metodo, ruta, cuerpo) {
+    if (guardando) { return Promise.resolve(false); }
+    guardando = true;
+    document.documentElement.classList.add('guardando');
+    // Con buena conexión no da tiempo a verlo; con mala, se sabe que está en ello.
+    var espera = setTimeout(function () { aviso('Guardando…', { icono: 'reloj' }); }, 700);
+    return window.CasitaApi.pedir(metodo, ruta, cuerpo).then(function (datos) {
+      return datos === null ? true : datos;
+    }, function (e) {
+      if (e.estado === 401) {
+        aviso('Su sesión caducó y el cambio no se guardó. Entre de nuevo.', { icono: 'alerta', accion: ['Entrar', 'entrar', irAlAcceso] });
+        return false;
+      }
+      aviso(e.mensaje || (e.tipo === 'http' ? 'No se guardó: el servidor tuvo un problema. Inténtelo de nuevo en un momento.'
+        : 'No se sabe si se guardó: falló la conexión. Cuando vuelva, inténtelo otra vez.'),
+      { icono: 'alerta', accion: e.estado === 409 ? ['Ver los datos de ahora', 'recargar', function () { window.location.reload(); }] : null });
+      return false;
+    }).then(function (resultado) {
+      clearTimeout(espera);
+      guardando = false;
+      document.documentElement.classList.remove('guardando');
+      return resultado;
+    });
   }
 
-  function avisarCambioServicios() {
-    cacheServicios = null;
+  /* Vuelve al acceso y recuerda la página para regresar después de entrar. */
+  function irAlAcceso() {
+    var pagina = window.location.pathname.split('/').pop() + window.location.search;
+    window.location.href = 'acceso.html?volver=' + encodeURIComponent(pagina);
+  }
+
+  /* ================= Servicios que ofrece (pasadía y transporte) =================
+     El estado llega con los datos del panel; la web pública recibe el mismo. Cuando pasa la
+     fecha «hasta», el servidor lo vuelve a ofrecer solo y lo apunta en "reactivado". */
+  var S = window.CasitaServicios;
+  var oyentesServicios = [];
+
+  function ponerServicios(estado) {
+    S.poner(estado);
     actualizarInsignia();
     oyentesServicios.forEach(function (fn) { fn(); });
   }
@@ -645,84 +678,49 @@
     NOMBRES: ['pasadia', 'transporte'],
     /* Copia del estado actual: { pasadia: {...}, transporte: {...} }. */
     leer: function () {
-      return JSON.parse(JSON.stringify(estadoServicios()));
+      return JSON.parse(JSON.stringify(S.leer()));
     },
     /* ¿Lo ve el cliente ese día (número de día)? Sin día → mañana, como la web. */
     ofrece: function (nombre, n) {
-      if (!S) { return true; }
       var iso = typeof n === 'number' ? aISO(n) : undefined;
-      return S.servicioDisponible(nombre, iso, iso, estadoServicios());
+      return S.servicioDisponible(nombre, iso, iso);
     },
     /* Servicios apagados ahora mismo (los que generan aviso en «Más» y en Inicio). */
     apagados: function () {
-      var e = estadoServicios();
+      var e = S.leer();
       return servicios.NOMBRES.filter(function (k) { return !e[k].activo; });
     },
-    /* Escribe un servicio. Devuelve false si el navegador no deja guardar. */
+    /* Guarda un servicio. Promesa: false si no se pudo (el aviso ya se mostró). */
     poner: function (nombre, valor) {
-      if (!S) { return false; }
-      var estado = S.leer();
-      estado[nombre] = valor;
-      var ok = S.guardar(estado);
-      avisarCambioServicios();
-      return ok;
+      return guardar('PUT', '/api/admin/servicios/' + nombre,
+        { activo: valor.activo, desde: valor.desde || null, hasta: valor.hasta || null }).then(function (estado) {
+        if (estado) { ponerServicios(estado); }
+        return Boolean(estado);
+      });
     },
     /* hastaISO = último día sin el servicio (incluido) o null = hasta que lo vuelva a ofrecer. */
     dejarDeOfrecer: function (nombre, hastaISO) {
-      var hoyISO = aISO(hoy());
-      return servicios.poner(nombre, { activo: false, desde: hoyISO, hasta: hastaISO || null,
-        actualizado: hoyISO, reactivado: null });
+      return servicios.poner(nombre, { activo: false, hasta: hastaISO });
     },
     volverAOfrecer: function (nombre) {
-      return servicios.poner(nombre, { activo: true, desde: null, hasta: null,
-        actualizado: aISO(hoy()), reactivado: null });
-    },
-    /* Si ya pasó el «hasta», el servicio vuelve solo (desde el día siguiente al «hasta»).
-       Se apunta en "reactivado" para avisar UNA vez en Inicio. Devuelve los que volvieron. */
-    revisar: function () {
-      if (!S) { return []; }
-      var estado = S.leer();
-      var hoyISO = aISO(hoy());
-      var vueltos = [];
-      servicios.NOMBRES.forEach(function (k) {
-        var s = estado[k];
-        if (!s.activo && s.hasta && s.hasta < hoyISO) {
-          var desde = S.sumarDias(s.hasta, 1);
-          estado[k] = { activo: true, desde: null, hasta: null, actualizado: desde, reactivado: desde };
-          vueltos.push(k);
-        }
-      });
-      if (vueltos.length) {
-        S.guardar(estado);
-        cacheServicios = null;
-      }
-      return vueltos;
+      return servicios.poner(nombre, { activo: true });
     },
     /* Avisos de «volvió solo» que aún no se enseñaron: [{ nombre, desde: número de día }]. */
     reactivados: function () {
-      var e = estadoServicios();
+      var e = S.leer();
       return servicios.NOMBRES.filter(function (k) { return e[k].activo && e[k].reactivado; })
         .map(function (k) { return { nombre: k, desde: deISO(e[k].reactivado) }; });
     },
-    /* Tras enseñar el aviso en Inicio, se borra para no repetirlo. */
+    /* Tras enseñar el aviso en Inicio, se borra para no repetirlo. Si falla, saldrá otra vez: no importa. */
     olvidarReactivados: function () {
-      if (!S) { return; }
-      var estado = S.leer();
-      var cambia = false;
-      servicios.NOMBRES.forEach(function (k) {
-        if (estado[k].reactivado) { estado[k].reactivado = null; cambia = true; }
-      });
-      if (cambia) { S.guardar(estado); cacheServicios = null; }
+      if (servicios.reactivados().length) {
+        window.CasitaApi.pedir('POST', '/api/admin/servicios/avisos-vistos').catch(function () { /* nada */ });
+      }
     },
     alCambiar: function (fn) {
       oyentesServicios.push(fn);
     }
   };
-
-  /* Otra pestaña del panel cambió los servicios: esta página se pone al día. */
-  window.addEventListener('storage', function (e) {
-    if (S && e.key === S.CLAVE) { avisarCambioServicios(); }
-  });
 
   /* Número de avisos en «Más» (móvil) y junto a «Servicios y precios» (menú y escritorio). */
   function actualizarInsignia() {
@@ -936,11 +934,14 @@
     ]);
     if (opciones.deshacer) {
       caja.appendChild(boton('Deshacer', 'deshacer', 'boton-secundario', function () {
-        // Si deshacer() devuelve false, ya mostró su propio aviso (no se pudo deshacer).
-        if (opciones.deshacer() !== false) {
-          aviso('Listo: se deshizo el cambio.', { icono: 'deshacer' });
-        }
+        // deshacer() devuelve una promesa. Si da false, ya se mostró por qué no se pudo.
+        opciones.deshacer().then(function (ok) {
+          if (ok !== false) { aviso('Listo: se deshizo el cambio.', { icono: 'deshacer' }); }
+        });
       }));
+    }
+    if (opciones.accion) {   // [texto, icono, función]
+      caja.appendChild(boton(opciones.accion[0], opciones.accion[1], 'boton-secundario', opciones.accion[2]));
     }
     var cerrarAviso = boton('Cerrar', 'cerrar', 'boton-secundario aviso-cerrar', function () {
       vaciar(region);
@@ -954,7 +955,7 @@
       temporizador = setTimeout(function () {
         if (!caja.contains(document.activeElement) && !caja.matches(':hover')) { vaciar(region); }
         else { programar(); }
-      }, opciones.deshacer ? 12000 : 8000);
+      }, opciones.deshacer || opciones.accion ? 12000 : 8000);
     }
     programar();
   }
@@ -1008,43 +1009,43 @@
     menu.addEventListener('focusout', function (e) {
       if (e.relatedTarget && !menu.contains(e.relatedTarget) && e.relatedTarget !== boton) { abrir(false); }
     });
+    // «Salir» cierra la sesión de verdad en el servidor antes de volver al acceso.
+    var salir = menu.querySelector('.enlace-salir');
+    salir.addEventListener('click', function (e) {
+      e.preventDefault();
+      guardar('POST', '/admin/salir').then(function (ok) {
+        if (ok) { window.location.href = salir.href; }
+      });
+    });
     if (menu.querySelector('[aria-current="page"]')) {
       boton.classList.add('contiene-actual');
     }
   }
 
-  /* ---------- Carga de datos ----------
-     Hoy lee window.DATOS_EJEMPLO; mañana hará fetch a la API con la misma forma.
-     ?estado=carga  → se queda cargando (para ver el esqueleto)
-     ?estado=vacio  → datos sin registros (para ver los estados vacíos)
-     ?estado=error  → falla (para ver el mensaje de error y "Reintentar") */
+  /* ---------- Carga de datos ---------- */
   function cargarDatos() {
-    var estado = parametro('estado');
-    return new Promise(function (resolver, rechazar) {
-      if (estado === 'carga') { return; }
-      setTimeout(function () {
-        if (estado === 'error' || !window.DATOS_EJEMPLO) {
-          rechazar(new Error('Sin datos'));
-          return;
-        }
-        var copia = JSON.parse(JSON.stringify(window.DATOS_EJEMPLO));
-        if (estado === 'vacio') {
-          copia.clientes = [];
-          copia.reservas = [];
-          copia.bloqueos = [];
-          copia.movimientos = [];
-          copia.visitas = { mensual: {}, anual: {} };
-        }
-        resolver(copia);
-      }, 250);
+    return window.CasitaApi.pedir('GET', '/api/admin/datos').then(function (datos) {
+      ponerServicios(datos.ofrece);
+      return datos;
+    });
+  }
+
+  /* El teléfono deja la pestaña abierta días enteros: al volver tras un buen rato se recarga para
+     no enseñar datos viejos, salvo que haya algo a medio escribir. */
+  var CADUCA = 10 * 60000;
+  function recargarSiEsViejo() {
+    var cargada = Date.now();
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible' && Date.now() - cargada > CADUCA && !guardando &&
+        !document.querySelector('dialog[open], #sin-guardar:not([hidden])')) {
+        window.location.reload();
+      }
     });
   }
 
   function iniciar(alCargar) {
     prepararTema();
     prepararMenuMas();
-    servicios.revisar();      // si pasó la fecha «hasta», el servicio vuelve solo
-    actualizarInsignia();
     region = h('div', { id: 'avisos', class: 'avisos', role: 'status', 'aria-live': 'polite' });
     document.body.appendChild(region);
 
@@ -1061,12 +1062,7 @@
 
     function mostrarError() {
       listo.hidden = true;
-      var reintentar = boton('Reintentar', 'recargar', 'boton-principal', function () {
-        // Vuelve a cargar la página sin el parámetro de prueba.
-        var url = new URL(window.location.href);
-        url.searchParams.delete('estado');
-        window.location.href = url.toString();
-      });
+      var reintentar = boton('Reintentar', 'recargar', 'boton-principal', function () { window.location.reload(); });
       listo.parentNode.insertBefore(h('div', { class: 'pila', role: 'alert' }, [
         h('div', { class: 'nota nota-error' }, [
           icono('alerta'),
@@ -1082,6 +1078,7 @@
     cargarDatos().then(function (datos) {
       carga.remove();
       listo.hidden = false;
+      recargarSiEsViejo();
       try {
         alCargar(datos);
       } catch (error) {
@@ -1089,7 +1086,11 @@
         if (window.console) { window.console.error(error); }
         mostrarError();
       }
-    }, function () {
+    }, function (e) {
+      if (e.estado === 401) {
+        irAlAcceso();
+        return;
+      }
       carga.remove();
       mostrarError();
     });
@@ -1118,7 +1119,7 @@
     cerrarDialogo: cerrarDialogo,
     confirmar: confirmar,
     aviso: aviso,
-    cargarDatos: cargarDatos,
+    guardar: guardar,
     iniciar: iniciar,
     servicios: servicios,
     enlaceReserva: function (id) { return 'reservas.html?id=' + encodeURIComponent(id); }

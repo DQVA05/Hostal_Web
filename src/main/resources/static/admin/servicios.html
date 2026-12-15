@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="color-scheme" content="light dark">
   <title>Servicios y precios · Administración · Casita de Tercera</title>
-  <!-- Aplica el tema guardado antes de pintar (sin destello). localStorage: solo el tema y la configuración de servicios. -->
+  <!-- Aplica el tema guardado antes de pintar (sin destello). localStorage: solo el tema. -->
   <script>
     (function () {
       try {
@@ -16,15 +16,13 @@
     })();
   </script>
   <link rel="stylesheet" href="admin.css">
-  <script src="../js/disponibilidad-ejemplo.js" defer></script>
-  <script src="datos-ejemplo.js" defer></script>
+  <script src="../js/api.js" defer></script>
   <script src="../js/servicios.js" defer></script>
   <script src="comun.js" defer></script>
   <script src="servicios.js" defer></script>
 </head>
 <body>
   <a class="saltar" href="#contenido">Saltar al contenido</a>
-  <p class="banner-maqueta" role="note"><span class="icono i-info" aria-hidden="true"></span>Maqueta con datos ficticios. Solo la configuración de servicios se guarda en este navegador.</p>
   <header class="cabecera">
     <div class="marca">
       <span class="marca-nombre">Casita de Tercera</span>
@@ -45,6 +43,7 @@
         <button type="button" class="nav-enlace nav-mas-boton" data-menu-mas aria-expanded="false" aria-controls="menu-mas"><span class="icono i-mas" aria-hidden="true"></span><span class="nav-texto">Más</span></button>
         <ul class="menu-mas" id="menu-mas" hidden>
           <li><a href="clientes.html"><span class="icono i-clientes" aria-hidden="true"></span>Clientes</a></li>
+          <li><a href="mensajes.html"><span class="icono i-mensaje" aria-hidden="true"></span>Mensajes</a></li>
           <li><a href="informe.html"><span class="icono i-informe" aria-hidden="true"></span>Informe</a></li>
           <li><a href="servicios.html" aria-current="page"><span class="icono i-ajustes" aria-hidden="true"></span>Servicios y precios</a></li>
           <li><a class="enlace-salir" href="acceso.html"><span class="icono i-salir" aria-hidden="true"></span>Salir</a></li>
@@ -121,10 +120,27 @@
             </div>
           </div>
 
+          <div class="subseccion">
+            <h3 id="contacto-titulo">Depósito y WhatsApp</h3>
+            <p class="ayuda">El depósito se propone en cada reserva nueva; luego puede acordar otro con el cliente.</p>
+            <div class="tarjeta formulario">
+              <div class="campo">
+                <label for="deposito-porcentaje">Depósito (% del precio de la casa)</label>
+                <input type="text" id="deposito-porcentaje" inputmode="numeric" autocomplete="off" aria-describedby="deposito-porcentaje-error">
+                <p class="error-campo" id="deposito-porcentaje-error"></p>
+              </div>
+              <div class="campo">
+                <label for="whatsapp">Su número de WhatsApp <span class="opcional">(vacío = no se muestra)</span></label>
+                <input type="tel" id="whatsapp" inputmode="tel" autocomplete="off" maxlength="20" aria-describedby="whatsapp-ayuda whatsapp-error">
+                <p class="campo-ayuda" id="whatsapp-ayuda">Lo verán todos los clientes en la web. Después de pedir una reserva podrán escribirle con un toque.</p>
+                <p class="error-campo" id="whatsapp-error"></p>
+              </div>
+            </div>
+          </div>
+
           <div class="seccion pila">
             <p class="nota nota-aviso" id="sin-guardar" hidden><span class="icono i-alerta" aria-hidden="true"></span><span>Tiene cambios en los precios sin guardar.</span></p>
             <button type="submit" class="boton boton-principal boton-grande"><span class="icono i-check" aria-hidden="true"></span><span>Guardar precios</span></button>
-            <p class="nota"><span class="icono i-info" aria-hidden="true"></span><span>En esta maqueta los precios solo duran mientras la página esté abierta y todavía no llegan a la web pública: para eso hace falta el servidor.</span></p>
           </div>
         </form>
       </section>

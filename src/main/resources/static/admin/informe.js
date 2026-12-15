@@ -1,9 +1,8 @@
-/* Casita de Tercera · Panel (maqueta) · Informe.
+/* Casita de Tercera · Panel · Informe.
    Periodo: un mes (por defecto) o un año. Gráficos SVG propios (sin librerías),
    accesibles: <title>, <desc> y botón "Ver como tabla".
    "Exportar PDF": hoja de impresión (@media print en admin.css) + window.print().
-   "Descargar CSV": movimientos del periodo.
-   TODO backend: GET /api/informe?mes=AAAA-MM | ?anio=AAAA y GET /api/visitas. */
+   "Descargar CSV": movimientos del periodo. */
 (function () {
   'use strict';
 

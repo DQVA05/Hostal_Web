@@ -1,9 +1,9 @@
-/* Casita de Tercera · Panel (maqueta) · Inicio.
+/* Casita de Tercera · Panel · Inicio.
    Arriba del todo, si algún servicio no se ofrece: un aviso con «Volver a ofrecer» (que no
    se olvide). Si un servicio volvió solo porque pasó su fecha, se dice UNA vez.
-   "Hoy": entradas, salidas, cobros pendientes y depósitos por cobrar.
-   "Este mes": entró, salió y balance (mismas cuentas que Dinero e Informe).
-   TODO backend: GET /api/resumen/hoy, GET /api/resumen/mes y GET/PUT /api/servicios. */
+   Los mensajes nuevos de la web también avisan arriba.
+   "Hoy": entradas, salidas, cobros pendientes y reservas por confirmar.
+   "Este mes": entró, salió y balance (mismas cuentas que Dinero e Informe). */
 (function () {
   'use strict';
 
@@ -27,10 +27,8 @@
     var cobros = activas.filter(function (r) {
       return r.estado === 'confirmada' && A.calc.saldo(r) > 0 && F.deISO(r.entrada) <= diaHoy + 7;
     }).sort(porEntrada);
-    // Depósitos por cobrar: reservas pendientes que aún no pagaron el depósito acordado.
-    var depositos = activas.filter(function (r) {
-      return r.estado === 'pendiente' && A.calc.pagado(r) < r.deposito;
-    }).sort(function (a, b) { return A.calc.vence(datos, a) - A.calc.vence(datos, b); });
+    // Por confirmar: todas las pendientes, también las que acaban de llegar de la web.
+    var porConfirmar = activas.filter(function (r) { return r.estado === 'pendiente'; }).sort(function (a, b) { return A.calc.vence(datos, a) - A.calc.vence(datos, b); });
 
     function porEntrada(a, b) { return a.entrada < b.entrada ? -1 : (a.entrada > b.entrada ? 1 : 0); }
 
@@ -70,23 +68,27 @@
     function volverAOfrecer(nombre) {
       var info = A.catalogo.SERVICIOS[nombre];
       var anterior = A.servicios.leer()[nombre];
-      if (!A.servicios.volverAOfrecer(nombre)) {
-        A.aviso('No se pudo guardar el cambio en este navegador. Inténtelo de nuevo.', { icono: 'alerta' });
-        return;
-      }
-      pintarAvisosServicios();
-      document.getElementById('contenido').focus({ preventScroll: true });   // el botón ya no existe
-      A.aviso('Listo: ' + info.articulo + ' se vuelve a ofrecer. Los clientes ya pueden pedir' + info.pronombre + '.', {
-        deshacer: function () {
-          if (!A.servicios.poner(nombre, anterior)) { return false; }
-          pintarAvisosServicios();
-          return true;
-        }
+      A.servicios.volverAOfrecer(nombre).then(function (ok) {   // al cambiar, el aviso se repinta solo
+        if (!ok) { return; }
+        document.getElementById('contenido').focus({ preventScroll: true });   // el botón ya no existe
+        A.aviso('Listo: ' + info.articulo + ' se vuelve a ofrecer. Los clientes ya pueden pedir' + info.pronombre + '.', {
+          deshacer: function () { return A.servicios.poner(nombre, anterior); }
+        });
       });
     }
 
+    var sinLeer = datos.mensajes.filter(function (m) { return !m.leido; }).length;
+    if (sinLeer) {
+      document.getElementById('avisos-mensajes').appendChild(h('div', { class: 'nota nota-aviso aviso-servicio' }, [
+        A.icono('mensaje'),
+        h('div', null, [
+          h('p', { class: 'item-titulo', text: sinLeer === 1 ? 'Tiene 1 mensaje nuevo de la web.' : 'Tiene ' + sinLeer + ' mensajes nuevos de la web.' }),
+          A.enlaceBoton('Leer mensajes', 'mensaje', 'mensajes.html', 'boton-secundario')
+        ])
+      ]));
+    }
+
     pintarAvisosServicios();
-    // Si se cambia en otra pestaña (p. ej. en «Servicios y precios»), el aviso se pone al día.
     A.servicios.alCambiar(pintarAvisosServicios);
 
     function cifra(etiqueta, valor, nota, clase) {
@@ -98,17 +100,17 @@
     }
 
     var sumaCobros = cobros.reduce(function (s, r) { return s + A.calc.saldo(r); }, 0);
-    var sumaDepositos = depositos.reduce(function (s, r) { return s + D.r2(r.deposito - A.calc.pagado(r)); }, 0);
+    var sumaDepositos = porConfirmar.reduce(function (s, r) { return s + Math.max(0, D.r2(r.deposito - A.calc.pagado(r))); }, 0);
     var cifrasHoy = document.getElementById('hoy-cifras');
     [
       cifra('Llegan hoy', String(llegan.length), llegan.length === 1 ? 'grupo' : 'grupos'),
       cifra('Se van hoy', String(salen.length), salen.length === 1 ? 'grupo' : 'grupos'),
       cifra('Cobros pendientes', D.usd(D.r2(sumaCobros)), cobros.length + (cobros.length === 1 ? ' reserva' : ' reservas')),
-      cifra('Depósitos por cobrar', D.usd(D.r2(sumaDepositos)), depositos.length + (depositos.length === 1 ? ' reserva' : ' reservas'))
+      cifra('Por confirmar', String(porConfirmar.length), 'Depósitos por cobrar: ' + D.usd(D.r2(sumaDepositos)))
     ].forEach(function (c) { cifrasHoy.appendChild(c); });
 
     function tarjetaReserva(r, extra) {
-      var saldo = A.calc.saldo(r);
+      var saldo = A.calc.textoSaldo(r);
       return h('li', { class: 'item' }, [
         h('div', { class: 'item-cabecera' }, [
           h('span', { class: 'item-titulo', text: A.calc.nombreCliente(datos, r.clienteId) }),
@@ -119,8 +121,7 @@
             (A.calc.esPasadia(r) ? F.corta(F.deISO(r.entrada))
               : F.corta(F.deISO(r.entrada)) + ' – ' + F.corta(F.deISO(r.salida))) })]),
         extra ? h('p', { class: 'item-linea', text: extra }) : null,
-        h('p', { class: 'item-linea' + (saldo > 0 ? ' negativo' : ' positivo'),
-          text: saldo > 0 ? 'Falta por cobrar: ' + D.usd(saldo) : 'Pagada por completo' }),
+        h('p', { class: 'item-linea ' + saldo.clase, text: saldo.texto }),
         h('div', { class: 'item-acciones' }, A.enlaceBoton('Ver la reserva', 'ver', A.enlaceReserva(r.id)))
       ]);
     }
@@ -147,11 +148,11 @@
         var d = F.deISO(r.entrada);
         return d < diaHoy ? 'Alojados desde el ' + F.corta(d) + '.' : (d === diaHoy ? 'Llegan hoy.' : 'Llegan el ' + F.corta(d) + '.');
       }));
-    listas.appendChild(bloque('Depósitos por cobrar', depositos,
-      'No hay depósitos pendientes.', function (r) {
+    listas.appendChild(bloque('Reservas por confirmar', porConfirmar,
+      'No hay reservas pendientes.', function (r) {
         var vence = A.calc.vence(datos, r);
         var falta = D.r2(r.deposito - A.calc.pagado(r));
-        return 'Depósito: ' + D.usd(falta) + '. ' + (A.calc.vencida(datos, r) ? 'El plazo venció el ' : 'Plazo hasta el ') +
+        return (A.calc.sinPrecio(r) ? '' : (falta > 0 ? 'Depósito: ' + D.usd(falta) + '. ' : 'Depósito pagado: ya puede confirmarla. ')) + (A.calc.vencida(datos, r) ? 'El plazo venció el ' : 'Plazo hasta el ') +
           F.momento(vence) + ' (provisional).';
       }));
 

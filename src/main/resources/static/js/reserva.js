@@ -1303,7 +1303,8 @@
       const precio = k ? precioHabitaciones(k) : null;
       lineas.push({
         concepto: 'Alojamiento · ' + textoNoches(n) + (k && precio !== null ? ' × ' + usd(precio) + ' (' + textoHabitaciones(k) + ')' : ''),
-        valor: k ? precio : undefined // undefined: todavía no eligió las habitaciones
+        // undefined: todavía no eligió las habitaciones; null: precio sin fijar
+        valor: !k ? undefined : (precio === null ? null : precio * n)
       });
     }
     const tr = calcularTransporte();
@@ -1898,6 +1899,7 @@
     [el.intro, el.bloqueReglas, el.formulario].forEach(function (nodo) {
       if (nodo) { nodo.hidden = true; }
     });
+    document.querySelector('.titulo-pagina').textContent = 'Su solicitud de reserva';
     el.confirmacion.hidden = false;
     el.confirmacionTitulo.focus({ preventScroll: true });
     const reducido = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -1,4 +1,4 @@
-/* Casita de Tercera · Panel (maqueta) · Reservas.
+/* Casita de Tercera · Panel · Reservas.
    - Filtro por estado, ordenadas por fecha de entrada.
    - Detalle: cliente, fechas, bloques, habitaciones, huéspedes, total, pagado,
      saldo, moneda, tasa y extras vendidos.
@@ -14,9 +14,7 @@
      así «Atrás» y recargar la mantienen.
    Parámetros: ?id=CT-0000 abre el detalle, ?nueva=1 abre el alta, ?cliente=C00 elige
    el cliente, ?estado=pendiente|confirmada|completada|cancelada (antes ?filtro=),
-   ?q=texto, ?dia=AAAA-MM-DD, ?buscar=1 pone el cursor en «Buscar reserva».
-   Nada se guarda. TODO backend: GET/POST /api/reservas (con ?q= y ?dia=),
-   PATCH /api/reservas/{id}/estado, POST /api/reservas/{id}/pagos. */
+   ?q=texto, ?dia=AAAA-MM-DD, ?buscar=1 pone el cursor en «Buscar reserva». */
 (function () {
   'use strict';
 
@@ -113,6 +111,8 @@
     var abierta = null;          // id de la reserva en el detalle
     var depositoEditado = false; // el dueño cambió el depósito a mano
     var reservaPago = null;      // reserva a la que se anota un pago
+    var envioNueva = null;       // claves de los formularios: si se reintentan, no se guardan dos veces
+    var envioPago = null;
 
     function radio(form, nombre) {
       var r = form.querySelector('input[name="' + nombre + '"]:checked');
@@ -341,7 +341,7 @@
     };
 
     function tarjeta(r) {
-      var saldo = A.calc.saldo(r);
+      var saldo = A.calc.textoSaldo(r);
       var bloques = A.calc.bloques(r);
       var relacion = busqueda.dia ? relacionConDia(r, busqueda.dia) : null;
       var li = h('li', { class: 'item' }, [
@@ -361,8 +361,8 @@
           : bloques + (bloques === 1 ? ' bloque' : ' bloques') + ' de 24 h · ') + A.calc.textoGrupo(r) +
           (r.transporte ? ' · con transporte' : '') }),
         r.estado !== 'cancelada' ? h('p', { class: 'item-linea' }, [
-          'Total ' + D.usd(A.calc.total(r)) + ' · ',
-          h('span', { class: saldo > 0 ? 'negativo' : 'positivo', text: saldo > 0 ? 'Falta ' + D.usd(saldo) : 'Pagada' })
+          A.calc.sinPrecio(r) ? null : 'Total ' + D.usd(A.calc.total(r)) + ' · ',
+          h('span', { class: saldo.clase, text: saldo.texto })
         ]) : null
       ]);
       if (r.estado === 'pendiente') {
@@ -439,7 +439,12 @@
 
       cuerpo.appendChild(h('h3', { class: 'seccion', style: 'margin-top: 1rem', text: 'Dinero' }));
       var porcentaje = total ? Math.round(r.deposito / total * 100) : 0;
-      cuerpo.appendChild(h('dl', { class: 'datos' }, [
+      var sinPrecio = A.calc.sinPrecio(r);
+      if (sinPrecio) {
+        cuerpo.appendChild(h('p', { class: 'nota nota-aviso' }, [A.icono('alerta'), h('span', {
+          text: 'El cliente pidió la pasadía sin precio fijado. Acuérdelo con él y pulse «Anotar el precio acordado».' })]));
+      }
+      cuerpo.appendChild(sinPrecio ? h('p', { text: 'Precio por acordar.' }) : h('dl', { class: 'datos' }, [
         fila(pasadia ? 'Precio acordado' : 'Precio por bloque', D.usd(r.precioPorBloque)),
         fila('Total', textoDinero(total, r.moneda, r.tasa)),
         fila('Depósito acordado', D.usd(r.deposito) + ' (' + porcentaje + ' %)'),
@@ -461,6 +466,7 @@
           t.ida ? fila('Recogida (llegada)', A.calc.textoTramo(t.ida)) : null,
           t.vuelta ? fila('Destino (regreso)', A.calc.textoTramo(t.vuelta)) : null,
           fila('Pasajeros', String(t.pasajeros)),
+          fila('Precio que vio el cliente', t.precio ? D.usd(t.precio) : 'A confirmar: todavía no se lo dijo'),
           t.ida && t.ida.mapa ? fila('Mapa (llegada)', t.ida.mapa) : null,
           t.vuelta && t.vuelta.mapa ? fila('Mapa (regreso)', t.vuelta.mapa) : null
         ]));
@@ -515,7 +521,10 @@
 
       // Acciones: una principal según el estado; cancelar va aparte.
       var acciones = h('div', { class: 'botones-columna seccion', style: 'margin-top: 1.5rem' });
-      if (r.estado === 'pendiente') {
+      if (sinPrecio && r.estado === 'pendiente') {
+        acciones.appendChild(A.boton('Anotar el precio acordado', 'dinero', 'boton-principal boton-grande',
+          function () { cambiarAcuerdo(r); }));
+      } else if (r.estado === 'pendiente') {
         acciones.appendChild(A.boton('Confirmar reserva', 'check', 'boton-principal boton-grande',
           function () { cambiarEstado(r, 'confirmada'); }));
         acciones.appendChild(A.boton('Anotar pago', 'pago', 'boton-secundario', function () { abrirPago(r); }));
@@ -531,6 +540,9 @@
         }
       } else if (r.estado === 'completada' && saldo > 0) {
         acciones.appendChild(A.boton('Anotar pago', 'pago', 'boton-principal boton-grande', function () { abrirPago(r); }));
+      }
+      if (!sinPrecio && (r.estado === 'pendiente' || r.estado === 'confirmada')) {
+        acciones.appendChild(A.boton('Cambiar precio o depósito', 'editar', 'boton-secundario', function () { cambiarAcuerdo(r); }));
       }
       var p = F.partes(F.deISO(r.entrada));
       acciones.appendChild(A.enlaceBoton('Ver en el calendario', 'calendario',
@@ -556,6 +568,65 @@
         pintarDetalle();
         el.detalleTitulo.focus();
       }
+    }
+
+    /* Guarda un cambio de la reserva y la deja como respondió el servidor. */
+    function guardarReserva(r, metodo, ruta, cuerpo) {
+      return A.guardar(metodo, '/api/admin/reservas/' + r.id + ruta, cuerpo).then(function (guardada) {
+        if (guardada) {
+          Object.assign(r, guardada);
+          repintar();
+        }
+        return Boolean(guardada);
+      });
+    }
+
+    /* Precio y depósito negociados con el cliente. */
+    function cambiarAcuerdo(r) {
+      var pasadia = A.calc.esPasadia(r);
+      function campo(id, etiqueta, valor, ayuda) {
+        return h('div', { class: 'campo' }, [
+          h('label', { for: id, text: etiqueta }),
+          h('input', { type: 'text', id: id, inputmode: 'decimal', autocomplete: 'off',
+            value: valor === null ? '' : String(valor).replace('.', ',') }),
+          ayuda ? h('p', { class: 'campo-ayuda', text: ayuda }) : null
+        ]);
+      }
+      var contenido = h('div', { class: 'formulario' }, [
+        campo('acuerdo-precio', pasadia ? 'Precio de la pasadía (USD)' : 'Precio por cada 24 horas (USD)', r.precioPorBloque,
+          pasadia ? '' : 'La estancia es de ' + A.calc.bloques(r) + (A.calc.bloques(r) === 1 ? ' bloque' : ' bloques') + ' de 24 h.'),
+        campo('acuerdo-deposito', 'Depósito acordado (USD)', A.calc.sinPrecio(r) ? null : r.deposito, 'Escriba 0 si no le pide depósito.')
+      ]);
+      function leer(id) { return D.leer(contenido.querySelector('#' + id).value); }
+      A.confirmar({
+        titulo: 'Precio de la reserva ' + r.id,
+        texto: 'Escriba lo que acordó con el cliente. Los precios de la web no cambian.',
+        contenido: contenido,
+        aceptar: 'Guardar',
+        volver: 'Volver sin cambiar nada',
+        validar: function () {
+          var precio = leer('acuerdo-precio');
+          var deposito = leer('acuerdo-deposito');
+          if (!(precio > 0)) { return 'Escriba el precio en dólares, por ejemplo 60.'; }
+          if (D.demasiado(precio, 'USD', 1)) { return D.textoDemasiado; }
+          if (!(deposito >= 0)) { return 'Escriba el depósito en dólares, o 0 si no pide ninguno.'; }
+          if (deposito > precio * A.calc.bloques(r)) {
+            return 'El depósito no puede ser mayor que el total (' + D.usd(precio * A.calc.bloques(r)) + ').';
+          }
+          return '';
+        }
+      }).then(function (ok) {
+        if (!ok) { return; }
+        var antes = { precio: r.precioPorBloque, deposito: r.deposito };
+        guardarReserva(r, 'PUT', '/acuerdo', { precio: D.r2(leer('acuerdo-precio')), deposito: D.r2(leer('acuerdo-deposito')) })
+          .then(function (guardado) {
+            if (!guardado) { return; }
+            A.aviso('Guardado: total ' + D.usd(A.calc.total(r)) + ', depósito ' + D.usd(r.deposito) + '.', {
+              icono: 'dinero',
+              deshacer: antes.precio === null ? null : function () { return guardarReserva(r, 'PUT', '/acuerdo', antes); }
+            });
+          });
+      });
     }
 
     function cambiarEstado(r, nuevo) {
@@ -593,20 +664,13 @@
       A.confirmar(textos).then(function (ok) {
         if (!ok) { return; }
         var anterior = r.estado;
-        r.estado = nuevo;
-        repintar();
-        A.aviso(textos.hecho, {
-          icono: nuevo === 'cancelada' ? 'cancelar' : 'check',
-          deshacer: function () {
-            if (anterior !== 'cancelada' && nuevo === 'cancelada' &&
-              A.calc.conflictos(datos, F.deISO(r.entrada), F.deISO(r.salida), r.id).length) {
-              A.aviso('No se puede deshacer: esas fechas ya están ocupadas o desactivadas.', { icono: 'alerta' });
-              return false;
-            }
-            r.estado = anterior;
-            repintar();
-            return true;
-          }
+        guardarReserva(r, 'PUT', '/estado', { estado: nuevo }).then(function (guardado) {
+          if (!guardado) { return; }
+          A.aviso(textos.hecho, {
+            icono: nuevo === 'cancelada' ? 'cancelar' : 'check',
+            // Si era una cancelación y las fechas ya se ocuparon, el servidor no deja y lo explica.
+            deshacer: function () { return guardarReserva(r, 'PUT', '/estado', { estado: anterior }); }
+          });
         });
       });
     }
@@ -772,7 +836,7 @@
       el.tasaCampo.hidden = moneda === 'USD';
       if (moneda !== 'USD') {
         el.tasaEtiqueta.textContent = D.preguntaTasa(moneda);
-        if (ponerTasa) { el.tasa.value = String(datos.tasasVigentes[moneda]).replace('.', ','); }
+        if (ponerTasa) { el.tasa.value = D.tasaPropuesta(datos, moneda); }
       }
       actualizarNueva();
     }
@@ -792,6 +856,7 @@
     }
 
     function abrirNueva(clienteInicial) {
+      envioNueva = window.CasitaApi.clave();
       el.fNueva.reset();
       limpiarErroresNueva();
       depositoEditado = false;
@@ -831,8 +896,8 @@
       if (!esNuevo && !el.cliente.value) { error(el.cliente, el.clienteError, 'Elija el cliente, o marque «Cliente nuevo».'); }
       if (esNuevo) {
         if (!el.nombre.value.trim()) { error(el.nombre, el.nombreError, 'Escriba el nombre del cliente.'); }
-        if (A.soloDigitos(el.telefono.value).length < 8) {
-          error(el.telefono, el.telefonoError, 'Escriba el teléfono completo (al menos 8 números).');
+        if (!/^\+?\d(?:[ -]?\d){7,14}$/.test(el.telefono.value.trim().replace(/\s+/g, ' '))) {
+          error(el.telefono, el.telefonoError, 'Escriba el teléfono completo: de 8 a 15 números, con + delante si quiere.');
         }
         var email = el.email.value.trim();
         if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -887,7 +952,7 @@
       return {
         esNuevo: esNuevo,
         calc: calc,
-        huespedes: Math.min(Math.max(huespedes, 1), datos.negocio.maxHuespedes),
+        huespedes: huespedes,   // la lista ya solo ofrece de 1 al máximo
         moneda: moneda,
         tasa: tasa,
         deposito: D.r2(deposito),
@@ -897,45 +962,32 @@
     }
 
     function guardarNueva(v) {
-      var antesReservas = datos.reservas.slice();
-      var antesClientes = datos.clientes.slice();
-      var clienteId = el.cliente.value;
-      if (v.esNuevo) {
-        clienteId = A.calc.siguienteId(datos.clientes, 'C');
-        datos.clientes = datos.clientes.concat([{
-          id: clienteId,
-          nombre: el.nombre.value.trim(),
-          email: el.email.value.trim(),
-          telefono: el.telefono.value.trim(),
-          ofertas: el.ofertas.checked,
-          notas: '',
-          incidencias: [],
-          alta: F.aISO(F.hoy())
-        }]);
-      }
-      var id = A.calc.siguienteId(datos.reservas, 'CT-');
-      var r = {
-        id: id,
+      A.guardar('POST', '/api/admin/reservas', {
+        clave: envioNueva,
         tipo: v.calc.tipo,
-        clienteId: clienteId,
+        clienteId: v.esNuevo ? null : el.cliente.value,
+        clienteNuevo: v.esNuevo ? { nombre: el.nombre.value.trim(), telefono: el.telefono.value.trim().replace(/\s+/g, ' '),
+          correo: el.email.value.trim(), ofertas: el.ofertas.checked } : null,
         entrada: F.aISO(v.calc.entrada),
         salida: F.aISO(v.calc.salida),
         habitaciones: v.calc.habitaciones,
-        huespedes: v.huespedes,
-        estado: v.pagado ? 'confirmada' : 'pendiente',
-        creada: F.ahoraISO(),
-        origen: v.origen,
-        precioPorBloque: v.calc.precio,
-        deposito: v.deposito,
+        personas: v.huespedes,
+        precioPasadia: v.calc.tipo === 'pasadia' ? v.calc.precio : null,
         moneda: v.moneda,
         tasa: v.tasa,
-        pagos: v.pagado && v.deposito > 0 ? [{
-          fecha: F.aISO(F.hoy()), monto: D.deUSD(v.deposito, v.moneda, v.tasa), moneda: v.moneda, tasa: v.tasa, concepto: 'deposito'
-        }] : [],
-        transporte: null,
+        deposito: v.deposito,
+        pagado: v.pagado,
+        origen: v.origen,
         nota: el.nota.value.trim()
-      };
+      }).then(function (alta) {
+        if (alta) { altaGuardada(alta.reserva, alta.cliente); }
+      });
+    }
+
+    function altaGuardada(r, cliente) {
+      var esNuevo = !A.calc.cliente(datos, cliente.id);
       datos.reservas = datos.reservas.concat([r]);
+      if (esNuevo) { datos.clientes = datos.clientes.concat([cliente]); }
       A.cerrarDialogo(el.dNueva);
       if (filtro !== 'todas' && filtro !== r.estado) { filtro = 'todas'; }
       // La reserva nueva tiene que verse en la lista: se quita la búsqueda que hubiera.
@@ -946,15 +998,19 @@
       guardarEnDireccion();
       el.buscarBorrar.hidden = true;
       repintar();
-      A.aviso((v.calc.tipo === 'pasadia' ? 'Pasadía ' : 'Reserva ') + id + ' guardada (' +
-        A.catalogo.ESTADOS[r.estado].nombre.toLowerCase() + '): ' +
-        (v.calc.tipo === 'pasadia' ? F.corta(v.calc.entrada) : F.corta(v.calc.entrada) + ' – ' + F.corta(v.calc.salida)) +
-        ', ' + D.usd(v.calc.total) + '.', {
+      var pasadia = A.calc.esPasadia(r);
+      var entrada = F.corta(F.deISO(r.entrada));
+      A.aviso((pasadia ? 'Pasadía ' : 'Reserva ') + r.id + ' guardada (' + A.catalogo.ESTADOS[r.estado].nombre.toLowerCase() + '): ' +
+        (pasadia ? entrada : entrada + ' – ' + F.corta(F.deISO(r.salida))) + ', ' + D.usd(A.calc.total(r)) + '.', {
         deshacer: function () {
-          datos.reservas = antesReservas;
-          datos.clientes = antesClientes;
-          if (abierta === id && el.detalle.open) { A.cerrarDialogo(el.detalle); abierta = null; }
-          repintar();
+          return A.guardar('DELETE', '/api/admin/reservas/' + r.id).then(function (ok) {
+            if (!ok) { return false; }
+            datos.reservas = datos.reservas.filter(function (x) { return x.id !== r.id; });
+            if (esNuevo) { datos.clientes = datos.clientes.filter(function (c) { return c.id !== cliente.id; }); }
+            if (abierta === r.id && el.detalle.open) { A.cerrarDialogo(el.detalle); abierta = null; }
+            repintar();
+            return true;
+          });
         }
       });
     }
@@ -979,7 +1035,7 @@
       el.pagoTasaCampo.hidden = moneda === 'USD';
       if (moneda !== 'USD') {
         el.pagoTasaEtiqueta.textContent = D.preguntaTasa(moneda);
-        if (ponerTasa) { el.pagoTasa.value = String(datos.tasasVigentes[moneda]).replace('.', ','); }
+        if (ponerTasa) { el.pagoTasa.value = D.tasaPropuesta(datos, moneda); }
       }
       ponerMontoSugerido();
       equivalentePago();
@@ -996,6 +1052,7 @@
 
     function abrirPago(r) {
       reservaPago = r;
+      envioPago = window.CasitaApi.clave();
       montoTocado = false;
       el.fPago.reset();
       [[el.pagoMonto, el.pagoMontoError], [el.pagoTasa, el.pagoTasaError], [el.pagoFecha, el.pagoFechaError]]
@@ -1045,9 +1102,18 @@
         errores[0].focus();
         return;
       }
-      var antes = r.pagos;
-      var pago = { fecha: el.pagoFecha.value, monto: D.r2(monto), moneda: moneda, tasa: tasa, concepto: radio(el.fPago, 'concepto') || 'pago' };
-      r.pagos = r.pagos.concat([pago]);
+      var pago = { fecha: el.pagoFecha.value, monto: D.r2(monto), moneda: moneda, tasa: tasa,
+        concepto: radio(el.fPago, 'concepto') || 'pago', clave: envioPago };
+      var antes = r.pagos.map(function (p) { return p.id; });
+      guardarReserva(r, 'POST', '/pagos', pago).then(function (guardado) {
+        if (guardado) { pagoGuardado(r, pago, antes); }
+      });
+    }
+
+    function pagoGuardado(r, pago, antes) {
+      var moneda = pago.moneda;
+      var tasa = pago.tasa;
+      var nuevo = r.pagos.filter(function (p) { return antes.indexOf(p.id) === -1; })[0];
       A.cerrarDialogo(el.dPago);
       repintar();
       var saldo = A.calc.saldo(r);
@@ -1055,10 +1121,7 @@
         '. ' + (saldo > 0 ? 'Falta ' + D.usd(saldo) + '.' : 'Ya está pagada por completo.') +
         (r.estado === 'pendiente' ? ' Ahora puede confirmar la reserva.' : ''), {
         icono: 'pago',
-        deshacer: function () {
-          r.pagos = antes;
-          repintar();
-        }
+        deshacer: nuevo ? function () { return guardarReserva(r, 'DELETE', '/pagos/' + nuevo.id); } : null
       });
     }
 

@@ -1,4 +1,4 @@
-/* Casita de Tercera · Panel (maqueta) · Calendario.
+/* Casita de Tercera · Panel · Calendario.
    Mes a mes, semana de lunes a domingo, fecha de La Habana.
    Estados: disponible, pendiente, reservado, desactivado (icono + patrón + texto).
    Los días con reserva (pendiente o confirmada) y los que ya pasaron están BLOQUEADOS:
@@ -8,8 +8,8 @@
    La regla está en una sola función pura: Admin.calc.diasModificables(rango, accion).
    Para los días libres elegidos también se puede indicar cuántas habitaciones hay
    disponibles (la web solo ofrece esas) y si se acepta pasadía ese día.
-   Los cambios viven solo en memoria. TODO backend: PUT /api/bloqueos (validando con la
-   misma regla), PUT /api/disponibilidad/habitaciones, PUT /api/disponibilidad/pasadia. */
+   Cada cambio se guarda en el servidor (POST/PUT /api/admin/dias/…), que aplica la misma
+   regla que A.calc.diasModificables. */
 (function () {
   'use strict';
 
@@ -395,8 +395,8 @@
           pasadia ? null : fila('Salida', F.corta(F.deISO(r.salida)) + ', ' + datos.negocio.horaCambio),
           fila('Grupo', A.calc.textoGrupo(r)),
           r.transporte ? fila('Transporte', 'Pedido (vea la reserva)') : null,
-          fila('Total', A.dinero.usd(A.calc.total(r))),
-          fila('Falta por cobrar', saldo > 0 ? A.dinero.usd(saldo) : 'Nada, está pagada')
+          fila('Total', A.calc.sinPrecio(r) ? 'Por acordar' : A.dinero.usd(A.calc.total(r))),
+          A.calc.sinPrecio(r) ? null : fila('Falta por cobrar', saldo > 0 ? A.dinero.usd(saldo) : 'Nada, está pagada')
         ]));
         if (r.estado === 'pendiente') {
           var vencida = A.calc.vencida(datos, r);
@@ -472,7 +472,8 @@
       if (activo) { activo.focus(); }
     }
 
-    /* restaurar(): deja los datos como estaban (para «Deshacer»).
+    /* Aplica en pantalla un cambio que el servidor ya guardó.
+       restaurar(): lo deshace en el servidor y aquí; devuelve una promesa (para «Deshacer»).
        mantener: la selección sigue (cambios de habitaciones o pasadía, que se pueden encadenar). */
     function aplicarCambio(restaurar, texto, mantener) {
       recalcular();
@@ -490,11 +491,21 @@
       A.aviso(texto, {
         icono: 'check',
         deshacer: function () {
-          restaurar();
-          recalcular();
-          pintar(false);
-          pintarPanel();
+          return restaurar().then(function (ok) {
+            recalcular();
+            pintar(false);
+            pintarPanel();
+            return ok;
+          });
         }
+      });
+    }
+
+    /* Manda el cambio y, si el servidor lo guarda, deja los datos como dice alGuardar(). */
+    function guardar(metodo, ruta, cuerpo, alGuardar) {
+      return A.guardar(metodo, '/api/admin/dias/' + ruta, cuerpo).then(function (ok) {
+        if (ok) { alGuardar(); }
+        return Boolean(ok);
       });
     }
 
@@ -523,10 +534,19 @@
         if (cantidad >= datos.negocio.habitacionesTotales) { delete copia[F.aISO(d)]; }
         else { copia[F.aISO(d)] = cantidad; }
       });
-      datos.habitaciones = copia;
-      aplicarCambio(function () { datos.habitaciones = antes; },
-        'Listo: ' + cantidad + (cantidad === 1 ? ' habitación disponible' : ' habitaciones disponibles') +
-        ' en ' + textoDias(dias.length) + '.', true);
+      var nuevas = {};
+      var viejas = {};
+      dias.forEach(function (d) {
+        nuevas[F.aISO(d)] = cantidad;
+        viejas[F.aISO(d)] = A.calc.habitacionesDia(datos, d);
+      });
+      guardar('PUT', 'habitaciones', nuevas, function () {
+        datos.habitaciones = copia;
+        aplicarCambio(function () {
+          return guardar('PUT', 'habitaciones', viejas, function () { datos.habitaciones = antes; });
+        }, 'Listo: ' + cantidad + (cantidad === 1 ? ' habitación disponible' : ' habitaciones disponibles') +
+          ' en ' + textoDias(dias.length) + '.', true);
+      });
     }
 
     function cambiarPasadia(dias, aceptar) {
@@ -536,11 +556,14 @@
       }
       var antes = datos.pasadiaDias.slice();
       var claves = dias.map(F.aISO);
-      datos.pasadiaDias = aceptar
-        ? antes.concat(claves.filter(function (c) { return antes.indexOf(c) === -1; }))
-        : antes.filter(function (c) { return claves.indexOf(c) === -1; });
-      aplicarCambio(function () { datos.pasadiaDias = antes; },
-        (aceptar ? 'Listo: acepta pasadía en ' : 'Listo: ya no acepta pasadía en ') + textoDias(dias.length) + '.', true);
+      guardar('PUT', 'pasadia', { dias: claves, acepta: aceptar }, function () {
+        datos.pasadiaDias = aceptar
+          ? antes.concat(claves.filter(function (c) { return antes.indexOf(c) === -1; }))
+          : antes.filter(function (c) { return claves.indexOf(c) === -1; });
+        aplicarCambio(function () {
+          return guardar('PUT', 'pasadia', { dias: claves, acepta: !aceptar }, function () { datos.pasadiaDias = antes; });
+        }, (aceptar ? 'Listo: acepta pasadía en ' : 'Listo: ya no acepta pasadía en ') + textoDias(dias.length) + '.', true);
+      });
     }
 
     /* Texto del diálogo: el resultado exacto, en palabras. */
@@ -606,11 +629,15 @@
         }
         var antes = datos.bloqueos.slice();
         var motivo = elegido();
-        datos.bloqueos = datos.bloqueos.concat(resultado.dias.map(function (d) {
+        var nuevos = resultado.dias.map(function (d) {
           return { fecha: F.aISO(d), motivo: motivo, nota: nota.value.trim() };
-        }));
-        aplicarCambio(function () { datos.bloqueos = antes; }, 'Listo: se desactivaron ' + textoDias(resultado.dias.length) +
-          ' (' + F.listaDias(resultado.dias) + ').');
+        });
+        guardar('POST', 'desactivar', nuevos, function () {
+          datos.bloqueos = datos.bloqueos.concat(nuevos);
+          aplicarCambio(function () {
+            return guardar('POST', 'activar', resultado.dias.map(F.aISO), function () { datos.bloqueos = antes; });
+          }, 'Listo: se desactivaron ' + textoDias(resultado.dias.length) + ' (' + F.listaDias(resultado.dias) + ').');
+        });
       });
     }
 
@@ -637,9 +664,14 @@
         }
         var antes = datos.bloqueos.slice();
         var quitar = new Set(resultado.dias.map(F.aISO));
-        datos.bloqueos = datos.bloqueos.filter(function (b) { return !quitar.has(b.fecha); });
-        aplicarCambio(function () { datos.bloqueos = antes; }, 'Listo: se activaron ' + textoDias(resultado.dias.length) +
-          ' (' + F.listaDias(resultado.dias) + '). Ya se pueden reservar.');
+        guardar('POST', 'activar', Array.from(quitar), function () {
+          datos.bloqueos = datos.bloqueos.filter(function (b) { return !quitar.has(b.fecha); });
+          aplicarCambio(function () {
+            // Vuelven con el motivo y el detalle que tenía cada uno.
+            return guardar('POST', 'desactivar', antes.filter(function (b) { return quitar.has(b.fecha); }),
+              function () { datos.bloqueos = antes; });
+          }, 'Listo: se activaron ' + textoDias(resultado.dias.length) + ' (' + F.listaDias(resultado.dias) + '). Ya se pueden reservar.');
+        });
       });
     }
 

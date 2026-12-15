@@ -1,10 +1,9 @@
-/* Casita de Tercera · Panel (maqueta) · Dinero (libro de cuentas).
+/* Casita de Tercera · Panel · Dinero (libro de cuentas).
    - Los cobros de alquiler salen de los pagos de las reservas (no se editan aquí).
    - Lo demás (extras, propinas, gastos, pérdidas) se anota a mano.
    - Cada movimiento: fecha, tipo, categoría, cantidad, moneda + tasa → equivalente en USD.
    Parámetros: ?nuevo=gasto|ingreso|propina|perdida abre el formulario,
-   ?reserva=CT-0000 lo enlaza a una reserva, ?mes=AAAA-MM elige el mes.
-   Nada se guarda. TODO backend: GET/POST/PUT/DELETE /api/movimientos. */
+   ?reserva=CT-0000 lo enlaza a una reserva, ?mes=AAAA-MM elige el mes. */
 (function () {
   'use strict';
 
@@ -50,6 +49,7 @@
 
     var mostrar = POR_PAGINA;
     var editando = null;   // id del movimiento que se cambia, o null si es nuevo
+    var envio = null;      // clave de este formulario: si se reintenta, no se anota dos veces
 
     /* ---------- Filtros ---------- */
     function rellenarMeses(elegido) {
@@ -262,7 +262,7 @@
       el.tasaCampo.hidden = moneda === 'USD';
       if (moneda !== 'USD') {
         el.tasaEtiqueta.textContent = D.preguntaTasa(moneda);
-        if (ponerTasa) { el.tasa.value = String(datos.tasasVigentes[moneda]).replace('.', ','); }
+        if (ponerTasa) { el.tasa.value = D.tasaPropuesta(datos, moneda); }
       }
       actualizarEquivalente();
     }
@@ -287,6 +287,7 @@
 
     function abrir(id, tipoInicial, reservaInicial) {
       editando = id || null;
+      envio = window.CasitaApi.clave();
       limpiarErrores();
       var m = id ? datos.movimientos.find(function (x) { return x.id === id; }) : null;
       el.titulo.textContent = m ? 'Cambiar movimiento' : 'Anotar movimiento';
@@ -334,7 +335,7 @@
       else if (!(monto > 0)) { error(el.monto, el.montoError, 'Escriba solo números mayores que cero, por ejemplo 25 o 25,50.'); }
       else if (tasa > 0 && D.demasiado(monto, moneda, tasa)) { error(el.monto, el.montoError, D.textoDemasiado); }
       if (moneda !== 'USD') {
-        if (!(tasa > 0)) { error(el.tasa, el.tasaError, 'Escriba la tasa de cambio, por ejemplo ' + D.numero(datos.tasasVigentes[moneda]) + '.'); }
+        if (!(tasa > 0)) { error(el.tasa, el.tasaError, 'Escriba la tasa de cambio, por ejemplo ' + (moneda === 'EUR' ? '1,08' : '420') + '.'); }
         else if (D.tasaRara(moneda, tasa)) { error(el.tasa, el.tasaError, D.textoTasaRara(moneda)); }
       }
       if (primero) {
@@ -353,29 +354,48 @@
       };
     }
 
+    var RUTA = '/api/admin/movimientos';
+
+    /* Pone en el libro un movimiento tal como lo guardó el servidor (nuevo o cambiado). */
+    function anotado(m) {
+      datos.movimientos = datos.movimientos.filter(function (x) { return x.id !== m.id; }).concat([m]);
+    }
+
+    function quitado(id) {
+      datos.movimientos = datos.movimientos.filter(function (x) { return x.id !== id; });
+    }
+
+    function alDeshacer(respuesta, cambiar) {
+      if (!respuesta) { return false; }
+      cambiar(respuesta);
+      rellenarMeses(el.mes.value);
+      pintar();
+      return true;
+    }
+
     function guardar(valores) {
-      var antes = datos.movimientos.slice();
-      var nuevo;
-      if (editando) {
-        nuevo = Object.assign({ id: editando }, valores);
-        datos.movimientos = datos.movimientos.map(function (x) { return x.id === editando ? nuevo : x; });
-      } else {
-        nuevo = Object.assign({ id: A.calc.siguienteId(datos.movimientos, 'M') }, valores);
-        datos.movimientos = datos.movimientos.concat([nuevo]);
-      }
-      var eraEdicion = Boolean(editando);
+      var viejo = editando ? datos.movimientos.find(function (x) { return x.id === editando; }) : null;
+      A.guardar(viejo ? 'PUT' : 'POST', viejo ? RUTA + '/' + viejo.id : RUTA, Object.assign({ clave: envio }, valores))
+        .then(function (nuevo) {
+          if (nuevo) {
+            anotado(nuevo);
+            guardado(valores, nuevo, viejo);
+          }
+        });
+    }
+
+    function guardado(valores, nuevo, viejo) {
       cerrar();
       var mesAntes = el.mes.value;
       rellenarMeses(mesAntes === 'todos' ? 'todos' : valores.fecha.slice(0, 7));
       pintar();
       el.nuevo.focus(); // el botón que abrió el formulario puede haberse vuelto a pintar
       var nombre = A.catalogo.TIPOS[valores.tipo].nombre;
-      A.aviso((eraEdicion ? 'Cambio guardado: ' : nombre + ' anotado: ') + D.monto(valores.monto, valores.moneda) +
+      A.aviso((viejo ? 'Cambio guardado: ' : nombre + ' anotado: ') + D.monto(valores.monto, valores.moneda) +
         (valores.moneda !== 'USD' ? ' (' + D.usd(D.aUSD(valores.monto, valores.moneda, valores.tasa)) + ')' : '') + '.', {
         deshacer: function () {
-          datos.movimientos = antes;
-          rellenarMeses(el.mes.value);
-          pintar();
+          return (viejo ? A.guardar('PUT', RUTA + '/' + viejo.id, viejo) : A.guardar('DELETE', RUTA + '/' + nuevo.id))
+            .then(function (r) { return alDeshacer(r, function () { if (viejo) { anotado(viejo); } else { quitado(nuevo.id); } }); });
         }
       });
     }
@@ -394,15 +414,15 @@
         icono: 'borrar',
         peligro: true
       }).then(function (ok) {
+        return ok && A.guardar('DELETE', RUTA + '/' + id);
+      }).then(function (ok) {
         if (!ok) { return; }
-        var antes = datos.movimientos.slice();
-        datos.movimientos = datos.movimientos.filter(function (x) { return x.id !== id; });
+        quitado(id);
         pintar();
         A.aviso('Movimiento borrado.', {
           icono: 'borrar',
           deshacer: function () {
-            datos.movimientos = antes;
-            pintar();
+            return A.guardar('POST', RUTA, m).then(function (r) { return alDeshacer(r, anotado); });
           }
         });
         el.nuevo.focus();

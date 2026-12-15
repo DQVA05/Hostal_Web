@@ -1,14 +1,12 @@
-/* Casita de Tercera · Panel (maqueta) · Servicios y precios.
+/* Casita de Tercera · Panel · Servicios y precios.
    1) Servicios que ofrece (pasadía y transporte). Pensado para que el dueño no olvide que
       un servicio está apagado: SIN interruptor y SIN botón «Guardar». Cada servicio es una
       frase con su estado (SÍ / NO) y UN botón grande. El cambio se aplica al momento y se
       puede deshacer. «Dejar de ofrecer» pregunta hasta cuándo (obligatorio, nada marcado de
       antemano) y avisa de las reservas que ya lo pidieron.
-      Se guarda en este navegador ('casita.servicios.v1', ver ../js/servicios.js) y la web
-      pública lo lee. TODO backend: GET/PUT /api/servicios.
    2) Precios: alojamiento por habitaciones, pasadía (precio, horario, máximo de personas) y
       transporte (aeropuerto y por provincia). Vacío = sin fijar: la web muestra «a confirmar»
-      y nunca inventa uno. En la maqueta viven en memoria. TODO backend: PUT /api/servicios. */
+      y nunca inventa uno. En el mismo formulario: porcentaje del depósito y WhatsApp. */
 (function () {
   'use strict';
 
@@ -32,6 +30,10 @@
       pasadiaPersonas: $('pasadia-personas'),
       pasadiaPersonasError: $('pasadia-personas-error'),
       transporteAyuda: $('transporte-ayuda'),
+      porcentaje: $('deposito-porcentaje'),
+      porcentajeError: $('deposito-porcentaje-error'),
+      whatsapp: $('whatsapp'),
+      whatsappError: $('whatsapp-error'),
       aeropuerto: $('transporte-aeropuerto'),
       aeropuertoError: $('transporte-aeropuerto-error'),
       provincias: $('precios-provincias'),
@@ -77,14 +79,17 @@
       return tarjeta;
     }
 
-    function pintarServicios(enfocar) {
+    /* El botón pulsado se repintó: el foco va al título de ese servicio para no perderse. */
+    function enfocar(nombre) {
+      $('servicio-' + nombre).focus();
+    }
+
+    function pintarServicios() {
       var estado = A.servicios.leer();
       A.vaciar(el.tarjetas);
       A.servicios.NOMBRES.forEach(function (nombre) {
         el.tarjetas.appendChild(tarjetaServicio(nombre, estado[nombre]));
       });
-      // El botón pulsado se repintó: el foco va al título de ese servicio para no perderse.
-      if (enfocar) { $('servicio-' + enfocar).focus(); }
     }
 
     /* Reservas pendientes o confirmadas que ya incluyen el servicio y caen entre hoy y «hasta»
@@ -177,16 +182,14 @@
       }).then(function (ok) {
         if (!ok) { return; }
         var hasta = eleccion() === 'fecha' ? hastaElegido() : null;
-        if (!A.servicios.dejarDeOfrecer(nombre, hasta)) {
-          A.aviso('No se pudo guardar el cambio en este navegador. Inténtelo de nuevo.', { icono: 'alerta' });
-          return;
-        }
-        pintarServicios(nombre);
-        pintarPendientes();
-        A.aviso('Listo: ' + info.articulo + ' ya no se ofrece' +
-          (hasta ? ' hasta el ' + F.diaMes(F.deISO(hasta)) : '') + '. Los clientes no ' + info.pronombre + ' ven.', {
-          icono: 'alerta',
-          deshacer: function () { restaurar(nombre, anterior); }
+        A.servicios.dejarDeOfrecer(nombre, hasta).then(function (guardado) {
+          if (!guardado) { return; }
+          enfocar(nombre);
+          A.aviso('Listo: ' + info.articulo + ' ya no se ofrece' +
+            (hasta ? ' hasta el ' + F.diaMes(F.deISO(hasta)) : '') + '. Los clientes no ' + info.pronombre + ' ven.', {
+            icono: 'alerta',
+            deshacer: function () { return restaurar(nombre, anterior); }
+          });
         });
       });
     }
@@ -194,25 +197,20 @@
     function volverAOfrecer(nombre) {
       var info = SERVICIOS[nombre];
       var anterior = A.servicios.leer()[nombre];
-      if (!A.servicios.volverAOfrecer(nombre)) {
-        A.aviso('No se pudo guardar el cambio en este navegador. Inténtelo de nuevo.', { icono: 'alerta' });
-        return;
-      }
-      pintarServicios(nombre);
-      pintarPendientes();
-      A.aviso('Listo: ' + info.articulo + ' se vuelve a ofrecer. Los clientes ya pueden pedir' + info.pronombre + '.', {
-        deshacer: function () { restaurar(nombre, anterior); }
+      A.servicios.volverAOfrecer(nombre).then(function (guardado) {
+        if (!guardado) { return; }
+        enfocar(nombre);
+        A.aviso('Listo: ' + info.articulo + ' se vuelve a ofrecer. Los clientes ya pueden pedir' + info.pronombre + '.', {
+          deshacer: function () { return restaurar(nombre, anterior); }
+        });
       });
     }
 
     function restaurar(nombre, anterior) {
-      if (!A.servicios.poner(nombre, anterior)) {
-        A.aviso('No se pudo deshacer: este navegador no deja guardar.', { icono: 'alerta' });
-        return false;
-      }
-      pintarServicios(nombre);
-      pintarPendientes();
-      return true;
+      return A.servicios.poner(nombre, anterior).then(function (ok) {
+        if (ok) { enfocar(nombre); }
+        return ok;
+      });
     }
 
     /* =============== 2. Precios =============== */
@@ -247,6 +245,8 @@
       transporte.provincias.forEach(function (prov, i) {
         el.provincias.appendChild(campoPrecio('precio-prov-' + i, prov, transporte.preciosPorProvincia[prov]));
       });
+      el.porcentaje.value = String(datos.negocio.porcentajeDeposito);
+      el.whatsapp.value = datos.negocio.whatsapp ? '+' + datos.negocio.whatsapp : '';
       marcarSinGuardar(false);
       pintarPendientes();
     }
@@ -270,10 +270,11 @@
           faltan.push('Transporte por provincia (' + sinPrecio.length + ' de ' + transporte.provincias.length + ' sin precio)');
         }
       }
+      if (!datos.negocio.whatsapp) { faltan.push('Su número de WhatsApp'); }
       A.vaciar(el.pendientes);
       if (!faltan.length) {
         el.pendientes.appendChild(h('p', { class: 'nota nota-exito' }, [A.icono('check'),
-          h('span', { text: 'Todos los precios están fijados.' })]));
+          h('span', { text: 'No falta nada: todo está fijado.' })]));
         return;
       }
       var lista = h('ul');
@@ -281,7 +282,7 @@
       el.pendientes.appendChild(h('div', { class: 'nota nota-aviso' }, [A.icono('alerta'), h('div', null, [
         h('p', { class: 'item-titulo', text: 'Falta por fijar (' + faltan.length + ')' }),
         lista,
-        h('p', { text: 'Mientras tanto, la web muestra «a confirmar» y el cliente le consulta por WhatsApp.' })
+        h('p', { text: 'Mientras tanto, la web muestra «a confirmar» en los precios que faltan.' })
       ])]));
     }
 
@@ -330,6 +331,13 @@
         var inp = $('precio-prov-' + i);
         porProvincia[prov] = revisar(inp, $('precio-prov-' + i + '-error'), leerPrecio(inp), MENSAJE);
       });
+      var porcentajeTexto = el.porcentaje.value.trim();
+      var porcentaje = revisar(el.porcentaje, el.porcentajeError,
+        /^\d{1,3}$/.test(porcentajeTexto) && Number(porcentajeTexto) <= 100 ? Number(porcentajeTexto) : NaN,
+        'Escriba un número entero de 0 a 100, por ejemplo 50.');
+      var whatsapp = el.whatsapp.value.trim();
+      revisar(el.whatsapp, el.whatsappError, !whatsapp || /^\+?\d(?:[ -]?\d){7,14}$/.test(whatsapp) ? null : NaN,
+        'Escriba el número completo, por ejemplo +53 5000 0000, o déjelo vacío.');
       if (primero) {
         if (el.desplegable.contains(primero)) { el.desplegable.open = true; }
         primero.focus();
@@ -337,23 +345,43 @@
         return;
       }
 
-      var antes = JSON.parse(JSON.stringify({ precios: datos.negocio.precioPorBloque, servicios: datos.servicios }));
-      datos.negocio.precioPorBloque = precios;
-      datos.servicios.pasadia = {
-        precio: pasadiaPrecio,
-        horario: el.pasadiaHorario.value.trim() || null,
-        maxPersonas: personas
+      var antes = preciosActuales();
+      enviarPrecios({
+        precioPorBloque: precios,
+        pasadia: { precio: pasadiaPrecio, horario: el.pasadiaHorario.value.trim() || null, maxPersonas: personas },
+        transporte: { precioAeropuerto: aeropuerto, preciosPorProvincia: porProvincia },
+        porcentajeDeposito: porcentaje,
+        whatsapp: whatsapp
+      }).then(function (ok) {
+        if (!ok) { return; }
+        A.aviso('Precios guardados. La web ya los muestra.', { deshacer: function () { return enviarPrecios(antes); } });
+      });
+    }
+
+    function preciosActuales() {
+      return {
+        precioPorBloque: datos.negocio.precioPorBloque,
+        pasadia: datos.servicios.pasadia,
+        transporte: { precioAeropuerto: transporte.precioAeropuerto, preciosPorProvincia: transporte.preciosPorProvincia },
+        porcentajeDeposito: datos.negocio.porcentajeDeposito,
+        whatsapp: datos.negocio.whatsapp
       };
-      transporte.precioAeropuerto = aeropuerto;
-      transporte.preciosPorProvincia = porProvincia;
-      pintarPrecios();
-      A.aviso('Precios guardados (solo en esta maqueta).', {
-        deshacer: function () {
-          datos.negocio.precioPorBloque = antes.precios;
-          datos.servicios = antes.servicios;
-          transporte = datos.servicios.transporte;
-          pintarPrecios();
-        }
+    }
+
+    /* Guarda todo el formulario de una vez y deja la página con lo guardado. */
+    function enviarPrecios(p) {
+      return A.guardar('PUT', '/api/admin/precios', p).then(function (ok) {
+        if (!ok) { return false; }
+        datos.negocio.precioPorBloque = p.precioPorBloque;
+        datos.negocio.porcentajeDeposito = p.porcentajeDeposito;
+        // El servidor guarda solo cifras y añade el 53 a los números cubanos de 8.
+        var cifras = A.soloDigitos(p.whatsapp);
+        datos.negocio.whatsapp = cifras ? (cifras.length === 8 ? '53' + cifras : cifras) : null;
+        datos.servicios.pasadia = p.pasadia;
+        transporte.precioAeropuerto = p.transporte.precioAeropuerto;
+        transporte.preciosPorProvincia = p.transporte.preciosPorProvincia;
+        pintarPrecios();
+        return true;
       });
     }
 
@@ -362,7 +390,6 @@
       guardarPrecios();
     });
 
-    // Si otra pestaña del panel cambia los servicios, esta página se pone al día.
     A.servicios.alCambiar(function () { pintarServicios(); pintarPendientes(); });
 
     pintarServicios();

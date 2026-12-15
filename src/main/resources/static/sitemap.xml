@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Casita de Tercera · páginas públicas. El panel (/admin/) no va aquí.
+     [PENDIENTE: dominio] — sustituir en las tres direcciones antes de publicar
+     (el mismo dominio que en templates/fragments/head.html y en robots.txt). -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://[PENDIENTE: dominio]/</loc>
+  </url>
+  <url>
+    <loc>https://[PENDIENTE: dominio]/reserva</loc>
+  </url>
+  <url>
+    <loc>https://[PENDIENTE: dominio]/sobre-nosotros</loc>
+  </url>
+</urlset>

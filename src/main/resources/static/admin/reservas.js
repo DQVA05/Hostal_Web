@@ -7,10 +7,16 @@
    - Alta manual (teléfono/WhatsApp) de una estancia o una pasadía; rechaza fechas ocupadas
      o desactivadas y solo ofrece las habitaciones disponibles en esas fechas.
    - Detalle del transporte pedido por el cliente (si lo pidió).
-   Parámetros: ?id=R-0000 abre el detalle, ?nueva=1 abre el alta, ?cliente=C00 elige
-   el cliente, ?filtro=pendiente|confirmada|completada|cancelada.
-   Nada se guarda. TODO backend: GET/POST /api/reservas, PATCH /api/reservas/{id}/estado,
-   POST /api/reservas/{id}/pagos. */
+   - Búsqueda para cuando llama un cliente: nombre, teléfono, correo o código (CT-0007),
+     sin mayúsculas ni tildes, por trozos; el teléfono compara solo cifras (sin espacios,
+     guiones ni +53). «¿Quién está tal día?» encuentra quién llega, está o se va ese día.
+     Se combina con el filtro de estado y se guarda en la dirección (?q=&dia=&estado=),
+     así «Atrás» y recargar la mantienen.
+   Parámetros: ?id=CT-0000 abre el detalle, ?nueva=1 abre el alta, ?cliente=C00 elige
+   el cliente, ?estado=pendiente|confirmada|completada|cancelada (antes ?filtro=),
+   ?q=texto, ?dia=AAAA-MM-DD, ?buscar=1 pone el cursor en «Buscar reserva».
+   Nada se guarda. TODO backend: GET/POST /api/reservas (con ?q= y ?dia=),
+   PATCH /api/reservas/{id}/estado, POST /api/reservas/{id}/pagos. */
 (function () {
   'use strict';
 
@@ -31,6 +37,10 @@
     var $ = function (id) { return document.getElementById(id); };
     var el = {
       nueva: $('boton-nueva'),
+      buscar: $('buscar'),
+      buscarDia: $('buscar-dia'),
+      buscarResultado: $('buscar-resultado'),
+      buscarBorrar: $('buscar-borrar'),
       filtros: $('filtros'),
       lista: $('lista'),
       detalle: $('dialogo-detalle'),
@@ -93,8 +103,12 @@
     };
 
     var filtro = 'todas';
-    var paramFiltro = A.parametro('filtro');
+    var paramFiltro = A.parametro('estado') || A.parametro('filtro');
     FILTROS.forEach(function (f) { if (f[0] === paramFiltro) { filtro = paramFiltro; } });
+    var busqueda = {
+      q: (A.parametro('q') || '').slice(0, 80),
+      dia: /^\d{4}-\d{2}-\d{2}$/.test(A.parametro('dia') || '') ? A.parametro('dia') : ''
+    };
     var mostrar = POR_PAGINA;
     var abierta = null;          // id de la reserva en el detalle
     var depositoEditado = false; // el dueño cambió el depósito a mano
@@ -119,12 +133,101 @@
       return h('div', { class: clase || null }, [h('dt', { text: dt }), h('dd', { text: dd })]);
     }
 
+    /* ---------- Búsqueda ----------
+       Texto: sin mayúsculas ni tildes (normalize('NFD')), por trozos; todas las palabras
+       tienen que aparecer en el nombre, el correo, el teléfono o el código.
+       Teléfono: si lo escrito son solo cifras (y espacios, guiones, +, puntos o paréntesis),
+       se comparan solo las cifras, sin el prefijo de Cuba (+53 / 0053). */
+    function claveTelefono(texto) {
+      var d = A.soloDigitos(texto);
+      if (d.indexOf('0053') === 0) { return d.slice(4); }
+      if (d.indexOf('53') === 0 && d.length > 8) { return d.slice(2); }
+      return d;
+    }
+
+    function pareceTelefono(q) {
+      return /^[\d\s()+.\-]+$/.test(q) && A.soloDigitos(q).length >= 3;
+    }
+
+    function coincideTexto(r, q) {
+      if (!q) { return true; }
+      var c = A.calc.cliente(datos, r.clienteId);
+      if (pareceTelefono(q)) {
+        var cifras = claveTelefono(q);
+        if (c && claveTelefono(c.telefono).indexOf(cifras) > -1) { return true; }
+        return A.soloDigitos(r.id).indexOf(A.soloDigitos(q)) > -1;   // «0007» encuentra CT-0007
+      }
+      var donde = A.normalizar([r.id, r.id.replace('-', ''), c ? c.nombre : '', c ? c.email : '',
+        c ? c.telefono : ''].join(' '));
+      return A.normalizar(q).split(/\s+/).every(function (palabra) { return donde.indexOf(palabra) > -1; });
+    }
+
+    /* Quién está ese día: llega, está alojado o se va (las canceladas no ocupan). */
+    function relacionConDia(r, diaISO) {
+      if (r.estado === 'cancelada') { return null; }
+      if (A.calc.esPasadia(r)) { return r.entrada === diaISO ? 'pasadia' : null; }
+      if (r.entrada === diaISO) { return 'llega'; }
+      if (r.salida === diaISO) { return 'sale'; }
+      return r.entrada < diaISO && diaISO < r.salida ? 'esta' : null;
+    }
+
+    function buscando() {
+      return Boolean(busqueda.q.trim() || busqueda.dia);
+    }
+
+    /* Reservas que encajan con la búsqueda (sin mirar el filtro de estado). */
+    function encontradas() {
+      var q = busqueda.q.trim();
+      return datos.reservas.filter(function (r) {
+        return coincideTexto(r, q) && (!busqueda.dia || relacionConDia(r, busqueda.dia) !== null);
+      });
+    }
+
+    function deEstado(lista, clave) {
+      return clave === 'todas' ? lista : lista.filter(function (r) { return r.estado === clave; });
+    }
+
+    /* La búsqueda y el filtro viven en la dirección: «Atrás» y recargar los conservan. */
+    function guardarEnDireccion() {
+      if (!window.history || !window.history.replaceState) { return; }
+      var url = new URL(window.location.href);
+      ['q', 'dia', 'estado', 'filtro', 'buscar', 'id', 'nueva', 'cliente'].forEach(function (k) { url.searchParams.delete(k); });
+      if (busqueda.q.trim()) { url.searchParams.set('q', busqueda.q.trim()); }
+      if (busqueda.dia) { url.searchParams.set('dia', busqueda.dia); }
+      if (filtro !== 'todas') { url.searchParams.set('estado', filtro); }
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    }
+
+    function textoBusqueda() {
+      var partes = [];
+      if (busqueda.q.trim()) { partes.push('con «' + busqueda.q.trim() + '»'); }
+      if (busqueda.dia) { partes.push('el ' + F.media(F.deISO(busqueda.dia))); }
+      return partes.join(' ');
+    }
+
+    function borrarBusqueda() {
+      busqueda.q = '';
+      busqueda.dia = '';
+      el.buscar.value = '';
+      el.buscarDia.value = '';
+      mostrar = POR_PAGINA;
+      actualizarBusqueda();
+      el.buscar.focus();
+    }
+
+    function actualizarBusqueda() {
+      guardarEnDireccion();
+      el.buscarBorrar.hidden = !buscando();
+      pintarFiltros();
+      pintarLista();
+    }
+
     /* ---------- Filtros y lista ---------- */
     function pintarFiltros() {
       A.vaciar(el.filtros);
+      var base = buscando() ? encontradas() : datos.reservas;
       FILTROS.forEach(function (f) {
-        var n = f[0] === 'todas' ? datos.reservas.length
-          : datos.reservas.filter(function (r) { return r.estado === f[0]; }).length;
+        var n = deEstado(base, f[0]).length;
         var b = h('button', { type: 'button', class: 'filtro', 'aria-pressed': filtro === f[0] ? 'true' : 'false' }, [
           A.icono('check'),
           h('span', { text: f[1] }),
@@ -133,6 +236,7 @@
         b.addEventListener('click', function () {
           filtro = f[0];
           mostrar = POR_PAGINA;
+          guardarEnDireccion();
           pintarFiltros();
           pintarLista();
           el.filtros.querySelector('[aria-pressed="true"]').focus();
@@ -151,15 +255,30 @@
     function pintarLista() {
       A.vaciar(el.lista);
       if (!datos.reservas.length) {
+        el.buscarResultado.textContent = '';
         el.lista.appendChild(A.vacio('reservas', 'Todavía no hay reservas.',
           'Las reservas de la web aparecerán aquí. Para anotar una que le hicieron por teléfono o WhatsApp, pulse «Nueva reserva».',
           A.boton('Nueva reserva', 'sumar', 'boton-principal', function () { abrirNueva(); })));
         return;
       }
+      var base = buscando() ? encontradas() : datos.reservas;
+      var visibles = deEstado(base, filtro);
+      if (buscando()) {
+        // El día va en palabras: el campo de fecha muestra el formato del idioma del teléfono.
+        el.buscarResultado.textContent = (!visibles.length ? 'Ninguna reserva encontrada'
+          : (visibles.length === 1 ? '1 reserva encontrada' : visibles.length + ' reservas encontradas')) +
+          (busqueda.dia ? ' el ' + F.media(F.deISO(busqueda.dia)) : '') + '.';
+        if (!visibles.length) {
+          pintarSinResultados(base);
+          return;
+        }
+      } else {
+        el.buscarResultado.textContent = '';
+      }
       var hoyISO = F.aISO(F.hoy());
       if (filtro === 'todas') {
-        var proximas = datos.reservas.filter(function (r) { return r.salida > hoyISO; }).sort(porEntrada(true));
-        var anteriores = datos.reservas.filter(function (r) { return r.salida <= hoyISO; }).sort(porEntrada(false));
+        var proximas = visibles.filter(function (r) { return r.salida > hoyISO; }).sort(porEntrada(true));
+        var anteriores = visibles.filter(function (r) { return r.salida <= hoyISO; }).sort(porEntrada(false));
         el.lista.appendChild(grupo('Próximas y en curso', 'De la entrada más cercana a la más lejana.', proximas,
           'No hay reservas próximas.', proximas.length));
         el.lista.appendChild(grupo('Anteriores', 'De la más reciente a la más antigua.', anteriores,
@@ -167,10 +286,30 @@
         return;
       }
       var asc = filtro === 'pendiente' || filtro === 'confirmada';
-      var lista = datos.reservas.filter(function (r) { return r.estado === filtro; }).sort(porEntrada(asc));
+      var lista = visibles.slice().sort(porEntrada(asc));
       var nombre = FILTROS.filter(function (f) { return f[0] === filtro; })[0][1].toLowerCase();
       el.lista.appendChild(grupo(null, asc ? 'Ordenadas por entrada: la más cercana primero.'
         : 'Ordenadas por entrada: la más reciente primero.', lista, 'No hay reservas ' + nombre + '.', mostrar));
+    }
+
+    /* Nada encontrado: qué se buscó, qué probar y cómo salir. */
+    function pintarSinResultados(base) {
+      var q = busqueda.q.trim();
+      var titulo = 'No encontramos reservas ' + textoBusqueda() + '.';
+      var siguiente = q ? 'Revise cómo lo escribió o pruebe con el teléfono.'
+        : 'Ese día no llega, no está ni se va nadie.';
+      var acciones = h('div', { class: 'botones-columna', style: 'margin-top: 0.75rem' });
+      if (filtro !== 'todas' && base.length) {
+        // Hay resultados en otro estado: un toque para verlos.
+        acciones.appendChild(A.boton('Ver en «Todas» (' + base.length + ')', 'ver', 'boton-principal', function () {
+          filtro = 'todas';
+          guardarEnDireccion();
+          pintarFiltros();
+          pintarLista();
+        }));
+      }
+      acciones.appendChild(A.boton('Borrar búsqueda', 'cerrar', 'boton-secundario', borrarBusqueda));
+      el.lista.appendChild(A.vacio('buscar', titulo, siguiente, acciones));
     }
 
     function grupo(titulo, ayuda, lista, textoVacio, limite) {
@@ -194,17 +333,31 @@
       return cont;
     }
 
+    var CONTEXTO_DIA = {
+      llega: ['entrar', 'Ese día llega (entrada a las '],
+      sale: ['salir', 'Ese día se va (salida a las '],
+      esta: ['casa', 'Ese día está alojado'],
+      pasadia: ['sol', 'Ese día tiene la pasadía']
+    };
+
     function tarjeta(r) {
       var saldo = A.calc.saldo(r);
       var bloques = A.calc.bloques(r);
+      var relacion = busqueda.dia ? relacionConDia(r, busqueda.dia) : null;
       var li = h('li', { class: 'item' }, [
         h('div', { class: 'item-cabecera' }, [
           h('span', { class: 'item-titulo', text: A.calc.nombreCliente(datos, r.clienteId) }),
           A.insigniaEstado(r.estado)
         ]),
-        h('p', { class: 'item-linea', text: A.calc.esPasadia(r) ? 'Pasadía el ' + F.corta(F.deISO(r.entrada))
-          : 'Entrada ' + F.corta(F.deISO(r.entrada)) + ' · Salida ' + F.corta(F.deISO(r.salida)) }),
-        h('p', { class: 'item-linea texto-suave', text: r.id + ' · ' + (A.calc.esPasadia(r) ? ''
+        relacion ? h('p', { class: 'item-linea item-contexto' }, [A.icono(CONTEXTO_DIA[relacion][0], 'icono-peq'),
+          h('span', { text: CONTEXTO_DIA[relacion][1] + (relacion === 'llega' || relacion === 'sale'
+            ? datos.negocio.horaCambio + ')' : '') })]) : null,
+        h('p', { class: 'item-linea' }, [
+          h('span', { class: 'codigo', text: r.id }), ' ',
+          A.calc.esPasadia(r) ? 'Pasadía el ' + F.corta(F.deISO(r.entrada))
+            : 'Entrada ' + F.corta(F.deISO(r.entrada)) + ' · Salida ' + F.corta(F.deISO(r.salida))
+        ]),
+        h('p', { class: 'item-linea texto-suave', text: (A.calc.esPasadia(r) ? ''
           : bloques + (bloques === 1 ? ' bloque' : ' bloques') + ' de 24 h · ') + A.calc.textoGrupo(r) +
           (r.transporte ? ' · con transporte' : '') }),
         r.estado !== 'cancelada' ? h('p', { class: 'item-linea' }, [
@@ -702,6 +855,8 @@
       if (pasadia) {
         if (!(D.leer(el.precioPasadia.value) > 0)) {
           error(el.precioPasadia, el.precioPasadiaError, 'Escriba el precio que acordó, en dólares. Por ejemplo: 60.');
+        } else if (D.demasiado(D.leer(el.precioPasadia.value), 'USD', 1)) {
+          error(el.precioPasadia, el.precioPasadiaError, D.textoDemasiado);
         }
       } else if (!primero && fechasNueva()) {
         var habElegida = Number(radio(el.fNueva, 'habitaciones'));
@@ -716,6 +871,7 @@
       if (moneda !== 'USD') {
         tasa = D.leer(el.tasa.value);
         if (!(tasa > 0)) { error(el.tasa, el.tasaError, 'Escriba la tasa de cambio.'); }
+        else if (D.tasaRara(moneda, tasa)) { error(el.tasa, el.tasaError, D.textoTasaRara(moneda)); }
       }
       var calc = calculoNueva();
       var deposito = D.leer(el.deposito.value);
@@ -757,7 +913,7 @@
           alta: F.aISO(F.hoy())
         }]);
       }
-      var id = A.calc.siguienteId(datos.reservas, 'R-');
+      var id = A.calc.siguienteId(datos.reservas, 'CT-');
       var r = {
         id: id,
         tipo: v.calc.tipo,
@@ -782,6 +938,13 @@
       datos.reservas = datos.reservas.concat([r]);
       A.cerrarDialogo(el.dNueva);
       if (filtro !== 'todas' && filtro !== r.estado) { filtro = 'todas'; }
+      // La reserva nueva tiene que verse en la lista: se quita la búsqueda que hubiera.
+      busqueda.q = '';
+      busqueda.dia = '';
+      el.buscar.value = '';
+      el.buscarDia.value = '';
+      guardarEnDireccion();
+      el.buscarBorrar.hidden = true;
       repintar();
       A.aviso((v.calc.tipo === 'pasadia' ? 'Pasadía ' : 'Reserva ') + id + ' guardada (' +
         A.catalogo.ESTADOS[r.estado].nombre.toLowerCase() + '): ' +
@@ -857,6 +1020,10 @@
       var moneda = radio(el.fPago, 'pago-moneda') || 'USD';
       var tasa = moneda === 'USD' ? 1 : D.leer(el.pagoTasa.value);
       var monto = D.leer(el.pagoMonto.value);
+      if (moneda !== 'USD' && tasa > 0 && D.tasaRara(moneda, tasa)) {
+        A.errorCampo(el.pagoTasa, el.pagoTasaError, D.textoTasaRara(moneda));
+        errores.push(el.pagoTasa);
+      }
       if (moneda !== 'USD' && !(tasa > 0)) {
         A.errorCampo(el.pagoTasa, el.pagoTasaError, 'Escriba la tasa de cambio.');
         errores.push(el.pagoTasa);
@@ -897,8 +1064,39 @@
 
     /* ---------- Eventos ---------- */
     el.nueva.addEventListener('click', function () { abrirNueva(); });
-    el.detalleCerrar.addEventListener('click', function () { abierta = null; A.cerrarDialogo(el.detalle); });
-    el.detalle.addEventListener('cancel', function (e) { e.preventDefault(); abierta = null; A.cerrarDialogo(el.detalle); });
+    function cerrarDetalle() {
+      abierta = null;
+      A.cerrarDialogo(el.detalle);
+      guardarEnDireccion();   // quita ?id= para que recargar no lo vuelva a abrir
+    }
+    el.detalleCerrar.addEventListener('click', cerrarDetalle);
+    el.detalle.addEventListener('cancel', function (e) { e.preventDefault(); cerrarDetalle(); });
+
+    // Búsqueda en vivo: espera 200 ms desde la última tecla para no repintar en cada letra.
+    var esperaBusqueda = null;
+    el.buscar.addEventListener('input', function () {
+      clearTimeout(esperaBusqueda);
+      esperaBusqueda = setTimeout(function () {
+        busqueda.q = el.buscar.value.slice(0, 80);
+        mostrar = POR_PAGINA;
+        actualizarBusqueda();
+      }, 200);
+    });
+    // Intro en el móvil ("Buscar"): busca ya, sin esperar.
+    el.buscar.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        clearTimeout(esperaBusqueda);
+        busqueda.q = el.buscar.value.slice(0, 80);
+        actualizarBusqueda();
+      }
+    });
+    el.buscarDia.addEventListener('change', function () {
+      busqueda.dia = /^\d{4}-\d{2}-\d{2}$/.test(el.buscarDia.value) ? el.buscarDia.value : '';
+      mostrar = POR_PAGINA;
+      actualizarBusqueda();
+    });
+    el.buscarBorrar.addEventListener('click', borrarBusqueda);
 
     el.nuevaCancelar.addEventListener('click', function () { A.cerrarDialogo(el.dNueva); });
     el.dNueva.addEventListener('cancel', function (e) { e.preventDefault(); A.cerrarDialogo(el.dNueva); });
@@ -948,6 +1146,9 @@
     /* ---------- Arranque ---------- */
     rellenarHuespedes();
     actualizarHabitaciones();
+    el.buscar.value = busqueda.q;
+    el.buscarDia.value = busqueda.dia;
+    el.buscarBorrar.hidden = !buscando();
     pintarFiltros();
     pintarLista();
     var idParam = A.parametro('id');
@@ -956,6 +1157,10 @@
     } else if (A.parametro('nueva')) {
       el.nueva.focus();
       abrirNueva(A.parametro('cliente') || '');
+    } else if (A.parametro('buscar')) {
+      // Desde «Buscar reserva» en Inicio: el cursor ya está donde hay que escribir.
+      el.buscar.focus();
+      guardarEnDireccion();   // quita ?buscar=1: recargar no vuelve a saltar
     }
   });
 })();

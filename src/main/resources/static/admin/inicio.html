@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="color-scheme" content="light dark">
   <title>Inicio · Administración · Casita de Tercera</title>
-  <!-- Aplica el tema guardado antes de pintar (sin destello). Solo el tema usa localStorage. -->
+  <!-- Aplica el tema guardado antes de pintar (sin destello). localStorage: solo el tema y la configuración de servicios. -->
   <script>
     (function () {
       try {
@@ -18,12 +18,13 @@
   <link rel="stylesheet" href="admin.css">
   <script src="../js/disponibilidad-ejemplo.js" defer></script>
   <script src="datos-ejemplo.js" defer></script>
+  <script src="../js/servicios.js" defer></script>
   <script src="comun.js" defer></script>
   <script src="inicio.js" defer></script>
 </head>
 <body>
   <a class="saltar" href="#contenido">Saltar al contenido</a>
-  <p class="banner-maqueta" role="note"><span class="icono i-info" aria-hidden="true"></span>Maqueta con datos ficticios. Nada se guarda</p>
+  <p class="banner-maqueta" role="note"><span class="icono i-info" aria-hidden="true"></span>Maqueta con datos ficticios. Solo la configuración de servicios se guarda en este navegador.</p>
   <header class="cabecera">
     <div class="marca">
       <span class="marca-nombre">Casita de Tercera</span>
@@ -60,14 +61,17 @@
     <noscript><p class="nota nota-error">Este panel necesita JavaScript activado.</p></noscript>
 
     <div data-listo>
+      <div id="avisos-servicios" class="pila avisos-servicios"></div>
+
       <section class="seccion" aria-labelledby="rapidos-titulo">
-        <h2 id="rapidos-titulo">Anotar rápido</h2>
+        <h2 id="rapidos-titulo">Accesos rápidos</h2>
         <p class="ayuda">Pulse lo que quiere hacer.</p>
         <div class="rapidos">
           <a class="boton boton-principal rapido" href="dinero.html?nuevo=gasto"><span class="icono i-gasto" aria-hidden="true"></span><span>Anotar gasto</span></a>
+          <a class="boton boton-secundario rapido" href="reservas.html?buscar=1"><span class="icono i-buscar" aria-hidden="true"></span><span>Buscar reserva</span></a>
           <a class="boton boton-secundario rapido" href="dinero.html?nuevo=ingreso"><span class="icono i-ingreso" aria-hidden="true"></span><span>Anotar ingreso o propina</span></a>
           <a class="boton boton-secundario rapido" href="reservas.html?nueva=1"><span class="icono i-sumar" aria-hidden="true"></span><span>Nueva reserva</span></a>
-          <a class="boton boton-secundario rapido" href="calendario.html?accion=bloquear"><span class="icono i-candado" aria-hidden="true"></span><span>Bloquear días</span></a>
+          <a class="boton boton-secundario rapido" href="calendario.html?accion=bloquear"><span class="icono i-cerrado" aria-hidden="true"></span><span>Desactivar días</span></a>
         </div>
       </section>
 

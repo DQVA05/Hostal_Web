@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head>
-  <!-- Recursos comunes del <head>. Cada página pone antes su charset, viewport y título. -->
+  <!-- Recursos comunes del <head>. Cada página pone antes su charset, viewport y el fragmento «seo». -->
   <th:block th:fragment="recursos">
     <meta name="color-scheme" content="light dark">
     <!-- Se ejecuta antes de pintar: aplica el tema guardado (sin destello) y marca que hay JavaScript.
@@ -18,8 +18,33 @@
         } catch (e) { /* almacenamiento no disponible: se usa el tema del sistema */ }
       })();
     </script>
+    <!-- Servicios que se ofrecen (pasadía, transporte). SIN defer a propósito: marca
+         <html data-pasadia="off" data-transporte="off"> antes de pintar, así lo que el dueño
+         dejó de ofrecer no aparece ni un instante. Es pequeño (6 KB; 2,5 KB comprimido).
+         TODO backend: GET /api/servicios. -->
+    <script th:src="@{/js/servicios.js}"></script>
     <link rel="stylesheet" th:href="@{/css/app.css}">
     <script th:src="@{/js/app.js}" defer></script>
+  </th:block>
+
+  <!-- SEO de cada página: título, descripción, canonical y Open Graph.
+       titulo: «<tema> | Casita de Tercera», 60 caracteres como máximo.
+       descripcion: 155 caracteres como máximo, solo datos reales.
+       ruta: la dirección de la página, p. ej. '/reserva'.
+       El dominio se escribe UNA sola vez aquí: [PENDIENTE: dominio] y [PENDIENTE: foto]
+       (la foto de 1200 × 630 px que se verá al compartir el enlace). -->
+  <th:block th:fragment="seo(titulo, descripcion, ruta)">
+    <title th:text="${titulo}">Casita de Tercera</title>
+    <meta name="description" th:content="${descripcion}">
+    <th:block th:with="dominio='https://[PENDIENTE: dominio]'">
+      <link rel="canonical" th:href="${dominio + ruta}">
+      <meta property="og:type" content="website">
+      <meta property="og:site_name" content="Casita de Tercera">
+      <meta property="og:title" th:content="${titulo}">
+      <meta property="og:description" th:content="${descripcion}">
+      <meta property="og:url" th:content="${dominio + ruta}">
+      <meta property="og:image" th:content="${dominio} + '/img/casa/[PENDIENTE: foto]'">
+    </th:block>
   </th:block>
 </head>
 </html>

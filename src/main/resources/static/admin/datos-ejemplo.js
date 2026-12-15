@@ -121,7 +121,7 @@
 
   function codigo() {
     numReserva += 1;
-    return 'R-' + ('000' + numReserva).slice(-4);
+    return 'CT-' + ('000' + numReserva).slice(-4); // código corto que el dueño puede dictar por teléfono
   }
 
   function pago(n, usd, moneda, concepto) {

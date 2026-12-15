@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="color-scheme" content="light dark">
   <title>Reservas · Administración · Casita de Tercera</title>
-  <!-- Aplica el tema guardado antes de pintar (sin destello). Solo el tema usa localStorage. -->
+  <!-- Aplica el tema guardado antes de pintar (sin destello). localStorage: solo el tema y la configuración de servicios. -->
   <script>
     (function () {
       try {
@@ -18,12 +18,13 @@
   <link rel="stylesheet" href="admin.css">
   <script src="../js/disponibilidad-ejemplo.js" defer></script>
   <script src="datos-ejemplo.js" defer></script>
+  <script src="../js/servicios.js" defer></script>
   <script src="comun.js" defer></script>
   <script src="reservas.js" defer></script>
 </head>
 <body>
   <a class="saltar" href="#contenido">Saltar al contenido</a>
-  <p class="banner-maqueta" role="note"><span class="icono i-info" aria-hidden="true"></span>Maqueta con datos ficticios. Nada se guarda</p>
+  <p class="banner-maqueta" role="note"><span class="icono i-info" aria-hidden="true"></span>Maqueta con datos ficticios. Solo la configuración de servicios se guarda en este navegador.</p>
   <header class="cabecera">
     <div class="marca">
       <span class="marca-nombre">Casita de Tercera</span>
@@ -65,11 +66,34 @@
       </button>
       <p class="campo-ayuda" style="margin-top: 0.5rem">Para las reservas que le hagan por teléfono o por WhatsApp.</p>
 
+      <section class="seccion" aria-labelledby="buscar-titulo">
+        <h2 id="buscar-titulo">Buscar</h2>
+        <p class="ayuda">Si le llama un cliente, escriba su nombre o su teléfono.</p>
+        <div class="buscador" role="search" aria-labelledby="buscar-titulo">
+          <div class="buscador-campos">
+            <div class="campo">
+              <label for="buscar">Buscar reserva</label>
+              <input type="search" id="buscar" autocomplete="off" enterkeyhint="search" spellcheck="false" maxlength="80" aria-describedby="buscar-ayuda">
+              <p class="campo-ayuda" id="buscar-ayuda">Nombre, teléfono, correo o código</p>
+            </div>
+            <div class="campo">
+              <label for="buscar-dia">¿Quién está tal día?</label>
+              <input type="date" id="buscar-dia" aria-describedby="buscar-dia-ayuda">
+              <p class="campo-ayuda" id="buscar-dia-ayuda">Quién llega, está o se va ese día (sin las canceladas).</p>
+            </div>
+          </div>
+          <div class="buscador-pie">
+            <p class="resultado-busqueda" id="buscar-resultado" role="status" aria-live="polite"></p>
+            <button type="button" class="boton boton-secundario" id="buscar-borrar" hidden><span class="icono i-cerrar" aria-hidden="true"></span><span>Borrar búsqueda</span></button>
+          </div>
+        </div>
+      </section>
+
       <section class="seccion" aria-labelledby="filtros-titulo">
         <h2 id="filtros-titulo">Mostrar</h2>
         <p class="ayuda">Elija qué reservas quiere ver.</p>
         <div class="filtros" id="filtros" role="group" aria-label="Estado de las reservas"></div>
-        <div id="lista" aria-live="polite"></div>
+        <div id="lista"></div>
       </section>
     </div>
   </main>

@@ -6,10 +6,15 @@
    La disponibilidad y los precios salen de window.DISPONIBILIDAD_EJEMPLO
    (static/js/disponibilidad-ejemplo.js, compartido con el panel). Nunca se inventa un
    precio: lo que no tiene precio fijado aparece «a confirmar».
-   NO envía ni guarda datos: nada va al servidor, a localStorage, a la consola ni a la URL.
-   TODO backend: leer GET /api/servicios y GET /api/disponibilidad, repetir todas las
-   validaciones en el servidor, guardar los datos y el consentimiento de ofertas, y
-   comprobar de nuevo la disponibilidad al recibir la solicitud. */
+   Servicios que el dueño ofrece (pasadía, transporte): window.CasitaServicios
+   (static/js/servicios.js). Se miran con las fechas de la estancia; lo que no se ofrece
+   desaparece del formulario y sus datos se borran para que nunca se envíen.
+   Borrador: lo escrito se guarda en sessionStorage (solo esta pestaña; se borra al cerrarla
+   o al terminar la solicitud) para no perderlo si falla la conexión o se recarga la página.
+   NO envía datos: nada va al servidor, a localStorage, a la consola ni a la URL.
+   TODO backend: leer GET /api/servicios y GET /api/disponibilidad, recibir POST /api/reservas
+   (responder 409 si las fechas ya no están libres), repetir allí todas las validaciones,
+   guardar los datos y el consentimiento de ofertas. */
 (function () {
   'use strict';
 
@@ -90,6 +95,12 @@
     return DIAS_SEMANA[p.semana] + ', ' + p.dia + ' de ' + MESES[p.mes] + ' de ' + p.anio;
   }
 
+  /* "19 de diciembre" (+ " de 2027" si no es el año en curso): para los mensajes de error. */
+  function textoFechaSinSemana(numero) {
+    const p = partes(numero);
+    return p.dia + ' de ' + MESES[p.mes] + (p.anio !== partes(hoy()).anio ? ' de ' + p.anio : '');
+  }
+
   /* "sábado 5 de diciembre" (sin año): para líneas cortas del resumen. */
   function textoFechaCorta(numero) {
     const p = partes(numero);
@@ -129,7 +140,7 @@
   const DISP = window.DISPONIBILIDAD_EJEMPLO || null;
   const CONFIG = DISP ? DISP.config : {
     horaCambio: '10:00', habitacionesTotales: 3, maxHuespedes: 6, precioPorBloque: {}, porcentajeDeposito: 50,
-    pasadia: { activa: false }, transporte: { activo: false, plazas: 7, provincias: [], preciosPorProvincia: {} }
+    pasadia: {}, transporte: { plazas: 0, provincias: [], preciosPorProvincia: {} }
   };
   const TOTAL_HAB = CONFIG.habitacionesTotales;
   const ocupados = new Set();   // noches con una reserva (pendiente o confirmada)
@@ -163,16 +174,40 @@
     return !ocupados.has(numero) && !cerrados.has(numero) && habitacionesDia(numero) > 0;
   }
 
-  function pasadiaActiva() {
-    return Boolean(CONFIG.pasadia && CONFIG.pasadia.activa);
+  /* ---------- Servicios que el dueño ofrece ----------
+     Se lee una vez y se vuelve a leer al volver a la pestaña, al volver con «Atrás» y si
+     otra pestaña lo cambia. TODO backend: GET /api/servicios. */
+  const SERV = window.CasitaServicios || null;
+  let estadoServicios = SERV ? SERV.leer() : null;
+  function releerServicios() {
+    estadoServicios = SERV ? SERV.leer() : null;
+  }
+  function servicioOfrecido(nombre, desde, hasta) {
+    if (!SERV) { return true; }
+    return SERV.servicioDisponible(nombre, desde === null || desde === undefined ? undefined : aISO(desde),
+      hasta === null || hasta === undefined ? undefined : aISO(hasta), estadoServicios);
   }
 
   function pasadiaPosible(numero) {
-    return pasadiaActiva() && pasadiaDias.has(numero) && nocheLibre(numero);
+    return pasadiaDias.has(numero) && nocheLibre(numero) && servicioOfrecido('pasadia', numero, numero);
   }
 
+  /* La pasadía se ofrece si hay al menos un día próximo en que se pueda reservar
+     (si el dueño la apagó hasta una fecha, los días siguientes siguen valiendo). */
+  function pasadiaActiva() {
+    const desde = primerDiaReservable();
+    for (let d = desde; d < desde + 400; d++) {
+      if (pasadiaPosible(d)) { return true; }
+    }
+    return false;
+  }
+
+  /* Transporte: se mira con las fechas elegidas (la pasadía, su día); sin fechas, con mañana. */
   function transporteActivo() {
-    return Boolean(CONFIG.transporte && CONFIG.transporte.activo);
+    if (!DISP || !CONFIG.transporte || !CONFIG.transporte.plazas) { return false; }
+    if (estado.entrada === null) { return servicioOfrecido('transporte'); }
+    const hasta = esPasadia() || estado.salida === null ? estado.entrada : estado.salida;
+    return servicioOfrecido('transporte', estado.entrada, hasta);
   }
 
   /* Día de salida más tardío posible para una entrada: la mañana de la primera noche no libre. */
@@ -206,6 +241,16 @@
     estado: $('estado-fechas'),
     borrar: $('boton-borrar'),
     formulario: $('formulario-reserva'),
+    resumenErrores: $('resumen-errores'),
+    resumenErroresLista: $('resumen-errores-lista'),
+    personas: $('personas'),
+    personasAyuda: $('personas-ayuda'),
+    personasError: $('personas-error'),
+    resumenPersonas: $('resumen-personas'),
+    dialogoPersonas: $('dialogo-personas'),
+    confirmacionPersonas: $('confirmacion-personas'),
+    correo: $('correo'),
+    correoSugerencia: $('correo-sugerencia'),
     grupoHab: $('grupo-habitaciones'),
     habAyuda: $('habitaciones-ayuda'),
     habOpciones: $('habitaciones-opciones'),
@@ -287,6 +332,8 @@
     entrada: null,
     salida: null,       // en la pasadía, el día siguiente (ocupa un solo día)
     habitaciones: null,
+    personas: null,     // cuántas personas son (1 … máximo)
+    enviando: false,    // hay un envío en curso: el botón no admite un segundo toque
     aceptado: false,
     foco: null,      // día que recibe el foco del teclado dentro del calendario
     hoyPintado: null // "hoy" con el que se pintó el calendario por última vez
@@ -644,6 +691,7 @@
     el.seleccionEntradaEtiqueta.textContent = pasadia ? 'Día' : 'Entrada';
     el.seleccionSalidaFila.hidden = pasadia;
     el.reservarAyuda.textContent = pasadia ? 'Para continuar, elija el día.' : 'Para continuar, elija las fechas.';
+    rellenarPersonas();
     anularAceptacion();
     mostrarErrorCalendario('');
     actualizarTodo();
@@ -660,6 +708,54 @@
     });
   }
 
+  /* ---------- Personas ----------
+     De 1 al máximo de la casa (6). En la pasadía, el máximo que fije el dueño; mientras no lo
+     fije se usa el de la casa y se dice que se confirma. */
+  function maxPersonas() {
+    if (esPasadia() && precioValido(CONFIG.pasadia.maxPersonas)) { return CONFIG.pasadia.maxPersonas; }
+    return CONFIG.maxHuespedes || 6;
+  }
+
+  function textoPersonas(n) {
+    return n + (n === 1 ? ' persona' : ' personas');
+  }
+
+  function rellenarPersonas() {
+    if (!el.personas) { return; }
+    const max = maxPersonas();
+    el.personas.textContent = '';
+    const vacia = document.createElement('option');
+    vacia.value = '';
+    vacia.textContent = 'Elija cuántas';
+    el.personas.appendChild(vacia);
+    for (let i = 1; i <= max; i++) {
+      const opcion = document.createElement('option');
+      opcion.value = String(i);
+      opcion.textContent = textoPersonas(i);
+      el.personas.appendChild(opcion);
+    }
+    if (estado.personas !== null && estado.personas > max) { estado.personas = null; }
+    el.personas.value = estado.personas !== null ? String(estado.personas) : '';
+    el.personasAyuda.textContent = !esPasadia() ? 'La casa admite hasta ' + max + ' personas.'
+      : (precioValido(CONFIG.pasadia.maxPersonas) ? 'La pasadía admite hasta ' + max + ' personas.'
+        : 'Si son más de ' + max + ', escríbanos y le confirmamos.');
+  }
+
+  function proponerPasajeros() {
+    if (!el.pasajeros || pasajerosEditados || !estado.personas) { return; }
+    if (estado.personas <= (CONFIG.transporte.plazas || 7)) { el.pasajeros.value = String(estado.personas); }
+  }
+
+  if (el.personas) {
+    el.personas.addEventListener('change', function () {
+      estado.personas = el.personas.value ? Number(el.personas.value) : null;
+      marcarError(el.personas, el.personasError, '');
+      proponerPasajeros();
+      anularAceptacion();
+      actualizarResumen();
+    });
+  }
+
   /* ---------- Habitaciones ----------
      Se ofrecen de 1 al total. Solo se pueden elegir las que estén libres en TODAS las
      noches elegidas y tengan precio fijado; las demás dicen por qué no. Las opciones se
@@ -672,6 +768,7 @@
     input.type = 'radio';
     input.name = 'habitaciones';
     input.value = String(k);
+    input.id = 'habitaciones-' + k;
     const texto = document.createElement('span');
     texto.className = 'eleccion-texto';
     const nombre = document.createElement('strong');
@@ -759,6 +856,36 @@
      sale de la configuración; si no está fijado, «a confirmar». */
   const TRAYECTOS = { ambos: 'Llegada y regreso', ida: 'Solo la llegada', vuelta: 'Solo el regreso' };
   const tramos = {};
+  let pasajerosEditados = false;   // el cliente eligió los pasajeros a mano: ya no se proponen
+  // Hora propuesta para recoger y para salir. [PENDIENTE: confirmar con el dueño las horas por defecto]
+  const HORA_POR_DEFECTO = { ida: '09:00', vuelta: '09:00' };
+
+  /* '09:00' → '9:00 a. m.'; '12:30' → '12:30 p. m.'; '21:00' → '9:00 p. m.' */
+  function textoHora(valor) {
+    const m = /^(\d{2}):(\d{2})$/.exec(valor || '');
+    if (!m) { return ''; }
+    const h = Number(m[1]);
+    const h12 = h % 12 === 0 ? 12 : h % 12;
+    return h12 + ':' + m[2] + (h < 12 ? ' a. m.' : ' p. m.');
+  }
+
+  /* Medias horas de 06:00 a 22:00: el valor en 24 h ('09:00'), el texto en 12 h ('9:00 a. m.'). */
+  function rellenarHoras(select, porDefecto) {
+    for (let minutos = 6 * 60; minutos <= 22 * 60; minutos += 30) {
+      const valor = dos(Math.floor(minutos / 60)) + ':' + dos(minutos % 60);
+      const opcion = document.createElement('option');
+      opcion.value = valor;
+      opcion.textContent = textoHora(valor);
+      select.appendChild(opcion);
+    }
+    select.value = porDefecto;
+  }
+
+  /* "sábado, 19 de diciembre de 2026" bajo el campo de fecha. */
+  function escribirFechaEnPalabras(t) {
+    const dia = deISO(t.fecha.value);
+    t.fechaPalabras.textContent = isNaN(dia) ? '' : textoFecha(dia);
+  }
 
   function crearTramo(clave, contenedor) {
     const copia = el.plantillaTramo.content.cloneNode(true);
@@ -805,14 +932,46 @@
       mapa: $(clave + '-mapa'),
       mapaError: $(clave + '-mapa-error'),
       verMapa: $(clave + '-ver-mapa'),
+      pregunta: raiz.querySelector('.cuando-pregunta'),
       fecha: $(clave + '-fecha'),
+      fechaPalabras: $(clave + '-fecha-palabras'),
       fechaError: $(clave + '-fecha-error'),
       hora: $(clave + '-hora'),
       horaError: $(clave + '-hora-error'),
       fechaEditada: false
     };
-    t.fecha.addEventListener('input', function () { t.fechaEditada = true; });
+    rellenarHoras(t.hora, HORA_POR_DEFECTO[clave]);
+    t.fecha.addEventListener('input', function () {
+      t.fechaEditada = true;
+      escribirFechaEnPalabras(t);
+    });
     return t;
+  }
+
+  /* Deja el transporte como al principio (sin pedirlo). Se usa cuando el dueño no lo ofrece
+     para las fechas elegidas: así ningún dato suyo se queda escondido en el formulario. */
+  function limpiarTransporte() {
+    marcarRadio('transporte', 'no');
+    marcarRadio('trayecto', 'ambos');
+    el.mismoLugar.checked = true;
+    [tramos.ida, tramos.vuelta].forEach(function (t) {
+      t.raiz.querySelectorAll('input[type="radio"]').forEach(function (r) { r.checked = false; });
+      [t.vuelo, t.municipio, t.direccion, t.entre, t.referencia, t.mapa, t.fecha].forEach(function (c) {
+        c.value = '';
+        marcarError(c, null, '');
+      });
+      t.provincia.value = '';
+      marcarError(t.provincia, t.provinciaError, '');
+      t.hora.value = HORA_POR_DEFECTO[t.clave];
+      marcarError(t.hora, t.horaError, '');
+      escribirError(t.lugarError, '');
+      t.fechaEditada = false;
+      t.fechaPalabras.textContent = '';
+    });
+    el.pasajeros.value = '';
+    pasajerosEditados = false;
+    marcarError(el.pasajeros, el.pasajerosError, '');
+    el.grupoTransporte.hidden = true;
   }
 
   function lugarDe(t) {
@@ -861,20 +1020,49 @@
     }
   }
 
-  /* Día propuesto para cada tramo: la llegada el día de entrada; el regreso el de salida
-     (en la pasadía, el mismo día). Si el cliente lo cambió a mano, se respeta. */
+  /* Días posibles de cada tramo, dentro de la estancia: la llegada, el día de entrada; el
+     regreso, entre la entrada y la salida (en la pasadía, su único día). */
+  function limitesTramo(t) {
+    if (!seleccionCompleta()) { return null; }
+    const ultimo = esPasadia() ? estado.entrada : estado.salida;
+    return t.clave === 'ida' ? { min: estado.entrada, max: estado.entrada } : { min: estado.entrada, max: ultimo };
+  }
+
+  /* Propone el día de cada tramo (llegada = entrada; regreso = salida) y lo limita a la
+     estancia. Solo se vuelve a proponer cuando cambia la ESTANCIA: lo que el cliente escribió
+     nunca se cambia a escondidas (si queda fuera, el error lo explica junto al campo). */
   function ponerFechasTransporte() {
-    const minimo = aISO(primerDiaReservable());
-    [tramos.ida, tramos.vuelta].forEach(function (t) { t.fecha.min = minimo; });
-    if (!seleccionCompleta()) {
-      return;
-    }
-    if (!tramos.ida.fechaEditada) {
-      tramos.ida.fecha.value = aISO(estado.entrada);
-    }
-    if (!tramos.vuelta.fechaEditada) {
-      tramos.vuelta.fecha.value = aISO(esPasadia() ? estado.entrada : estado.salida);
-    }
+    [tramos.ida, tramos.vuelta].forEach(function (t) {
+      const lim = limitesTramo(t);
+      if (!lim) {
+        t.fecha.min = aISO(primerDiaReservable());
+        t.fecha.removeAttribute('max');
+        t.estancia = null;
+        escribirFechaEnPalabras(t);
+        return;
+      }
+      t.fecha.min = aISO(lim.min);
+      t.fecha.max = aISO(lim.max);
+      const estancia = lim.min + '-' + lim.max;
+      const actual = deISO(t.fecha.value);
+      const cambioEstancia = t.estancia !== estancia;
+      t.estancia = estancia;
+      if (!t.fechaEditada || isNaN(actual) || (cambioEstancia && (actual < lim.min || actual > lim.max))) {
+        t.fecha.value = aISO(t.clave === 'ida' ? lim.min : lim.max);
+        t.fechaEditada = false;
+      }
+      escribirFechaEnPalabras(t);
+    });
+  }
+
+  /* "el 19 de diciembre" o "entre el 19 y el 21 de diciembre": para los mensajes de error. */
+  function textoLimites(lim) {
+    if (lim.min === lim.max) { return 'el ' + textoFechaSinSemana(lim.min); }
+    const a = partes(lim.min);
+    const b = partes(lim.max);
+    return a.mes === b.mes && a.anio === b.anio
+      ? 'entre el ' + a.dia + ' y el ' + b.dia + ' de ' + MESES[b.mes]
+      : 'entre el ' + textoFechaSinSemana(lim.min) + ' y el ' + textoFechaSinSemana(lim.max);
   }
 
   function precioLugar(t) {
@@ -925,7 +1113,7 @@
 
   function textoCuando(t) {
     const dia = deISO(t.fecha.value);
-    return (isNaN(dia) ? 'día sin elegir' : textoFechaCorta(dia)) + (t.hora.value ? ', ' + t.hora.value : '');
+    return (isNaN(dia) ? 'día sin elegir' : textoFechaCorta(dia)) + (t.hora.value ? ', ' + textoHora(t.hora.value) : '');
   }
 
   /* Texto completo para el diálogo y la confirmación. */
@@ -960,7 +1148,9 @@
     el.tramoVuelta.hidden = !conVuelta;
     el.mismoLugarCasilla.hidden = !(conIda && conVuelta);
     tramos.ida.titulo.textContent = 'Llegada: ¿dónde le recogemos?';
-    tramos.vuelta.titulo.textContent = mismo ? 'Regreso: ¿qué día y a qué hora salimos de la casa?' : 'Regreso: ¿adónde le llevamos?';
+    tramos.vuelta.titulo.textContent = mismo ? 'Regreso: le llevamos al mismo lugar donde le recogimos' : 'Regreso: ¿adónde le llevamos?';
+    tramos.ida.pregunta.textContent = '¿Qué día y a qué hora le recogemos?';
+    tramos.vuelta.pregunta.textContent = '¿Qué día y a qué hora salimos de la casa?';
     actualizarTramo(tramos.ida, true);
     actualizarTramo(tramos.vuelta, !mismo);
     ponerFechasTransporte();
@@ -995,6 +1185,7 @@
       opcion.textContent = i + (i === 1 ? ' pasajero' : ' pasajeros');
       el.pasajeros.appendChild(opcion);
     }
+    el.pasajeros.addEventListener('change', function () { pasajerosEditados = Boolean(el.pasajeros.value); });
     function alCambiar(evento) {
       // Al corregir un campo con error, el error desaparece.
       const objetivo = evento.target;
@@ -1004,6 +1195,7 @@
       if (objetivo.name && /-lugar$/.test(objetivo.name)) {
         escribirError($(objetivo.name + '-error'), '');
       }
+      if (objetivo.name === 'transporte' && objetivo.value === 'si') { proponerPasajeros(); }
       anularAceptacion();
       actualizarTransporte();
       actualizarResumen();
@@ -1032,14 +1224,17 @@
 
   const RE_URL = /^https?:\/\/[^\s/$.?#].[^\s]*$/i;
 
-  /* Valida el transporte. Devuelve el primer elemento con error (o null). */
-  function validarTransporte() {
+  /* Valida el transporte. Cada problema se marca junto a su campo y se anota con
+     anotar(campo, texto) para el resumen de errores. Devuelve el primer campo con error. */
+  function validarTransporte(anotar) {
     if (!quiereTransporte()) {
       return null;
     }
     let primero = null;
+    let prefijo = '';
     function fallo(campo, nodo, texto) {
       marcarError(campo, nodo, texto);
+      if (anotar) { anotar(campo, prefijo + texto); }
       if (!primero) { primero = campo; }
     }
     const tipo = trayecto();
@@ -1049,11 +1244,15 @@
     const minimo = primerDiaReservable();
     lista.forEach(function (x) {
       const t = x.t;
+      prefijo = t === tramos.ida ? 'Transporte, llegada: ' : 'Transporte, regreso: ';
       if (x.conLugar) {
         const lugar = lugarDe(t);
         if (!lugar) {
-          escribirError(t.lugarError, x.t === tramos.ida ? 'Elija dónde le recogemos.' : 'Elija adónde le llevamos.');
-          if (!primero) { primero = t.raiz.querySelector('input[name="' + t.clave + '-lugar"]'); }
+          const texto = x.t === tramos.ida ? 'Elija dónde le recogemos.' : 'Elija adónde le llevamos.';
+          escribirError(t.lugarError, texto);
+          const opcion = t.raiz.querySelector('input[name="' + t.clave + '-lugar"]');
+          if (anotar) { anotar(opcion, prefijo + texto); }
+          if (!primero) { primero = opcion; }
         } else {
           escribirError(t.lugarError, '');
         }
@@ -1069,12 +1268,22 @@
           }
         }
       }
+      // El día tiene que caer dentro de la estancia (la llegada, el día de entrada).
       const dia = deISO(t.fecha.value);
-      if (isNaN(dia)) { fallo(t.fecha, t.fechaError, 'Elija el día.'); }
-      else if (dia < minimo) { fallo(t.fecha, t.fechaError, 'El día más temprano es ' + textoFecha(minimo) + '.'); }
+      const lim = limitesTramo(t);
+      if (isNaN(dia)) {
+        fallo(t.fecha, t.fechaError, lim ? 'Elija ' + (lim.min === lim.max ? 'el día: ' : 'un día ') + textoLimites(lim) + '.' : 'Elija el día.');
+      } else if (dia < minimo) {
+        fallo(t.fecha, t.fechaError, 'El día más temprano es ' + textoFecha(minimo) + '.');
+      } else if (lim && (dia < lim.min || dia > lim.max)) {
+        fallo(t.fecha, t.fechaError, lim.min === lim.max
+          ? 'La llegada es el día de entrada: elija ' + textoLimites(lim) + '.'
+          : 'Elija un día ' + textoLimites(lim) + ' (los días de su estancia).');
+      }
       if (!t.hora.value) { fallo(t.hora, t.horaError, 'Elija la hora.'); }
     });
-    if (!el.pasajeros.value) { fallo(el.pasajeros, el.pasajerosError, 'Indique cuántos pasajeros viajan.'); }
+    prefijo = 'Transporte: ';
+    if (!el.pasajeros.value) { fallo(el.pasajeros, el.pasajerosError, 'Indique cuántos pasajeros viajan (de 1 a ' + (CONFIG.transporte.plazas || 7) + ').'); }
     return primero;
   }
 
@@ -1197,6 +1406,7 @@
     el.resumenNoches.textContent = cantidad && !pasadia ? String(cantidad) : '—';
     el.resumenHabFila.hidden = pasadia;
     el.resumenHab.textContent = estado.habitaciones ? textoHabitaciones(estado.habitaciones) : 'Sin elegir';
+    if (el.resumenPersonas) { el.resumenPersonas.textContent = estado.personas ? textoPersonas(estado.personas) : 'Sin elegir'; }
     const tr = calcularTransporte();
     el.resumenTransporteFila.hidden = !tr;
     if (tr) {
@@ -1215,9 +1425,45 @@
       el.reservar.setAttribute('aria-describedby', 'reservar-ayuda');
     }
     el.borrar.disabled = estado.entrada === null;
+    guardarBorrador();
+  }
+
+  /* Quita del formulario lo que el dueño no ofrece para estas fechas y borra sus datos,
+     para que nunca se envíen (también los que el navegador repone al volver con «Atrás»). */
+  let aplicandoServicios = false;
+  function aplicarServicios() {
+    if (aplicandoServicios) { return; }
+    aplicandoServicios = true;
+    try {
+      const raiz = document.documentElement;
+      const hayPasadia = pasadiaActiva();
+      if (hayPasadia) { raiz.removeAttribute('data-pasadia'); } else { raiz.setAttribute('data-pasadia', 'off'); }
+      if (el.grupoTipo) { el.grupoTipo.hidden = !hayPasadia; }
+      if (!hayPasadia && esPasadia()) {
+        marcarRadio('tipo', 'estancia');
+        cambiarTipo('estancia');
+        anunciar('La pasadía ya no está disponible. Puede reservar una estancia: seleccione el día de entrada.');
+      }
+      const hayTransporte = transporteActivo();
+      if (hayTransporte) { raiz.removeAttribute('data-transporte'); } else { raiz.setAttribute('data-transporte', 'off'); }
+      if (!hayTransporte && tramos.ida) {
+        const loPedia = radioMarcado('transporte') === 'si';
+        limpiarTransporte();
+        if (loPedia) {
+          anunciar('El transporte no se ofrece en esas fechas: lo hemos quitado de su solicitud.');
+        }
+      }
+    } finally {
+      aplicandoServicios = false;
+    }
+  }
+
+  function marcarRadio(nombre, valor) {
+    el.formulario.querySelectorAll('input[name="' + nombre + '"]').forEach(function (r) { r.checked = r.value === valor; });
   }
 
   function actualizarTodo() {
+    aplicarServicios();
     actualizarHabitaciones();
     if (tramos.ida) { actualizarTransporte(); }
     actualizarResumen();
@@ -1313,30 +1559,65 @@
     return campos.filter(function (campo) { return !validarCampo(campo); });
   }
 
-  /* Revisa en orden lo que falta: habitaciones, transporte y datos. Devuelve el
-     elemento que debe recibir el foco (o null si todo está bien) y escribe el aviso. */
+  /* Revisa TODO lo que falta, en el orden de la página (personas, habitaciones, transporte
+     y datos). Cada error se marca junto a su campo, sin mover ni quitar nada, y se devuelve
+     la lista [{ campo, texto }] para el resumen de arriba. */
   function revisarFormulario() {
+    const problemas = [];
+    // «Sección: mensaje», con minúscula tras los dos puntos.
+    function anotar(campo, texto) {
+      const i = texto.indexOf(': ');
+      problemas.push({ campo: campo, texto: i > -1 ? texto.slice(0, i + 2) + texto.charAt(i + 2).toLowerCase() + texto.slice(i + 3) : texto });
+    }
+    if (el.personas && !estado.personas) {
+      marcarError(el.personas, el.personasError, 'Elija cuántas personas son.');
+      anotar(el.personas, 'Personas: elija cuántas personas son.');
+    }
     if (!esPasadia() && !estado.habitaciones) {
       const disponible = opcionesHab.filter(function (o) { return !o.input.disabled; })[0];
-      if (disponible) {
-        escribirError(el.habError, 'Elija cuántas habitaciones necesita.');
-      }
-      el.estadoFormulario.textContent = 'Falta elegir las habitaciones.';
-      return disponible ? disponible.input : el.grupoHab;
+      const texto = disponible ? 'Elija cuántas habitaciones necesita.'
+        : 'En esas fechas no hay ninguna opción para reservar en línea: elija otras fechas o escríbanos.';
+      escribirError(el.habError, texto);
+      anotar(disponible ? disponible.input : el.grupoHab, 'Habitaciones: ' + texto.charAt(0).toLowerCase() + texto.slice(1));
     }
-    const errorTransporte = validarTransporte();
-    if (errorTransporte) {
-      el.estadoFormulario.textContent = 'Hay datos por revisar en «Transporte».';
-      return errorTransporte;
+    validarTransporte(anotar);
+    validarTodos().forEach(function (campo) {
+      const error = $(campo.input.id + '-error');
+      const etiqueta = el.formulario.querySelector('label[for="' + campo.input.id + '"]');
+      anotar(campo.input, (etiqueta ? etiqueta.textContent.trim() + ': ' : '') +
+        error.textContent.replace(/^Error: /, ''));
+    });
+    return problemas;
+  }
+
+  /* Resumen de errores arriba del formulario: un enlace por error que lleva a su campo.
+     El foco va al resumen para que se lea antes que nada. */
+  function pintarResumenErrores(problemas) {
+    if (!el.resumenErrores) { return; }
+    el.resumenErroresLista.textContent = '';
+    if (!problemas.length) {
+      el.resumenErrores.hidden = true;
+      return;
     }
-    const conError = validarTodos();
-    if (conError.length) {
-      el.estadoFormulario.textContent = conError.length === 1 ?
-        'Hay 1 dato por revisar en «Sus datos».' :
-        'Hay ' + conError.length + ' datos por revisar en «Sus datos».';
-      return conError[0].input; // el foco va al primer campo con error
-    }
-    return null;
+    el.resumenErrores.querySelector('h2').textContent = problemas.length === 1
+      ? 'Hay 1 dato por revisar' : 'Hay ' + problemas.length + ' datos por revisar';
+    problemas.forEach(function (problema, i) {
+      if (!problema.campo.id) { problema.campo.id = 'dato-por-revisar-' + (i + 1); }
+      const li = document.createElement('li');
+      const enlace = document.createElement('a');
+      enlace.href = '#' + problema.campo.id;
+      enlace.textContent = problema.texto;
+      enlace.addEventListener('click', function (evento) {
+        evento.preventDefault();
+        problema.campo.focus({ preventScroll: true });
+        problema.campo.scrollIntoView({ block: 'center' });
+      });
+      li.appendChild(enlace);
+      el.resumenErroresLista.appendChild(li);
+    });
+    el.resumenErrores.hidden = false;
+    el.resumenErrores.focus({ preventScroll: true });
+    el.resumenErrores.scrollIntoView({ block: 'start' });
   }
 
   /* ---------- Envío y diálogo de las regulaciones de la casa ---------- */
@@ -1358,6 +1639,7 @@
     destino.noches.textContent = String(noches());
     destino.habFila.hidden = pasadia;
     destino.hab.textContent = estado.habitaciones ? textoHabitaciones(estado.habitaciones) : '';
+    if (destino.personas) { destino.personas.textContent = estado.personas ? textoPersonas(estado.personas) : ''; }
     destino.transporte.textContent = textoTransporte();
     destino.precio.textContent = textoPrecio();
   }
@@ -1368,7 +1650,7 @@
       entradaEtiqueta: el.dialogoEntradaEtiqueta, entrada: el.dialogoEntrada,
       salidaFila: el.dialogoSalidaFila, salida: el.dialogoSalida,
       nochesFila: el.dialogoNochesFila, noches: el.dialogoNoches,
-      habFila: el.dialogoHabFila, hab: el.dialogoHab,
+      habFila: el.dialogoHabFila, hab: el.dialogoHab, personas: el.dialogoPersonas,
       transporte: el.dialogoTransporte, precio: el.dialogoPrecio
     });
     if (typeof el.dialogo.showModal === 'function') {
@@ -1409,9 +1691,9 @@
       return;
     }
 
-    const pendiente = revisarFormulario();
-    if (pendiente) {
-      pendiente.focus();
+    const problemas = revisarFormulario();
+    pintarResumenErrores(problemas);
+    if (problemas.length) {
       return;
     }
 
@@ -1436,16 +1718,108 @@
       enfocarDiaActivo();
       return;
     }
-    const pendiente = revisarFormulario();
-    if (pendiente) {
+    const problemas = revisarFormulario();
+    if (problemas.length) {
       cerrarDialogo();
-      pendiente.focus();
+      pintarResumenErrores(problemas);
       return;
     }
-    // TODO backend: aquí se enviaría la solicitud al servidor y, si responde bien,
-    // se mostraría la confirmación (sin el aviso «todavía no se ha enviado»).
-    mostrarConfirmacion();
+    enviar();
   });
+
+  /* ---------- Envío ----------
+     TODO backend: POST /api/reservas con datosSolicitud(). Respuestas: 201 creada ·
+     409 las fechas ya no están libres · cualquier otro error. Mientras no exista el servidor
+     se da por buena (la confirmación avisa de que aún no se envía nada). Para probar los
+     fallos: ?simular=lento (no contesta y se agota el tiempo), error, 409 o sin-red. */
+  const TIEMPO_MAXIMO = 15000;
+  const MENSAJES_ENVIO = {
+    'sin-red': 'No hay conexión a internet. Sus datos siguen aquí: cuando vuelva la conexión, pulse «Confirmar reserva» otra vez.',
+    tiempo: 'La conexión está muy lenta y no recibimos respuesta. Sus datos siguen aquí: pulse «Confirmar reserva» para intentarlo de nuevo.',
+    error: 'No pudimos enviar la solicitud. Sus datos siguen aquí: pulse «Confirmar reserva» para intentarlo de nuevo, o escríbanos por WhatsApp.'
+  };
+
+  function datosSolicitud() {
+    const tr = calcularTransporte();
+    return {
+      tipo: estado.tipo,
+      entrada: aISO(estado.entrada),
+      salida: aISO(estado.salida),
+      personas: estado.personas,
+      habitaciones: esPasadia() ? null : estado.habitaciones,
+      transporte: tr ? {
+        trayecto: tr.trayecto,
+        pasajeros: tr.pasajeros,
+        tramos: tr.tramos.map(function (x) {
+          return { tramo: x.clave, lugar: lugarDe(x.lugar), provincia: x.lugar.provincia.value || null,
+            fecha: x.datos.fecha.value, hora: x.datos.hora.value };
+        })
+      } : null,
+      cliente: { nombre: valorDe('nombre'), correo: valorDe('correo'), telefono: valorDe('telefono'),
+        ofertas: Boolean(el.ofertas && el.ofertas.checked) },
+      aceptaRegulaciones: estado.aceptado
+    };
+  }
+
+  function enviarSolicitud(datos) {
+    void datos; // TODO backend: fetch('/api/reservas', { method: 'POST', body: JSON.stringify(datos) })
+    const modo = (new URLSearchParams(window.location.search).get('simular') || '').toLowerCase();
+    return new Promise(function (resolver, rechazar) {
+      if (navigator.onLine === false || modo === 'sin-red') {
+        rechazar({ tipo: 'sin-red' });
+        return;
+      }
+      const limite = setTimeout(function () { rechazar({ tipo: 'tiempo' }); }, TIEMPO_MAXIMO);
+      if (modo === 'lento') { return; }   // un servidor que no contesta: salta el tiempo máximo
+      setTimeout(function () {
+        clearTimeout(limite);
+        if (modo === '409') { rechazar({ tipo: 'ocupado' }); }
+        else if (modo === 'error') { rechazar({ tipo: 'error' }); }
+        else { resolver(); }
+      }, modo ? 1200 : 0);
+    });
+  }
+
+  function enviar() {
+    if (estado.enviando) { return; }   // un segundo toque no envía dos veces
+    estado.enviando = true;
+    el.confirmar.disabled = true;
+    el.confirmar.textContent = 'Enviando…';
+    el.cancelar.disabled = true;
+    el.dialogo.setAttribute('aria-busy', 'true');
+    el.mensaje.textContent = 'Enviando su solicitud…';
+    enviarSolicitud(datosSolicitud()).then(function () {
+      terminarEnvio();
+      borrarBorrador();
+      mostrarConfirmacion();
+    }, function (fallo) {
+      terminarEnvio();
+      if (fallo && fallo.tipo === 'ocupado') {
+        // Otra persona reservó esas fechas mientras tanto: se eligen otras, el resto se conserva.
+        cerrarDialogo();
+        estado.entrada = null;
+        estado.salida = null;
+        estado.foco = null;
+        actualizarTodo();
+        pintarCalendario(false);
+        mostrarErrorCalendario('Mientras completaba la solicitud, otra persona reservó esas fechas. ' +
+          'Elija otras: el resto de sus datos sigue aquí.');
+        el.calendario.scrollIntoView({ block: 'start' });
+        enfocarDiaActivo();
+        return;
+      }
+      el.mensaje.textContent = MENSAJES_ENVIO[fallo && fallo.tipo] || MENSAJES_ENVIO.error;
+      el.confirmar.focus();
+    });
+  }
+
+  function terminarEnvio() {
+    estado.enviando = false;
+    el.confirmar.textContent = 'Confirmar reserva';
+    el.confirmar.disabled = !estado.aceptado;
+    el.cancelar.disabled = false;
+    el.dialogo.removeAttribute('aria-busy');
+  }
 
   /* ---------- Pantalla de confirmación (final de la reserva) ----------
      Resumen claro, próximos pasos, contacto y agradecimiento. El formulario solo se
@@ -1469,7 +1843,7 @@
       entradaEtiqueta: el.confirmacionEntradaEtiqueta, entrada: el.confirmacionEntrada,
       salidaFila: el.confirmacionSalidaFila, salida: el.confirmacionSalida,
       nochesFila: el.confirmacionNochesFila, noches: el.confirmacionNoches,
-      habFila: el.confirmacionHabFila, hab: el.confirmacionHab,
+      habFila: el.confirmacionHabFila, hab: el.confirmacionHab, personas: el.confirmacionPersonas,
       transporte: el.confirmacionTransporte, precio: el.confirmacionPrecio
     });
     el.confirmacionOfertas.textContent = el.ofertas && el.ofertas.checked ? 'Sí, desea recibirlas' : 'No';
@@ -1508,6 +1882,10 @@
 
   // "close" se dispara tanto con "Cancelar" como con la tecla Escape.
   el.dialogo.addEventListener('close', alCerrarDialogo);
+  // Mientras se envía, Escape no cierra el diálogo (el resultado se mostraría a medias).
+  el.dialogo.addEventListener('cancel', function (evento) {
+    if (estado.enviando) { evento.preventDefault(); }
+  });
 
   /* ---------- Volver arriba ----------
      Aparece tras desplazar aproximadamente una pantalla. Se oculta con el diálogo
@@ -1572,12 +1950,191 @@
     });
   }
 
+  /* ---------- Borrador en sessionStorage ----------
+     Si falla la conexión, se recarga la página o se vuelve con «Atrás», lo escrito no se
+     pierde. Solo en esta pestaña: se borra al cerrarla o al terminar la solicitud. */
+  const CLAVE_BORRADOR = 'casita.borrador.reserva.v1';
+  let recuperando = false;
+  let esperaBorrador = null;
+
+  function datosTramo(t) {
+    return { lugar: lugarDe(t), vuelo: t.vuelo.value, provincia: t.provincia.value, municipio: t.municipio.value,
+      direccion: t.direccion.value, entre: t.entre.value, referencia: t.referencia.value, mapa: t.mapa.value,
+      fecha: t.fecha.value, fechaEditada: t.fechaEditada, hora: t.hora.value };
+  }
+
+  function guardarBorrador() {
+    if (recuperando) { return; }
+    clearTimeout(esperaBorrador);
+    esperaBorrador = setTimeout(function () {
+      const borrador = {
+        tipo: estado.tipo,
+        entrada: estado.entrada !== null ? aISO(estado.entrada) : null,
+        salida: estado.salida !== null ? aISO(estado.salida) : null,
+        personas: estado.personas,
+        habitaciones: estado.habitaciones,
+        transporte: tramos.ida ? {
+          si: radioMarcado('transporte') === 'si', trayecto: trayecto(), mismoLugar: el.mismoLugar.checked,
+          ida: datosTramo(tramos.ida), vuelta: datosTramo(tramos.vuelta),
+          pasajeros: el.pasajeros.value, pasajerosEditados: pasajerosEditados
+        } : null,
+        nombre: valorDe('nombre'), correo: valorDe('correo'), telefono: valorDe('telefono'),
+        ofertas: Boolean(el.ofertas && el.ofertas.checked)
+      };
+      try { window.sessionStorage.setItem(CLAVE_BORRADOR, JSON.stringify(borrador)); } catch (e) { /* sin almacenamiento */ }
+    }, 300);
+  }
+
+  function borrarBorrador() {
+    clearTimeout(esperaBorrador);
+    try { window.sessionStorage.removeItem(CLAVE_BORRADOR); } catch (e) { /* sin almacenamiento */ }
+  }
+
+  function ponerTramo(t, d) {
+    if (!d) { return; }
+    const radio = t.raiz.querySelector('input[name="' + t.clave + '-lugar"][value="' + d.lugar + '"]');
+    if (radio) { radio.checked = true; }
+    ['vuelo', 'municipio', 'direccion', 'entre', 'referencia', 'mapa'].forEach(function (k) {
+      if (typeof d[k] === 'string') { t[k].value = d[k].slice(0, Number(t[k].getAttribute('maxlength')) || 300); }
+    });
+    if (d.provincia && t.provincia.querySelector('option[value="' + CSS.escape(d.provincia) + '"]')) { t.provincia.value = d.provincia; }
+    if (d.hora && t.hora.querySelector('option[value="' + d.hora + '"]')) { t.hora.value = d.hora; }
+    if (d.fechaEditada && /^\d{4}-\d{2}-\d{2}$/.test(d.fecha || '')) { t.fecha.value = d.fecha; t.fechaEditada = true; }
+  }
+
+  /* Recupera el borrador de esta pestaña. Las fechas solo vuelven si siguen libres y lo que
+     el dueño ya no ofrece no se recupera. */
+  function recuperarBorrador() {
+    let b = null;
+    try { b = JSON.parse(window.sessionStorage.getItem(CLAVE_BORRADOR) || 'null'); } catch (e) { b = null; }
+    if (!b || typeof b !== 'object') { return; }
+    recuperando = true;
+    try {
+      if (b.tipo === 'pasadia' && pasadiaActiva()) {
+        marcarRadio('tipo', 'pasadia');
+        cambiarTipo('pasadia');
+      }
+      const entrada = deISO(b.entrada || '');
+      const salida = deISO(b.salida || '');
+      if (!isNaN(entrada) && entrada >= primerDiaReservable()) {
+        if (esPasadia() && pasadiaPosible(entrada)) {
+          estado.entrada = entrada;
+          estado.salida = entrada + 1;
+        } else if (!esPasadia() && nocheLibre(entrada) && !isNaN(salida) && salida > entrada && salida <= limiteSalida(entrada)) {
+          estado.entrada = entrada;
+          estado.salida = salida;
+        }
+        if (estado.entrada !== null) {
+          const p = partes(estado.entrada);
+          estado.mes = { anio: p.anio, mes: p.mes };
+          estado.foco = estado.entrada;
+        }
+      }
+      if (typeof b.personas === 'number' && b.personas >= 1 && b.personas <= maxPersonas()) {
+        estado.personas = b.personas;
+        el.personas.value = String(b.personas);
+      }
+      actualizarTodo();
+      if (typeof b.habitaciones === 'number') {
+        const opcion = opcionesHab.filter(function (o) { return o.k === b.habitaciones && !o.input.disabled; })[0];
+        if (opcion) { estado.habitaciones = b.habitaciones; opcion.input.checked = true; }
+      }
+      const tr = b.transporte;
+      if (tr && tr.si && tramos.ida && transporteActivo()) {
+        marcarRadio('transporte', 'si');
+        if (TRAYECTOS[tr.trayecto]) { marcarRadio('trayecto', tr.trayecto); }
+        el.mismoLugar.checked = tr.mismoLugar !== false;
+        ponerTramo(tramos.ida, tr.ida);
+        ponerTramo(tramos.vuelta, tr.vuelta);
+        if (tr.pasajeros && el.pasajeros.querySelector('option[value="' + tr.pasajeros + '"]')) {
+          el.pasajeros.value = tr.pasajeros;
+          pasajerosEditados = Boolean(tr.pasajerosEditados);
+        }
+      }
+      ['nombre', 'correo', 'telefono'].forEach(function (id) {
+        if (typeof b[id] === 'string' && $(id)) { $(id).value = b[id].slice(0, Number($(id).getAttribute('maxlength')) || 254); }
+      });
+      if (el.ofertas) { el.ofertas.checked = Boolean(b.ofertas); }
+      actualizarTodo();
+      anunciar('Recuperamos lo que había escrito en esta pestaña.' +
+        (estado.entrada === null && b.entrada ? ' Las fechas que eligió ya no están libres: elija otras.' : ''));
+    } finally {
+      recuperando = false;
+    }
+  }
+
+  el.formulario.addEventListener('input', guardarBorrador);
+  el.formulario.addEventListener('change', guardarBorrador);
+
+  /* ---------- Correo: «¿Quiso decir …?» ----------
+     Solo propone: el cliente decide con un toque. Errores de escritura frecuentes. */
+  const DOMINIOS_CORREGIDOS = {
+    'gmial.com': 'gmail.com', 'gmal.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gamil.com': 'gmail.com',
+    'gnail.com': 'gmail.com', 'gmail.co': 'gmail.com', 'gmail.con': 'gmail.com', 'gmail.cm': 'gmail.com',
+    'hotmial.com': 'hotmail.com', 'hotmal.com': 'hotmail.com', 'hotmai.com': 'hotmail.com',
+    'hotmail.co': 'hotmail.com', 'hotmail.con': 'hotmail.com', 'yaho.com': 'yahoo.com', 'yahooo.com': 'yahoo.com',
+    'yahoo.con': 'yahoo.com', 'outlok.com': 'outlook.com', 'outlook.con': 'outlook.com',
+    'nauta.com': 'nauta.cu', 'nauta.co': 'nauta.cu', 'nuata.cu': 'nauta.cu', 'nauta.cuu': 'nauta.cu'
+  };
+
+  function sugerirCorreo() {
+    if (!el.correo || !el.correoSugerencia) { return; }
+    el.correoSugerencia.textContent = '';
+    const valor = el.correo.value.trim();
+    const arroba = valor.lastIndexOf('@');
+    const bueno = arroba > 0 ? DOMINIOS_CORREGIDOS[valor.slice(arroba + 1).toLowerCase()] : null;
+    if (!bueno) { return; }
+    const propuesto = valor.slice(0, arroba + 1) + bueno;
+    const texto = document.createElement('span');
+    texto.textContent = '¿Quiso decir ' + propuesto + '?';
+    const corregir = document.createElement('button');
+    corregir.type = 'button';
+    corregir.className = 'boton boton-texto';
+    corregir.textContent = 'Sí, corregir';
+    corregir.addEventListener('click', function () {
+      el.correo.value = propuesto;
+      el.correoSugerencia.textContent = '';
+      el.correo.dispatchEvent(new Event('input', { bubbles: true }));
+      el.correo.focus();
+    });
+    el.correoSugerencia.appendChild(texto);
+    el.correoSugerencia.appendChild(corregir);
+  }
+  if (el.correo) { el.correo.addEventListener('blur', sugerirCorreo); }
+
+  /* ---------- Volver a la página ----------
+     Con «Atrás» el navegador puede reponer valores viejos del formulario: se vuelve a mirar
+     qué servicios se ofrecen y se borra lo que ya no vale. También si otra pestaña cambia
+     los servicios o se vuelve a esta pestaña. */
+  window.addEventListener('pageshow', function () {
+    releerServicios();
+    marcarRadio('tipo', estado.tipo);
+    actualizarTodo();
+    pintarCalendario(false);
+  });
+  window.addEventListener('storage', function (evento) {
+    if (SERV && evento.key === SERV.CLAVE) {
+      releerServicios();
+      actualizarTodo();
+      pintarCalendario(false);
+    }
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') {
+      releerServicios();
+      actualizarTodo();
+    }
+  });
+
   /* ---------- Inicio ---------- */
   prepararTransporte();
+  rellenarPersonas();
   if (!DISP) {
     mostrarErrorCalendario('No se pudo comprobar qué días están libres. Escríbanos por WhatsApp y le confirmamos la disponibilidad.');
   }
+  marcarRadio('tipo', estado.tipo);
   actualizarTodo();
+  recuperarBorrador();
   pintarCalendario(false);
   actualizarVolverArriba();
 })();

@@ -1,0 +1,9 @@
+# Casita de Tercera · robots.txt
+# Se permite rastrear todo lo público. El panel (/admin/) NO se nombra aquí a propósito:
+# sus páginas llevan <meta name="robots" content="noindex, nofollow"> y, para que Google
+# lea esa etiqueta, tiene que poder entrar (además, nombrarlo aquí anunciaría la ruta).
+User-agent: *
+Allow: /
+
+# [PENDIENTE: dominio] — sustituir antes de publicar.
+Sitemap: https://[PENDIENTE: dominio]/sitemap.xml

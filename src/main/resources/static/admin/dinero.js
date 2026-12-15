@@ -3,7 +3,7 @@
    - Lo demás (extras, propinas, gastos, pérdidas) se anota a mano.
    - Cada movimiento: fecha, tipo, categoría, cantidad, moneda + tasa → equivalente en USD.
    Parámetros: ?nuevo=gasto|ingreso|propina|perdida abre el formulario,
-   ?reserva=R-0000 lo enlaza a una reserva, ?mes=AAAA-MM elige el mes.
+   ?reserva=CT-0000 lo enlaza a una reserva, ?mes=AAAA-MM elige el mes.
    Nada se guarda. TODO backend: GET/POST/PUT/DELETE /api/movimientos. */
 (function () {
   'use strict';
@@ -325,13 +325,17 @@
         error(el.categoriaSel, el.categoriaError, 'Elija una categoría.');
       }
       var monto = D.leer(el.monto.value);
-      if (!el.monto.value.trim()) { error(el.monto, el.montoError, 'Escriba la cantidad.'); }
-      else if (!(monto > 0)) { error(el.monto, el.montoError, 'Escriba solo números, por ejemplo 25 o 25,50.'); }
       var moneda = radio('moneda') || 'USD';
       var tasa = 1;
       if (moneda !== 'USD') {
         tasa = D.leer(el.tasa.value);
+      }
+      if (!el.monto.value.trim()) { error(el.monto, el.montoError, 'Escriba la cantidad.'); }
+      else if (!(monto > 0)) { error(el.monto, el.montoError, 'Escriba solo números mayores que cero, por ejemplo 25 o 25,50.'); }
+      else if (tasa > 0 && D.demasiado(monto, moneda, tasa)) { error(el.monto, el.montoError, D.textoDemasiado); }
+      if (moneda !== 'USD') {
         if (!(tasa > 0)) { error(el.tasa, el.tasaError, 'Escriba la tasa de cambio, por ejemplo ' + D.numero(datos.tasasVigentes[moneda]) + '.'); }
+        else if (D.tasaRara(moneda, tasa)) { error(el.tasa, el.tasaError, D.textoTasaRara(moneda)); }
       }
       if (primero) {
         primero.focus();
@@ -383,8 +387,9 @@
       A.confirmar({
         titulo: '¿Borrar este ' + (m.tipo === 'perdida' || m.tipo === 'propina' ? 'movimiento' : nombre) + '?',
         texto: A.catalogo.TIPOS[m.tipo].nombre + ' de ' + D.monto(m.monto, m.moneda) + ' · ' +
-          A.catalogo.nombreCategoria(m.tipo, m.categoria) + ' · ' + F.corta(F.deISO(m.fecha)) +
-          '. Podrá deshacerlo justo después.',
+          A.catalogo.nombreCategoria(m.tipo, m.categoria) + ' · ' + F.corta(F.deISO(m.fecha)) + '.' +
+          (m.reservaId ? ' Está unido a la reserva ' + m.reservaId + ': dejará de contar en sus extras.' : '') +
+          ' Podrá deshacerlo justo después.',
         aceptar: 'Sí, borrar',
         icono: 'borrar',
         peligro: true

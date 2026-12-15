@@ -55,8 +55,10 @@
   --grafico-2: #7A5C2E;            /* gastos */
   --grafico-rejilla: #D5D9D3;
 
-  --fuente-titulos: Georgia, "Times New Roman", serif;
+  /* Una sola familia para todo el texto (la del sistema); la jerarquía va por tamaño y peso.
+     Ancho fijo solo para los códigos de reserva (CT-0007). */
   --fuente-texto: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fuente-codigo: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
 
   /* Una sola escala de espacios, tipos y radios */
   --e1: 0.25rem;
@@ -216,11 +218,11 @@ ol {
   list-style: none;
 }
 
+/* Títulos con la misma familia que el texto: se distinguen por tamaño y peso. */
 h1,
 h2,
 h3 {
-  font-family: var(--fuente-titulos);
-  font-weight: 400;
+  font-weight: 700;
   line-height: 1.2;
   color: var(--principal);
 }
@@ -239,6 +241,7 @@ h3 {
 
 h4 {
   font-size: 1.125rem;
+  font-weight: 700;
 }
 
 summary.boton {
@@ -361,6 +364,7 @@ strong {
 .i-ajustes { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1'/%3E%3Ccircle cx='15' cy='6' r='2'/%3E%3Ccircle cx='9' cy='12' r='2'/%3E%3Ccircle cx='17' cy='18' r='2'/%3E%3C/svg%3E"); }
 .i-auto { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 16v-4l2-5h14l2 5v4M3 16h18M3 16v2h3v-2M18 16v2h3v-2M3 12h18'/%3E%3Ccircle cx='7.5' cy='14' r='.6' fill='black'/%3E%3Ccircle cx='16.5' cy='14' r='.6' fill='black'/%3E%3C/svg%3E"); }
 .i-cama { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6v13M3 14h18v5M21 14v-2a3 3 0 0 0-3-3h-7v5'/%3E%3Ccircle cx='7' cy='11' r='2'/%3E%3C/svg%3E"); }
+.i-cerrado { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M7 12h10'/%3E%3C/svg%3E"); }
 
 /* 4. Aviso de maqueta, cabecera y navegación. */
 .banner-maqueta {
@@ -394,8 +398,8 @@ strong {
 }
 
 .marca-nombre {
-  font-family: var(--fuente-titulos);
   font-size: 1.25rem;
+  font-weight: 700;
   color: var(--principal);
 }
 
@@ -566,6 +570,37 @@ strong {
   border-radius: 0 0 var(--radio) var(--radio);
 }
 
+/* Número de avisos (p. ej. un servicio que no se ofrece) en «Más» y junto a
+   «Servicios y precios». Texto blanco sobre rojo de error: 7,5:1 (claro). */
+.nav-insignia {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.375rem;
+  border: 1px solid transparent;   /* se ve en alto contraste de Windows */
+  border-radius: 999px;
+  background: var(--error);
+  color: var(--superficie);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.nav-mas-boton {
+  position: relative;
+}
+
+.nav-mas-boton .nav-insignia {
+  position: absolute;
+  top: 0.25rem;
+  left: calc(50% + 0.5rem);
+}
+
+.menu-mas a .nav-insignia {
+  margin-left: auto;
+}
+
 /* 5. Estructura de la página. */
 .contenido {
   width: 100%;
@@ -730,7 +765,8 @@ strong {
   width: 100%;
 }
 
-.boton:disabled {
+.boton:disabled,
+.boton[aria-disabled="true"] {
   background: var(--inactivo-fondo);
   border-color: var(--inactivo-fondo);
   color: var(--inactivo-texto);
@@ -1260,6 +1296,147 @@ fieldset[aria-invalid="true"] .opciones {
   border-left-color: var(--exito);
 }
 
+/* Código de reserva (CT-0007): se dicta por teléfono, así que va en letra de ancho fijo. */
+.codigo {
+  display: inline-block;
+  padding: 0 var(--e2);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  font-family: var(--fuente-codigo);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* Acción con su motivo debajo: el botón ocupa el ancho igual que en .botones-columna. */
+.accion {
+  display: grid;
+}
+
+/* Botón que no sirve ahora: debajo, pegado, una línea que dice por qué. */
+.motivo-boton {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--e2);
+  margin-top: var(--e1);
+  color: var(--texto-suave);
+  font-size: 1rem;
+}
+
+.motivo-boton .icono {
+  margin-top: 0.1rem;
+}
+
+/* Lo que hay dentro de los días elegidos en el calendario. */
+.resumen-eleccion li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--e1);
+}
+
+.resumen-eleccion li + li {
+  margin-top: var(--e1);
+}
+
+/* Búsqueda de reservas: los campos, su ayuda y el resultado forman un solo bloque. */
+.buscador {
+  display: grid;
+  gap: var(--e4);
+  padding: var(--e4);
+  background: var(--superficie);
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio);
+}
+
+.buscador-campos {
+  display: grid;
+  gap: var(--e4);
+}
+
+.buscador-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e3);
+}
+
+.resultado-busqueda {
+  font-weight: 700;
+}
+
+.resultado-busqueda:empty {
+  display: none;
+}
+
+.item-contexto {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+  font-weight: 600;
+}
+
+/* Servicios que ofrece: una frase con el estado (SÍ / NO con icono, no solo color) y un
+   botón grande. Apagado = fondo de aviso y borde grueso, para que no pase desapercibido. */
+.servicio {
+  display: grid;
+  gap: var(--e3);
+}
+
+.servicio-titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+  font-size: 1.25rem;
+}
+
+.servicio-estado {
+  font-size: 1.25rem;
+  line-height: 1.45;
+}
+
+.servicio-marca {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e1);
+  padding: 0 var(--e2);
+  border: 2px solid currentColor;
+  border-radius: var(--radio);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.servicio-marca .icono {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.servicio-si .servicio-marca {
+  background: var(--exito-fondo);
+  color: var(--exito);
+}
+
+.servicio-no {
+  background: var(--pendiente-fondo);
+  border-color: var(--pendiente-borde);
+  border-left: 6px solid var(--pendiente-borde);
+}
+
+.servicio-no .servicio-marca {
+  background: var(--superficie);
+  color: var(--error);
+}
+
+.servicio-detalle {
+  color: var(--texto);
+}
+
+/* Aviso de servicio en Inicio: texto y botón juntos dentro del mismo recuadro. */
+.aviso-servicio .boton {
+  margin-top: var(--e3);
+}
+
 /* Estados de carga, vacío y error (se prueban con ?estado=carga|vacio|error). */
 .estado-carga {
   display: grid;
@@ -1421,6 +1598,11 @@ fieldset[aria-invalid="true"] .opciones {
     radial-gradient(farthest-side at 50% 0, var(--sombra-desplazar), transparent) center top / 100% 0.875rem no-repeat scroll,
     radial-gradient(farthest-side at 50% 100%, var(--sombra-desplazar), transparent) center bottom / 100% 0.875rem no-repeat scroll;
   background-color: var(--superficie);
+}
+
+/* Varias frases seguidas en un diálogo (p. ej. qué días cambian y cuáles no). */
+.dialogo-cuerpo p + p {
+  margin-top: var(--e2);
 }
 
 .dialogo-pie {
@@ -1602,6 +1784,29 @@ fieldset[aria-invalid="true"] .opciones {
   text-underline-offset: 0.2em;
 }
 
+/* Bloqueado (tiene reserva o ya pasó): candado pequeño en la esquina, además del texto
+   de la etiqueta accesible. Nunca se elige; al tocarlo se ve su reserva. */
+.dia-candado {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: flex;
+  line-height: 0;
+}
+
+.dia .dia-candado .icono {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.calendario-mensaje {
+  margin-top: var(--e3);
+}
+
+.calendario-mensaje:empty {
+  display: none;
+}
+
 /* Elegido: el día se rellena con el color de acento (cambia de color en cuanto se toca)
    y además lleva un doble borde, para que no dependa solo del color. Va después de los
    estados, así que también se ve sobre un día desactivado (su candado se mantiene).
@@ -1712,6 +1917,11 @@ fieldset[aria-invalid="true"] .opciones {
 .muestra.muestra-texto {
   font-size: 0.75rem;
   font-weight: 700;
+}
+
+.muestra.muestra-candado .icono {
+  width: 0.875rem;
+  height: 0.875rem;
 }
 
 .calendario-panel {
@@ -1917,6 +2127,11 @@ fieldset[aria-invalid="true"] .opciones {
     border-color: var(--borde);
   }
 
+  .boton[aria-disabled="true"]:hover {
+    background: var(--inactivo-fondo);
+    border-color: var(--inactivo-fondo);
+  }
+
   a:hover {
     text-decoration-thickness: 2px;
   }
@@ -1956,7 +2171,7 @@ fieldset[aria-invalid="true"] .opciones {
   }
 
   .rapidos {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
   }
 
   .rapido.boton-principal {
@@ -2155,4 +2370,13 @@ fieldset[aria-invalid="true"] .opciones {
     color: #000000;
     text-decoration: none;
   }
+}
+
+/* 19. Inicio: si no hay avisos de servicios, «Accesos rápidos» sube arriba del todo. */
+.avisos-servicios:empty {
+  display: none;
+}
+
+.avisos-servicios:empty + .seccion {
+  margin-top: 0;
 }

@@ -1,7 +1,9 @@
 /* Casita de Tercera · Panel (maqueta) · Inicio.
+   Arriba del todo, si algún servicio no se ofrece: un aviso con «Volver a ofrecer» (que no
+   se olvide). Si un servicio volvió solo porque pasó su fecha, se dice UNA vez.
    "Hoy": entradas, salidas, cobros pendientes y depósitos por cobrar.
    "Este mes": entró, salió y balance (mismas cuentas que Dinero e Informe).
-   TODO backend: GET /api/resumen/hoy y GET /api/resumen/mes. */
+   TODO backend: GET /api/resumen/hoy, GET /api/resumen/mes y GET/PUT /api/servicios. */
 (function () {
   'use strict';
 
@@ -32,6 +34,61 @@
 
     function porEntrada(a, b) { return a.entrada < b.entrada ? -1 : (a.entrada > b.entrada ? 1 : 0); }
 
+    /* ---------- Servicios que no se ofrecen ---------- */
+    var cajaServicios = document.getElementById('avisos-servicios');
+    function mayus(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+
+    function pintarAvisosServicios() {
+      A.vaciar(cajaServicios);
+      var estado = A.servicios.leer();
+      // Volvió solo porque pasó su fecha «hasta»: se dice una vez y se olvida.
+      A.servicios.reactivados().forEach(function (v) {
+        var info = A.catalogo.SERVICIOS[v.nombre];
+        cajaServicios.appendChild(h('p', { class: 'nota nota-exito' }, [A.icono('check'), h('span', {
+          text: mayus(info.articulo) + ' se vuelve a ofrecer desde ' +
+            (v.desde >= diaHoy ? 'hoy' : 'el ' + F.diaMes(v.desde)) + '. Los clientes ya pueden pedir' + info.pronombre + '.'
+        })]));
+      });
+      A.servicios.olvidarReactivados();
+      A.servicios.apagados().forEach(function (nombre) {
+        var s = estado[nombre];
+        var info = A.catalogo.SERVICIOS[nombre];
+        var sola = info.pronombre === 'la' ? 'sola' : 'solo';
+        cajaServicios.appendChild(h('div', { class: 'nota nota-aviso aviso-servicio' }, [
+          A.icono('alerta'),
+          h('div', null, [
+            h('p', { class: 'item-titulo', text: mayus(info.articulo) + ' no se ofrece' +
+              (s.desde ? ' desde el ' + F.diaMes(F.deISO(s.desde)) : '') + '. Los clientes no ' + info.pronombre + ' ven.' }),
+            h('p', { text: s.hasta ? 'Volverá a ofrecerse ' + sola + ' el ' + F.mediaConAnio(F.deISO(s.hasta) + 1) + '.'
+              : 'Seguirá así hasta que usted ' + info.pronombre + ' vuelva a ofrecer.' }),
+            A.boton('Volver a ofrecer', 'check', 'boton-secundario', function () { volverAOfrecer(nombre); })
+          ])
+        ]));
+      });
+    }
+
+    function volverAOfrecer(nombre) {
+      var info = A.catalogo.SERVICIOS[nombre];
+      var anterior = A.servicios.leer()[nombre];
+      if (!A.servicios.volverAOfrecer(nombre)) {
+        A.aviso('No se pudo guardar el cambio en este navegador. Inténtelo de nuevo.', { icono: 'alerta' });
+        return;
+      }
+      pintarAvisosServicios();
+      document.getElementById('contenido').focus({ preventScroll: true });   // el botón ya no existe
+      A.aviso('Listo: ' + info.articulo + ' se vuelve a ofrecer. Los clientes ya pueden pedir' + info.pronombre + '.', {
+        deshacer: function () {
+          if (!A.servicios.poner(nombre, anterior)) { return false; }
+          pintarAvisosServicios();
+          return true;
+        }
+      });
+    }
+
+    pintarAvisosServicios();
+    // Si se cambia en otra pestaña (p. ej. en «Servicios y precios»), el aviso se pone al día.
+    A.servicios.alCambiar(pintarAvisosServicios);
+
     function cifra(etiqueta, valor, nota, clase) {
       return h('div', { class: 'cifra' + (clase ? ' ' + clase : '') }, [
         h('span', { class: 'cifra-etiqueta', text: etiqueta }),
@@ -57,9 +114,10 @@
           h('span', { class: 'item-titulo', text: A.calc.nombreCliente(datos, r.clienteId) }),
           A.insigniaEstado(r.estado)
         ]),
-        h('p', { class: 'item-linea texto-suave', text: r.id + ' · ' + A.calc.textoGrupo(r) + ' · ' +
-          (A.calc.esPasadia(r) ? F.corta(F.deISO(r.entrada))
-            : F.corta(F.deISO(r.entrada)) + ' – ' + F.corta(F.deISO(r.salida))) }),
+        h('p', { class: 'item-linea' }, [h('span', { class: 'codigo', text: r.id }), ' ',
+          h('span', { class: 'texto-suave', text: A.calc.textoGrupo(r) + ' · ' +
+            (A.calc.esPasadia(r) ? F.corta(F.deISO(r.entrada))
+              : F.corta(F.deISO(r.entrada)) + ' – ' + F.corta(F.deISO(r.salida))) })]),
         extra ? h('p', { class: 'item-linea', text: extra }) : null,
         h('p', { class: 'item-linea' + (saldo > 0 ? ' negativo' : ' positivo'),
           text: saldo > 0 ? 'Falta por cobrar: ' + D.usd(saldo) : 'Pagada por completo' }),

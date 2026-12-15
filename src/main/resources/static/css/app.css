@@ -46,7 +46,7 @@
   --pie-foco: #A9C6DF;             /* 8.5:1 sobre el pie */
   --foco: var(--principal);        /* anillo de foco: 13.9:1 sobre el fondo */
 
-  --fuente-titulos: Georgia, "Times New Roman", serif;
+  /* Una sola familia (la del sistema: no se descarga nada); la jerarquía va por tamaño y peso. */
   --fuente-texto: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
   --radio: 3px;                    /* esquinas poco redondeadas (el mismo radio en todo) */
@@ -213,8 +213,7 @@ address {
 h1,
 h2,
 h3 {
-  font-family: var(--fuente-titulos);
-  font-weight: 400;
+  font-weight: 700;
   line-height: 1.2;
   color: var(--principal);
 }
@@ -350,7 +349,7 @@ a:active {
   display: flex;
   align-items: center;
   min-height: var(--tactil);
-  font-family: var(--fuente-titulos);
+  font-weight: 700;
   font-size: var(--t-2);
   color: var(--principal);
   text-decoration: none;
@@ -636,7 +635,7 @@ a:active {
 }
 
 .destacado-titulo {
-  font-family: var(--fuente-titulos);
+  font-weight: 700;
   font-size: var(--t-h2);
   line-height: 1.15;
   color: var(--principal);
@@ -738,7 +737,7 @@ a:active {
 }
 
 .tarifa-nombre {
-  font-family: var(--fuente-titulos);
+  font-weight: 700;
   font-size: var(--t-5);
   line-height: 1.2;
   color: var(--principal);
@@ -791,7 +790,7 @@ a:active {
   position: absolute;
   left: 0;
   top: 0.75rem;
-  font-family: var(--fuente-titulos);
+  font-weight: 700;
   font-size: var(--t-3);
   color: var(--principal);
 }
@@ -840,16 +839,20 @@ a:active {
   border: 0;
 }
 
-.grupo legend {
+/* Solo la leyenda propia del grupo (>) flota: antes «.grupo legend» alcanzaba también las
+   leyendas de los tramos del transporte y, si el elemento siguiente estaba oculto, nada
+   limpiaba el flotado y el bloque de Día/Hora se iba a la derecha, fuera de la pantalla.
+   Por eso ahora limpian TODOS los hermanos siguientes (~), aunque alguno esté oculto. */
+.grupo > legend {
   float: left;                     /* hace que la leyenda se comporte como un título normal */
   width: 100%;
 }
 
-.grupo legend + * {
+.grupo > legend ~ * {
   clear: both;
 }
 
-.grupo legend h2 {
+.grupo > legend h2 {
   margin-bottom: var(--e-1);
 }
 
@@ -1148,6 +1151,7 @@ html:not(.js) .seleccion {
 
 .campo {
   display: grid;
+  align-content: start;            /* las filas no se estiran: el campo mide siempre lo mismo */
   gap: var(--e-2);
 }
 
@@ -1224,6 +1228,77 @@ html:not(.js) .seleccion {
   line-height: 1;
 }
 
+/* Resumen de errores al enviar: arriba del formulario, con un enlace a cada campo.
+   El foco va aquí para que se lea antes que nada (también con lector de pantalla). */
+.resumen-errores {
+  padding: var(--e-4) var(--e-5);
+  background: var(--superficie);
+  border: 2px solid var(--error);
+  border-left-width: 6px;
+  border-radius: var(--radio);
+}
+
+.resumen-errores:focus {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.resumen-errores h2 {
+  font-size: var(--t-3);
+  color: var(--error);
+}
+
+.resumen-errores ul {
+  margin-top: var(--e-2);
+  padding-left: var(--e-5);
+}
+
+.resumen-errores li + li {
+  margin-top: var(--e-1);
+}
+
+.resumen-errores a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tactil);
+  color: var(--error);
+  font-weight: 600;
+}
+
+/* Sugerencia de correo («¿Quiso decir …@gmail.com?»): un botón de texto pegado al campo. */
+.sugerencia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-2);
+}
+
+.sugerencia:empty {
+  display: none;
+}
+
+/* Servicios que el dueño dejó de ofrecer. servicios.js marca <html data-pasadia="off"
+   data-transporte="off"> antes de pintar: lo que no se ofrece no aparece ni un instante, y
+   donde se enumeran los extras se lee «(no disponible por ahora)».
+   El aviso se marca con el atributo data-servicio-aviso y NO con una clase: la clase
+   «no-disponible» ya la usa el calendario de reserva.js para los días ocupados, y una regla
+   genérica con ella los ocultaba. */
+[data-servicio-aviso] {
+  display: none;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+html[data-pasadia="off"] [data-servicio="pasadia"],
+html[data-transporte="off"] [data-servicio="transporte"] {
+  display: none !important;
+}
+
+html[data-pasadia="off"] [data-servicio-aviso="pasadia"],
+html[data-transporte="off"] [data-servicio-aviso="transporte"] {
+  display: inline;
+}
+
 /* Casilla de ofertas, pegada a su aviso de uso de datos. */
 .consentimiento {
   display: grid;
@@ -1261,9 +1336,8 @@ html:not(.js) .seleccion {
 }
 
 .resumen-noches {
-  font-family: var(--fuente-titulos);
   font-size: var(--t-4);
-  font-weight: 400;
+  font-weight: 700;
   color: var(--principal);
 }
 
@@ -1304,10 +1378,6 @@ html:not(.js) .seleccion {
 
 .precios tbody th {
   font-weight: 400;
-}
-
-.precio-total {
-  font-weight: 700;
 }
 
 .precio-nota {
@@ -1438,11 +1508,60 @@ html:not(.js) .seleccion {
   margin-top: var(--e-5);
 }
 
-/* Día y hora en la misma fila (son cortos). */
-.campo-doble {
+/* Día y hora: la pregunta encima y los dos campos justo debajo, alineados a la izquierda
+   con el resto. Uno encima del otro en el móvil; lado a lado desde 480 px.
+   minmax(0, 1fr): las columnas miden lo mismo aunque el campo de fecha del navegador sea
+   ancho por dentro (con «1fr» a secas la fecha empujaba a la hora fuera de la pantalla).
+   align-items: start: un error en una columna no estira la otra. */
+.cuando {
+  min-width: 0;
+  border: 0;
+}
+
+.cuando > legend {
+  margin-bottom: var(--e-3);
+  font-weight: 700;
+  color: var(--texto);
+}
+
+.cuando-campos {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--e-3);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--e-5);
+}
+
+@media (min-width: 30rem) {
+  .cuando-campos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--e-4);
+  }
+}
+
+/* La fecha en palabras, bajo el campo: el formato del campo depende del idioma del teléfono. */
+.fecha-palabras {
+  font-weight: 600;
+  color: var(--texto);
+}
+
+.fecha-palabras:empty {
+  display: none;
+}
+
+/* Fecha nativa: mismo alto, borde y letra que los demás campos en todos los navegadores
+   (Safari en iOS la centraba y la encogía si estaba vacía). */
+.campo input[type="date"] {
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.campo input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
+}
+
+.campo input[type="date"]::-webkit-datetime-edit {
+  padding: 0;
 }
 
 .mismo-lugar {
@@ -1547,7 +1666,7 @@ html:not(.js) .seleccion {
 
 .cierre {
   margin-top: var(--e-7);
-  font-family: var(--fuente-titulos);
+  font-weight: 700;
   font-size: var(--t-3);
   color: var(--principal);
 }
@@ -1738,7 +1857,7 @@ html:not(.js) .seleccion {
 }
 
 .pie-marca {
-  font-family: var(--fuente-titulos);
+  font-weight: 700;
   font-size: var(--t-3);
   color: var(--pie-titulo);
 }

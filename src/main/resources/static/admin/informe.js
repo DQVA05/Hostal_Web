@@ -217,10 +217,13 @@
           t.neto >= 0 ? 'positivo' : 'negativo'),
         cifra('Ganancia media por día', D.usd(D.r2(media)),
           transcurridos ? 'Ganancia neta ÷ ' + transcurridos + ' días' : 'El periodo aún no empezó'),
-        cifra('Ocupación', Math.round(dias.ocupacion * 100) + ' %',
-          dias.reservados + ' días reservados de ' + (dias.total - dias.desactivados) +
-          (dias.desactivados ? ' (sin contar ' + dias.desactivados +
-            (dias.desactivados === 1 ? ' desactivado)' : ' desactivados)') : '')),
+        // Si todos los días del periodo están desactivados no hay base: se dice, no se divide entre cero.
+        dias.total - dias.desactivados > 0
+          ? cifra('Ocupación', Math.round(dias.ocupacion * 100) + ' %',
+            dias.reservados + ' días reservados de ' + (dias.total - dias.desactivados) +
+            (dias.desactivados ? ' (sin contar ' + dias.desactivados +
+              (dias.desactivados === 1 ? ' desactivado)' : ' desactivados)') : ''))
+          : cifra('Ocupación', 'Sin datos', 'Todos los días del periodo están desactivados.'),
         cifra('Reservas', String(validas.length), canceladas ? 'Con entrada en el periodo. Además, ' + canceladas +
           (canceladas === 1 ? ' cancelada' : ' canceladas') : 'Con entrada en el periodo'),
         cifra('Clientes', String(clientes), 'Grupos distintos con entrada en el periodo')

@@ -4,7 +4,9 @@
    - Cálculos de negocio: los MISMOS en todas las páginas para que las cifras coincidan.
    - Interfaz: tema claro/oscuro, menú "Más", diálogos de confirmación, avisos con
      "Deshacer" y estados de carga, vacío y error (?estado=carga|vacio|error).
-   Nada se guarda: los cambios viven en memoria; localStorage solo guarda el tema. */
+   - Servicios que ofrece (pasadía y transporte): aviso en «Más» y vuelta automática.
+   Los datos viven en memoria. localStorage guarda solo el tema y, como única excepción,
+   la configuración de servicios ('casita.servicios.v1', ver ../js/servicios.js). */
 (function () {
   'use strict';
 
@@ -100,6 +102,38 @@
     return t.charAt(0).toUpperCase() + t.slice(1);
   }
 
+  /* Varios días en palabras, agrupando los seguidos:
+     "del 3 al 7 de diciembre" · "el 8 y el 9 de diciembre" ·
+     "el 30 de noviembre y del 1 al 3 de diciembre". */
+  function listaDias(lista) {
+    var dias = lista.slice().sort(function (a, b) { return a - b; })
+      .filter(function (d, i, todos) { return i === 0 || d !== todos[i - 1]; });
+    if (!dias.length) { return ''; }
+    var p0 = partes(dias[0]);
+    var pN = partes(dias[dias.length - 1]);
+    var unMes = p0.anio === pN.anio && p0.mes === pN.mes;
+    function n(d) {
+      var p = partes(d);
+      return unMes ? String(p.dia) : p.dia + ' de ' + MESES[p.mes];
+    }
+    var items = [];
+    for (var i = 0; i < dias.length;) {
+      var j = i;
+      while (j + 1 < dias.length && dias[j + 1] === dias[j] + 1) { j += 1; }
+      if (j - i >= 2) {
+        items.push('del ' + n(dias[i]) + ' al ' + n(dias[j]));
+      } else {
+        for (var k = i; k <= j; k++) { items.push('el ' + n(dias[k])); }
+      }
+      i = j + 1;
+    }
+    var texto = items.length === 1 ? items[0]
+      : items.slice(0, -1).join(', ') + ' y ' + items[items.length - 1];
+    if (unMes) { texto += ' de ' + MESES[p0.mes]; }
+    if (pN.anio !== partes(hoy()).anio) { texto += ' de ' + pN.anio; }
+    return texto;
+  }
+
   var fecha = {
     MESES: MESES,
     hoy: hoy,
@@ -140,6 +174,13 @@
       var p = partes(n);
       return p.dia + ' ' + MESES_CORTOS[p.mes] + ' ' + p.anio;
     },
+    /* "28 de noviembre" (+ "de 2027" si no es el año actual) */
+    diaMes: function (n) {
+      var p = partes(n);
+      var texto = p.dia + ' de ' + MESES[p.mes];
+      return p.anio === partes(hoy()).anio ? texto : texto + ' de ' + p.anio;
+    },
+    listaDias: listaDias,
     /* "Noviembre de 2026" */
     nombreMes: function (mes) {
       return mayuscula(MESES[mes.mes]) + ' de ' + mes.anio;
@@ -215,6 +256,24 @@
     preguntaTasa: function (moneda) {
       return moneda === 'EUR' ? '¿Cuántos dólares (USD) vale 1 euro?' : '¿Cuántos pesos (CUP) vale 1 dólar?';
     },
+    /* Comprobaciones de sentido común para cazar un cero de más o una tasa mal escrita.
+       No son reglas del negocio: solo límites muy anchos. TODO backend: repetirlas. */
+    MAXIMO_USD: 100000,
+    demasiado: function (cantidad, moneda, tasa) {
+      var usd = dinero.aUSD(cantidad, moneda, tasa);
+      return !(usd <= dinero.MAXIMO_USD) || (moneda === 'CUP' && cantidad > 50000000);
+    },
+    textoDemasiado: 'Esa cantidad parece demasiado alta. Revísela: ¿tiene un cero de más?',
+    /* EUR: cuántos USD vale 1 EUR (entre 0,5 y 2). CUP: cuántos CUP vale 1 USD (entre 1 y 5000). */
+    tasaRara: function (moneda, tasa) {
+      if (moneda === 'EUR') { return !(tasa >= 0.5 && tasa <= 2); }
+      if (moneda === 'CUP') { return !(tasa >= 1 && tasa <= 5000); }
+      return false;
+    },
+    textoTasaRara: function (moneda) {
+      return moneda === 'EUR' ? 'Esa tasa no parece correcta: 1 euro suele valer entre 0,5 y 2 dólares. Revísela.'
+        : 'Esa tasa no parece correcta: escriba cuántos pesos (CUP) vale 1 dólar, por ejemplo 420.';
+    },
     /* Acepta "12,50", "12.50", "1.250,50" o "1250". Devuelve NaN si no es un número. */
     leer: function (texto) {
       var t = String(texto || '').replace(/\s/g, '');
@@ -265,6 +324,12 @@
     TRAYECTOS: { ida: 'Solo llegada a la casa', vuelta: 'Solo regreso desde la casa', ambos: 'Llegada y regreso' },
     LUGARES: { aeropuerto: 'Aeropuerto José Martí (La Habana)', direccion: 'Dirección exacta', provincia: 'Solo la provincia' },
     CONCEPTOS: { deposito: 'Depósito', resto: 'Resto del pago', pago: 'Pago' },
+    /* Servicios que se pueden dejar de ofrecer. "articulo" y "pronombre" para frases
+       como «La pasadía no se ofrece… Los clientes no la ven». */
+    SERVICIOS: {
+      pasadia: { nombre: 'Pasadía', articulo: 'la pasadía', pronombre: 'la', icono: 'sol' },
+      transporte: { nombre: 'Transporte', articulo: 'el transporte', pronombre: 'lo', icono: 'auto' }
+    },
     categoriasDe: function (tipo) {
       if (tipo === 'ingreso') { return catalogo.CATEGORIAS_INGRESO; }
       if (tipo === 'propina') { return [['propina', 'Propina']]; }
@@ -341,6 +406,35 @@
       var o = ocupacion.get(n);
       if (o) { return o.estado; }
       return desactivados.has(n) ? 'desactivado' : 'disponible';
+    },
+    /* REGLA ÚNICA para «Activar» y «Desactivar» días. Función pura: no lee nada de fuera,
+       así el servidor puede validar exactamente igual (PUT /api/bloqueos).
+       rango:  lista de días [{ dia, estado, pasado }], donde
+               estado = 'disponible' | 'desactivado' | 'pendiente' | 'reservado'
+               pasado = true si el día es anterior a hoy (fecha de La Habana).
+       accion: 'desactivar' | 'activar'.
+       Devuelve { dias: [días que cambian], omitidos: [{ dia, motivo }] }, en el orden recibido.
+       Motivos, por prioridad:
+         'pasado'          → un día que ya pasó nunca cambia;
+         'reserva'         → un día con reserva pendiente o confirmada nunca cambia;
+         'ya-desactivado'  → «desactivar» solo cambia días disponibles;
+         'ya-disponible'   → «activar» solo cambia días desactivados. */
+    diasModificables: function (rango, accion) {
+      if (accion !== 'desactivar' && accion !== 'activar') {
+        throw new Error('diasModificables: acción desconocida «' + accion + '»');
+      }
+      var dias = [];
+      var omitidos = [];
+      rango.forEach(function (d) {
+        var motivo = null;
+        if (d.pasado) { motivo = 'pasado'; }
+        else if (d.estado === 'pendiente' || d.estado === 'reservado') { motivo = 'reserva'; }
+        else if (accion === 'desactivar' && d.estado !== 'disponible') { motivo = 'ya-desactivado'; }
+        else if (accion === 'activar' && d.estado !== 'desactivado') { motivo = 'ya-disponible'; }
+        if (motivo) { omitidos.push({ dia: d.dia, motivo: motivo }); }
+        else { dias.push(d.dia); }
+      });
+      return { dias: dias, omitidos: omitidos };
     },
     /* Días entre [desde, hasta) que impiden una reserva nueva. */
     conflictos: function (datos, desde, hasta, ignorarId) {
@@ -481,9 +575,14 @@
       for (var d = desde; d < hasta; d++) { min = Math.min(min, calc.habitacionesDia(datos, d)); }
       return min;
     },
-    /* El dueño acepta pasadía ese día (y las pasadías están activas en «Servicios»). */
+    /* El dueño marcó en el calendario que acepta pasadía ese día. */
+    pasadiaMarcada: function (datos, n) {
+      return datos.pasadiaDias.indexOf(aISO(n)) > -1;
+    },
+    /* El cliente puede pedir pasadía ese día: el día está marcado y la pasadía se ofrece
+       (no está apagada en «Servicios» para esa fecha). */
     pasadiaPermitida: function (datos, n) {
-      return Boolean(datos.servicios.pasadia.activa) && datos.pasadiaDias.indexOf(aISO(n)) > -1;
+      return calc.pasadiaMarcada(datos, n) && servicios.ofrece('pasadia', n);
     },
     /* "3 habitaciones · 5 huéspedes" o "Pasadía · 6 personas". */
     textoGrupo: function (r) {
@@ -517,6 +616,129 @@
       return prefijo + ('000' + (max + 1)).slice(-4);
     }
   };
+
+  /* ================= Servicios que ofrece (pasadía y transporte) =================
+     El estado vive en este navegador (localStorage 'casita.servicios.v1') y lo lee también
+     la web pública: ver ../js/servicios.js, donde está el contrato.
+     TODO backend: GET/PUT /api/servicios. */
+  var S = window.CasitaServicios || null;
+  var cacheServicios = null;
+  var oyentesServicios = [];
+
+  function estadoServicios() {
+    if (!cacheServicios) {
+      cacheServicios = S ? S.leer() : {
+        pasadia: { activo: true, desde: null, hasta: null, actualizado: null, reactivado: null },
+        transporte: { activo: true, desde: null, hasta: null, actualizado: null, reactivado: null }
+      };
+    }
+    return cacheServicios;
+  }
+
+  function avisarCambioServicios() {
+    cacheServicios = null;
+    actualizarInsignia();
+    oyentesServicios.forEach(function (fn) { fn(); });
+  }
+
+  var servicios = {
+    NOMBRES: ['pasadia', 'transporte'],
+    /* Copia del estado actual: { pasadia: {...}, transporte: {...} }. */
+    leer: function () {
+      return JSON.parse(JSON.stringify(estadoServicios()));
+    },
+    /* ¿Lo ve el cliente ese día (número de día)? Sin día → mañana, como la web. */
+    ofrece: function (nombre, n) {
+      if (!S) { return true; }
+      var iso = typeof n === 'number' ? aISO(n) : undefined;
+      return S.servicioDisponible(nombre, iso, iso, estadoServicios());
+    },
+    /* Servicios apagados ahora mismo (los que generan aviso en «Más» y en Inicio). */
+    apagados: function () {
+      var e = estadoServicios();
+      return servicios.NOMBRES.filter(function (k) { return !e[k].activo; });
+    },
+    /* Escribe un servicio. Devuelve false si el navegador no deja guardar. */
+    poner: function (nombre, valor) {
+      if (!S) { return false; }
+      var estado = S.leer();
+      estado[nombre] = valor;
+      var ok = S.guardar(estado);
+      avisarCambioServicios();
+      return ok;
+    },
+    /* hastaISO = último día sin el servicio (incluido) o null = hasta que lo vuelva a ofrecer. */
+    dejarDeOfrecer: function (nombre, hastaISO) {
+      var hoyISO = aISO(hoy());
+      return servicios.poner(nombre, { activo: false, desde: hoyISO, hasta: hastaISO || null,
+        actualizado: hoyISO, reactivado: null });
+    },
+    volverAOfrecer: function (nombre) {
+      return servicios.poner(nombre, { activo: true, desde: null, hasta: null,
+        actualizado: aISO(hoy()), reactivado: null });
+    },
+    /* Si ya pasó el «hasta», el servicio vuelve solo (desde el día siguiente al «hasta»).
+       Se apunta en "reactivado" para avisar UNA vez en Inicio. Devuelve los que volvieron. */
+    revisar: function () {
+      if (!S) { return []; }
+      var estado = S.leer();
+      var hoyISO = aISO(hoy());
+      var vueltos = [];
+      servicios.NOMBRES.forEach(function (k) {
+        var s = estado[k];
+        if (!s.activo && s.hasta && s.hasta < hoyISO) {
+          var desde = S.sumarDias(s.hasta, 1);
+          estado[k] = { activo: true, desde: null, hasta: null, actualizado: desde, reactivado: desde };
+          vueltos.push(k);
+        }
+      });
+      if (vueltos.length) {
+        S.guardar(estado);
+        cacheServicios = null;
+      }
+      return vueltos;
+    },
+    /* Avisos de «volvió solo» que aún no se enseñaron: [{ nombre, desde: número de día }]. */
+    reactivados: function () {
+      var e = estadoServicios();
+      return servicios.NOMBRES.filter(function (k) { return e[k].activo && e[k].reactivado; })
+        .map(function (k) { return { nombre: k, desde: deISO(e[k].reactivado) }; });
+    },
+    /* Tras enseñar el aviso en Inicio, se borra para no repetirlo. */
+    olvidarReactivados: function () {
+      if (!S) { return; }
+      var estado = S.leer();
+      var cambia = false;
+      servicios.NOMBRES.forEach(function (k) {
+        if (estado[k].reactivado) { estado[k].reactivado = null; cambia = true; }
+      });
+      if (cambia) { S.guardar(estado); cacheServicios = null; }
+    },
+    alCambiar: function (fn) {
+      oyentesServicios.push(fn);
+    }
+  };
+
+  /* Otra pestaña del panel cambió los servicios: esta página se pone al día. */
+  window.addEventListener('storage', function (e) {
+    if (S && e.key === S.CLAVE) { avisarCambioServicios(); }
+  });
+
+  /* Número de avisos en «Más» (móvil) y junto a «Servicios y precios» (menú y escritorio). */
+  function actualizarInsignia() {
+    if (typeof document === 'undefined' || !document.querySelector) { return; }
+    var n = servicios.apagados().length;
+    [document.querySelector('[data-menu-mas]'), document.querySelector('.menu-mas a[href="servicios.html"]')]
+      .forEach(function (destino) {
+        if (!destino) { return; }
+        var actual = destino.querySelector('.nav-insignia');
+        if (actual) { actual.remove(); }
+        if (n > 0) {
+          destino.appendChild(h('span', { class: 'nav-insignia', role: 'img',
+            'aria-label': n === 1 ? '1 aviso' : n + ' avisos', text: String(n) }));
+        }
+      });
+  }
 
   /* ================= Utilidades de interfaz ================= */
   function anadir(el, hijos) {
@@ -821,6 +1043,8 @@
   function iniciar(alCargar) {
     prepararTema();
     prepararMenuMas();
+    servicios.revisar();      // si pasó la fecha «hasta», el servicio vuelve solo
+    actualizarInsignia();
     region = h('div', { id: 'avisos', class: 'avisos', role: 'status', 'aria-live': 'polite' });
     document.body.appendChild(region);
 
@@ -896,6 +1120,7 @@
     aviso: aviso,
     cargarDatos: cargarDatos,
     iniciar: iniciar,
+    servicios: servicios,
     enlaceReserva: function (id) { return 'reservas.html?id=' + encodeURIComponent(id); }
   };
 })();

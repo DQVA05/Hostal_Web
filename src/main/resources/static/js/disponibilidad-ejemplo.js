@@ -20,6 +20,8 @@
    - Precios en USD. null = [PENDIENTE]: el dueño todavía no lo ha fijado; la web nunca
      inventa un precio y muestra «a confirmar» o «consulte por WhatsApp».
    - Transporte: el precio es por trayecto (solo ida o solo vuelta); ida y vuelta = 2 trayectos.
+   - Si la pasadía y el transporte se ofrecen o no NO está aquí: lo decide el dueño en
+     «Servicios y precios» y se guarda en 'casita.servicios.v1' (ver servicios.js).
 
    Nada se guarda: lo que el dueño cambie en el panel vive en memoria y todavía no llega
    a la web pública (hace falta el servidor). */
@@ -75,14 +77,12 @@
       maxHuespedes: 6,
       precioPorBloque: { 1: null, 2: 100, 3: 150 },   // USD por cada 24 h; 1 habitación: [PENDIENTE]
       porcentajeDeposito: 50,                          // negociable en cada reserva
-      pasadia: {
-        activa: true,        // el dueño acepta pasadías (se elige qué días en el calendario)
+      pasadia: {             // los días en que se acepta se eligen en el calendario (pasadiaDias)
         precio: null,        // [PENDIENTE] USD por la pasadía
         horario: null,       // [PENDIENTE] texto, p. ej. el que fije el dueño
         maxPersonas: null    // [PENDIENTE]
       },
       transporte: {
-        activo: true,
         vehiculo: 'auto de 7 plazas con chofer',
         plazas: 7,
         precioAeropuerto: null,                 // [PENDIENTE] USD por trayecto
@@ -114,7 +114,7 @@
 
     habitaciones: habitaciones,
 
-    // Días libres en que el dueño acepta pasadía (solo cuentan si config.pasadia.activa).
+    // Días libres en que el dueño acepta pasadía (solo cuentan si la pasadía se ofrece).
     pasadiaDias: [f(4), f(8), f(15), f(18), f(22), f(23), f(27), f(29), f(35)]
   };
 })();

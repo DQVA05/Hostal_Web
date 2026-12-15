@@ -3,6 +3,9 @@
    - Contador de caracteres en vivo (el lector de pantalla lo oye al dejar de escribir).
    - Campo trampa para robots: si viene relleno, se muestra el éxito sin enviar nada.
    - Estado de éxito con foco en su título.
+   - Borrador en sessionStorage (solo esta pestaña): si falla la conexión o se recarga la
+     página, lo escrito no se pierde. Se borra al enviarse.
+   - Sin conexión: avisa y no borra nada. Mientras «envía», el botón no admite otro toque.
    NO envía datos: todavía no hay backend.
    TODO backend: enviar con fetch('/api/contacto', { method: 'POST' }) un JSON con
    { nombre, correo, mensaje, ofertas } y el token CSRF (Spring Security lo pone en el
@@ -30,8 +33,33 @@
     exito: $('contacto-exito'),
     exitoTitulo: $('contacto-exito-titulo'),
     exitoTexto: $('contacto-exito-texto'),
-    otro: $('contacto-otro')
+    otro: $('contacto-otro'),
+    enviar: formulario.querySelector('button[type="submit"]')
   };
+
+  /* ---------- Borrador (sessionStorage, solo esta pestaña) ---------- */
+  const CLAVE_BORRADOR = 'casita.borrador.contacto.v1';
+  function guardarBorrador() {
+    try {
+      window.sessionStorage.setItem(CLAVE_BORRADOR, JSON.stringify({
+        nombre: el.nombre.value, correo: el.correo.value, mensaje: el.mensaje.value, ofertas: el.ofertas.checked
+      }));
+    } catch (e) { /* sin almacenamiento */ }
+  }
+  function borrarBorrador() {
+    try { window.sessionStorage.removeItem(CLAVE_BORRADOR); } catch (e) { /* sin almacenamiento */ }
+  }
+  (function recuperarBorrador() {
+    let b = null;
+    try { b = JSON.parse(window.sessionStorage.getItem(CLAVE_BORRADOR) || 'null'); } catch (e) { b = null; }
+    if (!b || typeof b !== 'object') { return; }
+    if (typeof b.nombre === 'string') { el.nombre.value = b.nombre.slice(0, 80); }
+    if (typeof b.correo === 'string') { el.correo.value = b.correo.slice(0, 254); }
+    if (typeof b.mensaje === 'string') { el.mensaje.value = b.mensaje.slice(0, 1000); }
+    el.ofertas.checked = Boolean(b.ofertas);
+  })();
+  formulario.addEventListener('input', guardarBorrador);
+  formulario.addEventListener('change', guardarBorrador);
 
   const MINIMO = 10;
   const MAXIMO = 1000;
@@ -154,8 +182,17 @@
       return;
     }
 
-    // TODO backend: aquí se enviaría la solicitud (POST /api/contacto) y, si responde bien, se muestra el éxito.
+    // Sin conexión: se dice y no se pierde nada (el borrador sigue guardado).
+    if (navigator.onLine === false) {
+      el.estado.textContent = 'No hay conexión a internet. Su mensaje sigue aquí: cuando vuelva la conexión, pulse «Enviar mensaje» otra vez.';
+      return;
+    }
+    // TODO backend: aquí se enviaría (POST /api/contacto). Mientras llega la respuesta, el
+    // botón queda desactivado (sin envíos dobles); si falla, se avisa y se puede reintentar.
+    el.enviar.disabled = true;
+    borrarBorrador();
     mostrarExito();
+    el.enviar.disabled = false;
   });
 
   el.otro.addEventListener('click', function () {

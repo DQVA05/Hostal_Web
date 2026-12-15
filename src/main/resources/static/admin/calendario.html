@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="color-scheme" content="light dark">
   <title>Calendario · Administración · Casita de Tercera</title>
-  <!-- Aplica el tema guardado antes de pintar (sin destello). Solo el tema usa localStorage. -->
+  <!-- Aplica el tema guardado antes de pintar (sin destello). localStorage: solo el tema y la configuración de servicios. -->
   <script>
     (function () {
       try {
@@ -18,12 +18,13 @@
   <link rel="stylesheet" href="admin.css">
   <script src="../js/disponibilidad-ejemplo.js" defer></script>
   <script src="datos-ejemplo.js" defer></script>
+  <script src="../js/servicios.js" defer></script>
   <script src="comun.js" defer></script>
   <script src="calendario.js" defer></script>
 </head>
 <body>
   <a class="saltar" href="#contenido">Saltar al contenido</a>
-  <p class="banner-maqueta" role="note"><span class="icono i-info" aria-hidden="true"></span>Maqueta con datos ficticios. Nada se guarda</p>
+  <p class="banner-maqueta" role="note"><span class="icono i-info" aria-hidden="true"></span>Maqueta con datos ficticios. Solo la configuración de servicios se guarda en este navegador.</p>
   <header class="cabecera">
     <div class="marca">
       <span class="marca-nombre">Casita de Tercera</span>
@@ -55,7 +56,7 @@
   <main id="contenido" class="contenido" tabindex="-1">
     <header class="pagina-cabecera">
       <h1>Calendario</h1>
-      <p class="ayuda">Pulse un día para ver cómo está. Para cerrar o abrir días, pulse el primero y el último. Debajo podrá indicar también cuántas habitaciones hay y si acepta pasadía.</p>
+      <p class="ayuda">Para cerrar o abrir días, pulse el primero y el último. Debajo verá qué puede hacer con ellos: desactivarlos, activarlos, cuántas habitaciones hay y si acepta pasadía.</p>
     </header>
     <noscript><p class="nota nota-error">Este panel necesita JavaScript activado.</p></noscript>
 
@@ -86,9 +87,10 @@
         </table>
         <ul class="leyenda" aria-label="Qué significa cada día">
           <li><span class="muestra" aria-hidden="true"></span>Disponible</li>
-          <li><span class="muestra dia-pendiente" aria-hidden="true"><span class="icono i-reloj"></span></span>Pendiente</li>
+          <li><span class="muestra dia-pendiente" aria-hidden="true"><span class="icono i-reloj"></span></span>Reserva pendiente</li>
           <li><span class="muestra dia-reservado" aria-hidden="true"><span class="icono i-check"></span></span>Reservado</li>
-          <li><span class="muestra dia-desactivado" aria-hidden="true"><span class="icono i-candado"></span></span>Desactivado</li>
+          <li><span class="muestra dia-desactivado" aria-hidden="true"><span class="icono i-cerrado"></span></span>Desactivado (cerrado por usted)</li>
+          <li><span class="muestra muestra-candado" aria-hidden="true"><span class="icono i-candado"></span></span>Bloqueado: tiene reserva o ya pasó</li>
           <li><span class="muestra dia-pasado" aria-hidden="true">3</span>Ya pasó (gris)</li>
           <li><span class="muestra dia-hoy" aria-hidden="true">8</span>Hoy (subrayado)</li>
           <li><span class="muestra dia-seleccion" aria-hidden="true"></span>Elegido (se rellena de color)</li>
@@ -97,9 +99,11 @@
         </ul>
       </section>
 
+      <div id="calendario-mensaje" class="calendario-mensaje" role="status" aria-live="polite"></div>
+
       <div class="nota calendario-panel" id="explicacion">
-        <span class="icono i-info" aria-hidden="true"></span>
-        <p><strong>Días que no se pueden desactivar:</strong> los que tienen una reserva (pendiente o reservada) y los que ya pasaron. Para liberar un día reservado, cancele antes la reserva en «Reservas».</p>
+        <span class="icono i-candado" aria-hidden="true"></span>
+        <p><strong>Días con candado:</strong> tienen una reserva (pendiente o confirmada) o ya pasaron. No se pueden elegir ni cambiar: púlselos para ver su reserva. Si elige un periodo que los cruza, solo cambian los demás días.</p>
       </div>
 
       <section class="seccion" aria-labelledby="panel-titulo">

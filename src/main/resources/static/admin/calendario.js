@@ -1,12 +1,15 @@
 /* Casita de Tercera · Panel (maqueta) · Calendario.
    Mes a mes, semana de lunes a domingo, fecha de La Habana.
    Estados: disponible, pendiente, reservado, desactivado (icono + patrón + texto).
-   Tocar un día libre o desactivado lo elige; tocar otro forma un periodo.
-   Tocar un día ocupado muestra el resumen de su reserva.
+   Los días con reserva (pendiente o confirmada) y los que ya pasaron están BLOQUEADOS:
+   llevan candado, aria-disabled="true", nunca entran en una selección y al tocarlos se ve
+   el resumen de su reserva. Tocar un día libre o desactivado lo elige; tocar otro forma un
+   periodo. Si el periodo cruza días bloqueados, solo cambian los demás, y se dice cuáles.
+   La regla está en una sola función pura: Admin.calc.diasModificables(rango, accion).
    Para los días libres elegidos también se puede indicar cuántas habitaciones hay
    disponibles (la web solo ofrece esas) y si se acepta pasadía ese día.
-   Los cambios viven solo en memoria. TODO backend: PUT /api/bloqueos,
-   PUT /api/disponibilidad/habitaciones, PUT /api/disponibilidad/pasadia. */
+   Los cambios viven solo en memoria. TODO backend: PUT /api/bloqueos (validando con la
+   misma regla), PUT /api/disponibilidad/habitaciones, PUT /api/disponibilidad/pasadia. */
 (function () {
   'use strict';
 
@@ -20,6 +23,7 @@
       dias: document.getElementById('calendario-dias'),
       anterior: document.getElementById('mes-anterior'),
       siguiente: document.getElementById('mes-siguiente'),
+      mensaje: document.getElementById('calendario-mensaje'),
       panel: document.getElementById('panel'),
       contadores: document.getElementById('contadores')
     };
@@ -30,7 +34,7 @@
       mes: { anio: pHoy.anio, mes: pHoy.mes },
       desde: null,      // primer día tocado
       hasta: null,      // segundo día tocado (puede ser anterior al primero)
-      consulta: null,   // día ocupado o pasado que se está consultando
+      consulta: null,   // día bloqueado (reserva o pasado) que se está consultando
       foco: null
     };
     var paramMes = A.parametro('mes');
@@ -50,10 +54,26 @@
       return A.calc.estadoDia(n, ocupacion, desactivados);
     }
 
+    /* Bloqueado = no se puede elegir nunca: ya pasó o tiene reserva. */
+    function bloqueado(n) {
+      var e = estadoDe(n);
+      return n < F.hoy() || e === 'pendiente' || e === 'reservado';
+    }
+
     function seleccion() {
       if (estado.desde === null) { return null; }
       var b = estado.hasta === null ? estado.desde : estado.hasta;
       return { desde: Math.min(estado.desde, b), hasta: Math.max(estado.desde, b) };
+    }
+
+    /* Los días del periodo elegido con su estado: la entrada de diasModificables(). */
+    function rangoDe(sel) {
+      var lista = [];
+      var diaActual = F.hoy();
+      for (var d = sel.desde; d <= sel.hasta; d++) {
+        lista.push({ dia: d, estado: estadoDe(d), pasado: d < diaActual });
+      }
+      return lista;
     }
 
     function textoDias(n) {
@@ -61,12 +81,29 @@
     }
 
     function textoPeriodo(sel) {
-      if (sel.desde === sel.hasta) { return F.media(sel.desde); }
+      if (sel.desde === sel.hasta) { return 'el ' + F.media(sel.desde); }
       return 'del ' + F.media(sel.desde) + ' al ' + F.media(sel.hasta);
     }
 
-    var NOMBRES = { disponible: 'disponible', pendiente: 'pendiente', reservado: 'reservado', desactivado: 'desactivado' };
-    var ICONOS = { pendiente: 'reloj', reservado: 'check', desactivado: 'candado' };
+    /* "El 8 y el 9 de diciembre no se tocan porque tienen una reserva." */
+    var POR_QUE = {
+      reserva: ['no se toca porque tiene una reserva.', 'no se tocan porque tienen una reserva.'],
+      pasado: ['no se toca porque ya pasó.', 'no se tocan porque ya pasaron.'],
+      'ya-desactivado': ['ya estaba desactivado.', 'ya estaban desactivados.'],
+      'ya-disponible': ['ya estaba disponible.', 'ya estaban disponibles.']
+    };
+    function frasesOmitidos(omitidos) {
+      var grupos = {};
+      omitidos.forEach(function (o) { (grupos[o.motivo] = grupos[o.motivo] || []).push(o.dia); });
+      return ['reserva', 'pasado', 'ya-desactivado', 'ya-disponible'].filter(function (m) { return grupos[m]; })
+        .map(function (m) {
+          var lista = F.listaDias(grupos[m]);
+          return lista.charAt(0).toUpperCase() + lista.slice(1) + ' ' + POR_QUE[m][grupos[m].length === 1 ? 0 : 1];
+        });
+    }
+
+    var NOMBRES = { disponible: 'disponible', pendiente: 'reserva pendiente', reservado: 'reservado', desactivado: 'desactivado' };
+    var ICONOS = { pendiente: 'reloj', reservado: 'check', desactivado: 'cerrado' };
 
     /* ---------- Calendario ---------- */
     function pintar(enfocar) {
@@ -97,8 +134,8 @@
 
         var est = estadoDe(dia);
         var pasado = dia < diaHoy;
-        var elegible = !pasado && (est === 'disponible' || est === 'desactivado');
-        var elegido = sel !== null && dia >= sel.desde && dia <= sel.hasta;
+        var cerrado = bloqueado(dia);
+        var elegido = !cerrado && sel !== null && dia >= sel.desde && dia <= sel.hasta;
 
         var etiqueta = F.larga(dia);
         if (dia === diaHoy) { etiqueta += ', hoy'; }
@@ -117,18 +154,22 @@
         if (limitado) { etiqueta += ', solo ' + hab + (hab === 1 ? ' habitación disponible' : ' habitaciones disponibles'); }
         if (conPasadia) { etiqueta += ', acepta pasadía'; }
         if (pasado) { etiqueta += ', ya pasó'; }
-        if (elegido && elegible) { etiqueta += ', elegido'; }
+        if (cerrado) { etiqueta += '. Bloqueado: no se puede elegir' + (o ? '; pulse para ver la reserva' : ''); }
+        if (elegido) { etiqueta += ', elegido'; }
 
-        var clases = 'dia dia-' + est + (pasado ? ' dia-pasado' : '') + (dia === diaHoy ? ' dia-hoy' : '');
+        var clases = 'dia dia-' + est + (pasado ? ' dia-pasado' : '') + (dia === diaHoy ? ' dia-hoy' : '') +
+          (cerrado ? ' dia-bloqueado' : '');
         var boton = h('button', {
           type: 'button',
           class: clases,
           'data-dia': String(dia),
           tabindex: dia === foco ? '0' : '-1',
           'aria-label': etiqueta,
-          'aria-pressed': elegible ? (elegido ? 'true' : 'false') : null,
+          'aria-pressed': cerrado ? null : (elegido ? 'true' : 'false'),
+          'aria-disabled': cerrado ? 'true' : null,
           'aria-current': dia === diaHoy ? 'date' : null
         }, [
+          cerrado ? h('span', { class: 'dia-candado', 'aria-hidden': 'true' }, A.icono('candado')) : null,
           h('span', { class: 'dia-numero', 'aria-hidden': 'true', text: String(dia - primero + 1) }),
           ICONOS[est] ? A.icono(ICONOS[est]) : null,
           limitado || conPasadia ? h('span', { class: 'dia-marcas', 'aria-hidden': 'true' }, [
@@ -164,6 +205,7 @@
         if (A.calc.habitacionesDia(datos, d) < datos.negocio.habitacionesTotales) { menos += 1; }
         if (A.calc.pasadiaPermitida(datos, d)) { conPasadia += 1; }
       }
+      var base = r.total - r.desactivados;
       A.vaciar(el.contadores);
       [
         cifra('Disponibles', String(r.disponibles), 'desde hoy'),
@@ -172,9 +214,20 @@
         cifra('Pendientes', String(r.pendientes)),
         cifra('Reservados', String(r.reservados)),
         cifra('Desactivados', String(r.desactivados)),
-        cifra('Ocupación', Math.round(r.ocupacion * 100) + ' %',
-          'Días reservados ÷ (días del mes − desactivados). Días pasados sin reserva: ' + r.pasadosLibres + '.', true)
+        // Si todo el mes está desactivado no hay base: se dice en vez de dividir entre cero.
+        cifra('Ocupación', base > 0 ? Math.round(r.ocupacion * 100) + ' %' : 'Sin datos',
+          base > 0 ? 'Días reservados ÷ (días del mes − desactivados). Días pasados sin reserva: ' + r.pasadosLibres + '.'
+            : 'Todos los días del mes están desactivados.', true)
       ].forEach(function (c) { el.contadores.appendChild(c); });
+    }
+
+    /* ---------- Mensaje junto al calendario (role="status": se anuncia solo) ----------
+       verlo: además lo trae a la vista (cuando nace de algo que el dueño no esperaba). */
+    function mensaje(texto, verlo) {
+      A.vaciar(el.mensaje);
+      if (!texto) { return; }
+      el.mensaje.appendChild(h('p', { class: 'nota nota-aviso' }, [A.icono('alerta'), h('span', { text: texto })]));
+      if (verlo && el.mensaje.scrollIntoView) { el.mensaje.scrollIntoView({ block: 'nearest' }); }
     }
 
     /* ---------- Panel bajo el calendario ---------- */
@@ -189,69 +242,77 @@
       var sel = seleccion();
       if (!sel) {
         el.panel.appendChild(h('div', { class: 'tarjeta pila' }, [
-          guia ? h('p', { class: 'nota nota-aviso' }, [A.icono('candado'),
-            h('span', { text: 'Para bloquear días: pulse el primer día y después el último. Luego pulse «Desactivar».' })])
+          guia ? h('p', { class: 'nota nota-aviso' }, [A.icono('cerrado'),
+            h('span', { text: 'Para desactivar días: pulse el primer día y después el último. Luego pulse «Desactivar».' })])
             : null,
           h('p', { text: 'Ningún día elegido. Pulse en el calendario un día disponible o desactivado.' })
         ]));
         return;
       }
 
-      var libres = [];
-      var cerrados = [];
-      var problemas = [];
-      for (var d = sel.desde; d <= sel.hasta; d++) {
-        var est = estadoDe(d);
-        if (d < diaHoy) {
-          problemas.push(F.corta(d) + ' ya pasó');
-        } else if (est === 'pendiente' || est === 'reservado') {
-          var r = ocupacion.get(d).reserva;
-          problemas.push(F.corta(d) + ' tiene una reserva ' + (est === 'pendiente' ? 'pendiente' : 'confirmada') +
-            ' (' + r.id + ')');
-        } else if (est === 'desactivado') {
-          cerrados.push(d);
-        } else {
-          libres.push(d);
-        }
-      }
-      var total = sel.hasta - sel.desde + 1;
+      var rango = rangoDe(sel);
+      var paraDesactivar = A.calc.diasModificables(rango, 'desactivar');
+      var paraActivar = A.calc.diasModificables(rango, 'activar');
+      var libres = paraDesactivar.dias;
+      var cerrados = paraActivar.dias;
+      var conReserva = paraDesactivar.omitidos.filter(function (o) { return o.motivo === 'reserva'; })
+        .map(function (o) { return o.dia; });
+      var pasados = paraDesactivar.omitidos.filter(function (o) { return o.motivo === 'pasado'; })
+        .map(function (o) { return o.dia; });
+
       var tarjeta = h('div', { class: 'tarjeta pila' }, [
-        h('p', { class: 'item-titulo', text: 'Elegido: ' + textoPeriodo(sel) + ' (' + textoDias(total) + ')' })
+        h('p', { class: 'item-titulo', text: 'Ha elegido ' + textoPeriodo(sel) + '.' })
       ]);
 
-      if (problemas.length) {
-        var lista = h('ul');
-        problemas.slice(0, 5).forEach(function (t) { lista.appendChild(h('li', { text: '• ' + t })); });
-        if (problemas.length > 5) { lista.appendChild(h('li', { text: '• y ' + (problemas.length - 5) + ' días más' })); }
-        tarjeta.appendChild(h('div', { class: 'nota nota-aviso' }, [A.icono('alerta'), h('div', null, [
-          h('p', { text: 'Este periodo no se puede cambiar porque incluye días ocupados o pasados:' }),
-          lista,
-          h('p', { text: 'Elija otro periodo sin reservas ni días pasados.' })
-        ])]));
-        tarjeta.appendChild(A.boton('Quitar selección', 'cerrar', 'boton-secundario boton-bloque', quitarSeleccion));
-        el.panel.appendChild(tarjeta);
-        return;
+      // Qué hay dentro, en una lista corta (solo las líneas que tienen días).
+      var resumen = h('ul', { class: 'resumen-eleccion' });
+      if (libres.length) { resumen.appendChild(h('li', { text: 'Libres: ' + textoDias(libres.length) })); }
+      if (cerrados.length) {
+        var texto = 'Desactivados: ' + textoDias(cerrados.length);
+        if (sel.desde === sel.hasta) {
+          var b = desactivados.get(cerrados[0]);
+          texto += ' (motivo: ' + A.catalogo.MOTIVOS[b.motivo].toLowerCase() + (b.nota ? ' — ' + b.nota : '') + ')';
+        }
+        resumen.appendChild(h('li', { text: texto }));
       }
-
-      if (total === 1 && cerrados.length === 1) {
-        var b = desactivados.get(cerrados[0]);
-        tarjeta.appendChild(h('p', { text: 'Está desactivado. Motivo: ' + A.catalogo.MOTIVOS[b.motivo] +
-          (b.nota ? ' — ' + b.nota : '') + '.' }));
+      if (conReserva.length) {
+        resumen.appendChild(h('li', null, [A.icono('candado', 'icono-peq'), ' ',
+          h('span', { text: 'Con reserva: ' + F.listaDias(conReserva) + '. No se tocan.' })]));
       }
+      if (pasados.length) {
+        resumen.appendChild(h('li', null, [A.icono('candado', 'icono-peq'), ' ',
+          h('span', { text: 'Ya pasaron: ' + F.listaDias(pasados) + '. No se tocan.' })]));
+      }
+      tarjeta.appendChild(resumen);
       if (estado.hasta === null) {
         tarjeta.appendChild(h('p', { class: 'texto-suave', text: 'Si quiere elegir un periodo, pulse ahora el último día.' }));
       }
 
+      // Las dos acciones siempre en el mismo sitio. La que no sirve queda apagada y dice por qué.
       var botones = h('div', { class: 'botones-columna' });
-      if (libres.length) {
-        botones.appendChild(A.boton('Desactivar ' + textoDias(libres.length), 'candado', 'boton-principal boton-grande',
-          function () { desactivar(sel, libres); }));
+      var principalUsado = false;
+      function accion(texto, icono, dias, porQueNo, alPulsar) {
+        var vale = dias.length > 0;
+        var idMotivo = 'motivo-' + icono;
+        var clase = vale && !principalUsado ? 'boton-principal boton-grande' : 'boton-secundario';
+        if (vale && !principalUsado) { principalUsado = true; }
+        var b = A.boton(vale ? texto + ' ' + textoDias(dias.length) : texto, icono, clase, function () {
+          if (b.getAttribute('aria-disabled') === 'true') {
+            mensaje(porQueNo);
+            return;
+          }
+          alPulsar(sel);
+        }, vale ? null : { 'aria-disabled': 'true', 'aria-describedby': idMotivo });
+        botones.appendChild(h('div', { class: 'accion' }, [
+          b,
+          vale ? null : h('p', { class: 'motivo-boton', id: idMotivo }, [A.icono('info', 'icono-peq'), h('span', { text: porQueNo })])
+        ]));
       }
-      if (cerrados.length) {
-        botones.appendChild(A.boton('Activar ' + textoDias(cerrados.length), 'abierto',
-          libres.length ? 'boton-secundario' : 'boton-principal boton-grande',
-          function () { activar(sel, cerrados); }));
-      }
+      accion('Desactivar', 'cerrado', libres, cerrados.length && !conReserva.length
+        ? 'No se puede desactivar: los días elegidos ya están desactivados.'
+        : 'No se puede desactivar: no hay días libres en lo que eligió.', desactivar);
+      accion('Activar', 'check', cerrados,
+        'No se puede activar: no hay días desactivados en lo que eligió.', activar);
       botones.appendChild(A.boton('Quitar selección', 'cerrar', 'boton-secundario', quitarSeleccion));
       tarjeta.appendChild(botones);
       if (libres.length) {
@@ -281,8 +342,8 @@
       return h('div', { class: 'pila subseccion' }, [
         h('h3', { class: 'subseccion-titulo' }, [A.icono('cama'), h('span', { text: 'Habitaciones disponibles' })]),
         h('p', { class: 'ayuda', text: 'Si alguna habitación no se puede usar (por ejemplo, está en reparación), ' +
-          'indíquelo aquí. La web solo ofrecerá las que queden.' }),
-        iguales ? null : h('p', { class: 'texto-suave', text: 'Ahora los días elegidos no tienen todos lo mismo.' }),
+          'indíquelo aquí. La web solo ofrecerá las que queden. Solo cambia los días libres.' }),
+        iguales ? null : h('p', { class: 'texto-suave', text: 'Ahora los días libres elegidos no tienen todos lo mismo.' }),
         opciones
       ]);
     }
@@ -292,15 +353,14 @@
       var titulo = h('h3', { class: 'subseccion-titulo' }, [A.icono('sol'), h('span', { text: 'Pasadía' })]);
       var ayuda = h('p', { class: 'ayuda', text: 'Pasadía: el cliente alquila la casa para un solo día, sin dormir. ' +
         'Elija si la acepta en estos días.' });
-      if (!datos.servicios.pasadia.activa) {
-        return h('div', { class: 'pila subseccion' }, [titulo, ayuda,
-          h('p', { class: 'nota' }, [A.icono('info'), h('span', { text: 'Ahora no acepta pasadías en ningún día. ' +
-            'Puede activarlas en «Servicios y precios».' })]),
-          A.enlaceBoton('Ir a Servicios y precios', 'ajustes', 'servicios.html', 'boton-secundario')
-        ]);
-      }
-      var si = libres.filter(function (d) { return A.calc.pasadiaPermitida(datos, d); });
-      var no = libres.filter(function (d) { return !A.calc.pasadiaPermitida(datos, d); });
+      var apagada = libres.filter(function (d) { return !A.servicios.ofrece('pasadia', d); });
+      var nota = apagada.length ? h('div', { class: 'nota nota-aviso' }, [A.icono('alerta'), h('div', null, [
+        h('p', { text: 'Ahora la pasadía no se ofrece' + (apagada.length === libres.length ? ' en estos días'
+          : ' ' + F.listaDias(apagada)) + ': los clientes no la ven, aunque marque el día aquí.' }),
+        A.enlaceBoton('Ir a Servicios y precios', 'ajustes', 'servicios.html', 'boton-secundario')
+      ])]) : null;
+      var si = libres.filter(function (d) { return A.calc.pasadiaMarcada(datos, d); });
+      var no = libres.filter(function (d) { return !A.calc.pasadiaMarcada(datos, d); });
       var botones = h('div', { class: 'botones-columna' });
       if (no.length) {
         botones.appendChild(A.boton('Aceptar pasadía (' + textoDias(no.length) + ')', 'sol', 'boton-secundario',
@@ -312,7 +372,7 @@
       }
       var estadoTexto = !si.length ? 'Ninguno de estos días acepta pasadía.'
         : (!no.length ? 'Todos estos días aceptan pasadía.' : si.length + ' de ' + libres.length + ' días aceptan pasadía.');
-      return h('div', { class: 'pila subseccion' }, [titulo, ayuda, h('p', { text: estadoTexto }), botones]);
+      return h('div', { class: 'pila subseccion' }, [titulo, ayuda, nota, h('p', { text: estadoTexto }), botones]);
     }
 
     function panelConsulta(dia) {
@@ -345,7 +405,10 @@
               ' (plazo provisional de ' + datos.negocio.horasCaducidadPendiente + ' h).'
           })]));
         }
-        tarjeta.appendChild(h('p', { class: 'texto-suave', text: 'Este día no se puede desactivar porque tiene una reserva.' }));
+        tarjeta.appendChild(h('p', { class: 'nota' }, [A.icono('candado'), h('span', {
+          text: dia < F.hoy() ? 'Este día ya pasó: no se puede cambiar.'
+            : 'Este día tiene una reserva: no se puede desactivar ni elegir. Para liberarlo, cancele antes la reserva en «Reservas».'
+        })]));
         tarjeta.appendChild(h('div', { class: 'botones-columna' }, [
           A.enlaceBoton('Ver la reserva', 'ver', A.enlaceReserva(r.id), 'boton-principal boton-grande'),
           A.boton('Cerrar este resumen', 'cerrar', 'boton-secundario', cerrarConsulta)
@@ -357,7 +420,7 @@
           var b = desactivados.get(dia);
           texto += ' Estuvo desactivado por: ' + A.catalogo.MOTIVOS[b.motivo] + (b.nota ? ' — ' + b.nota : '') + '.';
         }
-        tarjeta.appendChild(h('p', { text: texto }));
+        tarjeta.appendChild(h('p', { class: 'nota' }, [A.icono('candado'), h('span', { text: texto })]));
         tarjeta.appendChild(A.boton('Cerrar', 'cerrar', 'boton-secundario boton-bloque', cerrarConsulta));
       }
       return tarjeta;
@@ -370,8 +433,9 @@
     /* ---------- Interacción ---------- */
     function tocar(dia) {
       estado.foco = dia;
-      var est = estadoDe(dia);
-      if (dia < F.hoy() || est === 'pendiente' || est === 'reservado') {
+      mensaje('');
+      if (bloqueado(dia)) {
+        // Nunca se elige: se enseña su reserva (o que ya pasó). La selección no cambia.
         estado.consulta = dia;
       } else {
         estado.consulta = null;
@@ -391,6 +455,7 @@
     function quitarSeleccion() {
       estado.desde = null;
       estado.hasta = null;
+      mensaje('');
       pintar(false);
       pintarPanel();
       enfocarCalendario();
@@ -433,12 +498,23 @@
       });
     }
 
+    /* Vuelve a comprobar justo antes de guardar (por si pasó la medianoche o cambió algo):
+       los días tienen que seguir siendo libres (habitaciones, pasadía). */
+    function siguenLibres(dias) {
+      var diaActual = F.hoy();
+      return dias.every(function (d) { return d >= diaActual && estadoDe(d) === 'disponible'; });
+    }
+
+    function noSeGuardo(texto) {
+      recalcular();
+      pintar(false);
+      pintarPanel();
+      mensaje(texto, true);
+    }
+
     function cambiarHabitaciones(dias, cantidad) {
       if (!siguenLibres(dias)) {
-        recalcular();
-        pintar(false);
-        pintarPanel();
-        A.aviso('No se guardó: algún día ya no está libre. Revise la selección.', { icono: 'alerta' });
+        noSeGuardo('No se guardó: algún día ya no está libre. Revise la selección.');
         return;
       }
       var antes = Object.assign({}, datos.habitaciones);
@@ -455,10 +531,7 @@
 
     function cambiarPasadia(dias, aceptar) {
       if (!siguenLibres(dias)) {
-        recalcular();
-        pintar(false);
-        pintarPanel();
-        A.aviso('No se guardó: algún día ya no está libre. Revise la selección.', { icono: 'alerta' });
+        noSeGuardo('No se guardó: algún día ya no está libre. Revise la selección.');
         return;
       }
       var antes = datos.pasadiaDias.slice();
@@ -470,18 +543,27 @@
         (aceptar ? 'Listo: acepta pasadía en ' : 'Listo: ya no acepta pasadía en ') + textoDias(dias.length) + '.', true);
     }
 
-    /* Vuelve a comprobar justo antes de guardar (por si pasó la medianoche). */
-    function siguenLibres(dias) {
-      var diaActual = F.hoy();
-      return dias.every(function (d) {
-        var e = estadoDe(d);
-        return d >= diaActual && (e === 'disponible' || e === 'desactivado');
-      });
+    /* Texto del diálogo: el resultado exacto, en palabras. */
+    function textoResultado(verbo, resultado) {
+      var n = resultado.dias.length;
+      var parrafos = [(n === 1 ? 'Se ' + verbo + ' 1 día: ' : 'Se ' + verbo + 'n ' + n + ' días: ') +
+        F.listaDias(resultado.dias) + '.'];
+      return parrafos.concat(frasesOmitidos(resultado.omitidos));
     }
 
-    function desactivar(sel, libres) {
+    function mismosDias(a, b) {
+      return a.length === b.length && a.every(function (d, i) { return d === b[i]; });
+    }
+
+    function desactivar(sel) {
+      var resultado = A.calc.diasModificables(rangoDe(sel), 'desactivar');
+      if (!resultado.dias.length) {
+        // Nada que cambiar: no se abre el diálogo; se explica junto al calendario.
+        noSeGuardo('No hay días libres para desactivar en lo que eligió. ' + frasesOmitidos(resultado.omitidos).join(' '));
+        return;
+      }
       var nombre = 'motivo-' + Date.now();
-      var opciones = h('div', { class: 'opciones' });
+      var opciones = h('div', { class: 'opciones opciones-lista' });   // texto largo: una por fila
       Object.keys(A.catalogo.MOTIVOS).forEach(function (clave) {
         opciones.appendChild(h('label', { class: 'opcion' }, [
           h('input', { type: 'radio', name: nombre, value: clave }),
@@ -501,11 +583,13 @@
         var marcado = opciones.querySelector('input:checked');
         return marcado ? marcado.value : '';
       }
+      var parrafos = textoResultado('desactivará', resultado)
+        .concat(['Mientras estén desactivados nadie podrá reservarlos.']);
       A.confirmar({
-        titulo: 'Desactivar ' + textoDias(libres.length),
-        texto: 'Días: ' + textoPeriodo(sel) + '. Mientras estén desactivados nadie podrá reservarlos.',
-        aceptar: 'Sí, desactivar',
-        icono: 'candado',
+        titulo: 'Desactivar ' + textoDias(resultado.dias.length),
+        texto: parrafos.map(function (t) { return h('p', { text: t }); }),
+        aceptar: 'Sí, desactivar ' + textoDias(resultado.dias.length),
+        icono: 'cerrado',
         contenido: contenido,
         validar: function () {
           if (!elegido()) { return 'Elija un motivo para poder desactivar los días.'; }
@@ -514,42 +598,48 @@
         }
       }).then(function (ok) {
         if (!ok) { return; }
-        if (!siguenLibres(libres)) {
-          recalcular();
-          pintar(false);
-          pintarPanel();
-          A.aviso('No se guardó: algún día ya no está libre. Revise la selección.', { icono: 'alerta' });
+        recalcular();
+        var ahora = A.calc.diasModificables(rangoDe(sel), 'desactivar');
+        if (!mismosDias(ahora.dias, resultado.dias)) {
+          noSeGuardo('No se guardó: algún día cambió mientras decidía. Revise la selección y vuelva a intentarlo.');
           return;
         }
         var antes = datos.bloqueos.slice();
         var motivo = elegido();
-        datos.bloqueos = datos.bloqueos.concat(libres.map(function (d) {
+        datos.bloqueos = datos.bloqueos.concat(resultado.dias.map(function (d) {
           return { fecha: F.aISO(d), motivo: motivo, nota: nota.value.trim() };
         }));
-        aplicarCambio(function () { datos.bloqueos = antes; }, 'Se desactivaron ' + textoDias(libres.length) + ' (' +
-          A.catalogo.MOTIVOS[motivo].toLowerCase() + ').');
+        aplicarCambio(function () { datos.bloqueos = antes; }, 'Listo: se desactivaron ' + textoDias(resultado.dias.length) +
+          ' (' + F.listaDias(resultado.dias) + ').');
       });
     }
 
-    function activar(sel, cerrados) {
+    function activar(sel) {
+      var resultado = A.calc.diasModificables(rangoDe(sel), 'activar');
+      if (!resultado.dias.length) {
+        noSeGuardo('No hay días desactivados para activar en lo que eligió. ' + frasesOmitidos(resultado.omitidos).join(' '));
+        return;
+      }
+      var parrafos = textoResultado('activará', resultado)
+        .concat(['Volverán a estar disponibles para reservar.']);
       A.confirmar({
-        titulo: 'Activar ' + textoDias(cerrados.length),
-        texto: 'Días: ' + textoPeriodo(sel) + '. Volverán a estar disponibles para reservar.',
-        aceptar: 'Sí, activar',
-        icono: 'abierto'
+        titulo: 'Activar ' + textoDias(resultado.dias.length),
+        texto: parrafos.map(function (t) { return h('p', { text: t }); }),
+        aceptar: 'Sí, activar ' + textoDias(resultado.dias.length),
+        icono: 'check'
       }).then(function (ok) {
         if (!ok) { return; }
-        if (!siguenLibres(cerrados)) {
-          recalcular();
-          pintar(false);
-          pintarPanel();
-          A.aviso('No se guardó: algún día ya pasó. Revise la selección.', { icono: 'alerta' });
+        recalcular();
+        var ahora = A.calc.diasModificables(rangoDe(sel), 'activar');
+        if (!mismosDias(ahora.dias, resultado.dias)) {
+          noSeGuardo('No se guardó: algún día cambió mientras decidía. Revise la selección y vuelva a intentarlo.');
           return;
         }
         var antes = datos.bloqueos.slice();
-        var quitar = new Set(cerrados.map(F.aISO));
+        var quitar = new Set(resultado.dias.map(F.aISO));
         datos.bloqueos = datos.bloqueos.filter(function (b) { return !quitar.has(b.fecha); });
-        aplicarCambio(function () { datos.bloqueos = antes; }, 'Se activaron ' + textoDias(cerrados.length) + '. Ya se pueden reservar.');
+        aplicarCambio(function () { datos.bloqueos = antes; }, 'Listo: se activaron ' + textoDias(resultado.dias.length) +
+          ' (' + F.listaDias(resultado.dias) + '). Ya se pueden reservar.');
       });
     }
 
@@ -588,6 +678,9 @@
     }
     el.anterior.addEventListener('click', function () { cambiarMes(-1); });
     el.siguiente.addEventListener('click', function () { cambiarMes(1); });
+
+    // Si cambian los servicios (p. ej. en otra pestaña), el sol de la pasadía se pone al día.
+    A.servicios.alCambiar(function () { pintar(false); pintarPanel(); });
 
     recalcular();
     pintar(false);

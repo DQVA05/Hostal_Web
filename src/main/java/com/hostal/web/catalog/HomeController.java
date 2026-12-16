@@ -17,6 +17,6 @@ public class HomeController {
         model.addAttribute("clima", "Soleado"); // esto describe el clima actual y se puede cambiar según la información del API de clima
         model.addAttribute("temperatura", 25); // esto describe la temperatura actual y se puede cambiar según la información del API de clima
         model.addAttribute("capacidadActual", 3); // esto describe la capacidad actual de personas en el hostal y se puede cambiar según la ocupación actual del hostal
-        return "public/index";               // busca templates/saludo.html
+        return "public/index";               // renders templates/public/index.html
     }
 }

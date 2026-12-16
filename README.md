@@ -53,7 +53,65 @@ Before running the project, install:
 - PostgreSQL
 - Maven is optional because the repository includes the Maven Wrapper
 
+## Getting started
+
+1. **Create the database** (in `psql` or DBeaver):
+
+   ```sql
+   CREATE USER hostal WITH PASSWORD 'change-me';
+   CREATE DATABASE costamar OWNER hostal;
+   ```
+
+2. **Set the database password** as an environment variable (the application reads it from `DB_PASSWORD`):
+
+   ```bash
+   # Linux / macOS
+   export DB_PASSWORD='change-me'
+   ```
+
+   ```powershell
+   # Windows (PowerShell)
+   $env:DB_PASSWORD = 'change-me'
+   ```
+
+3. **Run the application** with the Maven Wrapper:
+
+   ```bash
+   ./mvnw spring-boot:run        # Linux / macOS
+   mvnw.cmd spring-boot:run      # Windows
+   ```
+
+4. Open <http://localhost:8080> in your browser.
+
+The connection settings live in `src/main/resources/application.properties`:
+
+| Property | Default value |
+| --- | --- |
+| `spring.datasource.url` | `jdbc:postgresql://localhost:5432/costamar` |
+| `spring.datasource.username` | `hostal` |
+| `spring.datasource.password` | `${DB_PASSWORD}` |
+
+## Project structure
+
+```text
+src/main/java/com/hostal/web
+├── HostalWebApplication.java     # Spring Boot entry point
+├── catalog/HomeController.java   # Public home page controller
+src/main/resources
+├── application.properties        # Datasource configuration
+├── static/css/app.css            # Custom styles
+└── templates                     # Thymeleaf views (layout, header, footer, home page)
 ```
+
+## Roadmap
+
+- [x] Spring Boot project setup with Thymeleaf and PostgreSQL
+- [x] Public landing page
+- [ ] Database schema with Flyway migrations (`src/main/resources/db/migration`)
+- [ ] Room catalog and availability
+- [ ] Reservation workflow
+- [ ] Admin panel with authentication
+- [ ] Tests and deployment
 
 ## License
 

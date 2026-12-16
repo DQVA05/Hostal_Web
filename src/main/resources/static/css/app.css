@@ -80,3 +80,11 @@ p {
     padding-top: calc(var(--espacio) * 5);
   }
 }
+
+/* 10. Pie de página */
+.pie {
+  padding: var(--espacio);
+  text-align: center;
+  color: var(--color-suave);
+  font-size: 0.875rem;
+}

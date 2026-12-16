@@ -1,1 +1,9 @@
 <!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <footer class="pie" th:fragment="pie">
+    <p>&copy; <span th:text="${#temporals.year(#temporals.createToday())}">2026</span>
+      <span th:text="#{hostal.nombre}">Casita de Tercera "Costamar"</span> · La Habana, Cuba</p>
+  </footer>
+</body>
+</html>

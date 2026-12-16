@@ -1,0 +1,6 @@
+# Perfil de desarrollo: plantillas sin caché y SQL visible en consola
+spring:
+  thymeleaf:
+    cache: false
+  jpa:
+    show-sql: true

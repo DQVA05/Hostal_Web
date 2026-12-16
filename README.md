@@ -47,13 +47,85 @@ A web platform for managing the **Casita de Tercera “Costamar”** hostel in H
 
 ## Requirements
 
-Before running the project, install:
-
 - Java 21 or newer
-- PostgreSQL
+- PostgreSQL 14 or newer
 - Maven is optional because the repository includes the Maven Wrapper
 
+## Getting started
+
+1. **Clone the repository**
+
+   ```bash
+   git clone https://github.com/DQVA05/Hostal_Web.git
+   cd Hostal_Web
+   ```
+
+2. **Create the database and user** (in `psql`):
+
+   ```sql
+   CREATE USER hostal WITH PASSWORD 'change-me';
+   CREATE DATABASE costamar OWNER hostal;
+   ```
+
+3. **Set the database password** as an environment variable. It is never committed to the repository.
+
+   ```bash
+   # Linux / macOS
+   export DB_PASSWORD=change-me
+   # Windows PowerShell
+   $env:DB_PASSWORD="change-me"
+   ```
+
+   `DB_URL` and `DB_USER` can also be overridden; they default to `jdbc:postgresql://localhost:5432/costamar` and `hostal`.
+
+4. **Run the application**
+
+   ```bash
+   ./mvnw spring-boot:run          # Windows: mvnw.cmd spring-boot:run
+   ```
+
+   Open <http://localhost:8080>.
+
+## Configuration profiles
+
+| Profile | File | Purpose |
+|---------|------|---------|
+| `dev` (default) | `application-dev.yml` | Template cache off, SQL logged to the console |
+| `prod` | `application-prod.yml` | Template cache on, only `health` and `info` actuator endpoints exposed |
+
+Select a profile with `SPRING_PROFILES_ACTIVE=prod` or `./mvnw spring-boot:run -Dspring-boot.run.profiles=prod`.
+
+## Running the tests
+
+```bash
+./mvnw test
 ```
+
+The tests use `@WebMvcTest`, so they run without a PostgreSQL instance.
+
+## Project structure
+
+```
+src/main/java/com/hostal/web/
+├── HostalWebApplication.java      # Spring Boot entry point
+└── catalog/HomeController.java    # Public home page
+src/main/resources/
+├── application.properties         # Shared configuration
+├── application-dev.yml / -prod.yml
+├── messages.properties            # UI texts (i18n)
+├── static/css/app.css             # Styles
+└── templates/
+    ├── fragments/                 # Shared head, header and footer
+    └── public/index.html          # Home page
+```
+
+## Roadmap
+
+1. Database schema with Flyway migrations (`src/main/resources/db/migration`)
+2. Room catalog and availability
+3. Reservation request form with validation
+4. Admin area with Spring Security
+5. Deployment (Docker)
 
 ## License
 

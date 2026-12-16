@@ -1,22 +1,30 @@
 package com.hostal.web.catalog;
 
-import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.GetMapping;
-
 import java.time.LocalDate;
 
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
 
+/**
+ * Controlador de la página pública de inicio del hostal.
+ *
+ * <p>Los valores de clima y ocupación son de ejemplo; más adelante se
+ * obtendrán de una API de clima y de la base de datos de reservas.</p>
+ */
 @Controller
 public class HomeController {
-  @GetMapping({"/", "/public/index"})
-    public String CantidadDPersonas(Model model) {
-        model.addAttribute("nombre", "Mundo");
-        model.addAttribute("capacidadMaxima", 6); // esto describe la capacidad máxima de personas en el hostal y se puede cambiar según la configuración del hostal
-        model.addAttribute("fecha", java.time.LocalDate.now()); // esto describe la fecha actual y se puede cambiar según la fecha real
-        model.addAttribute("clima", "Soleado"); // esto describe el clima actual y se puede cambiar según la información del API de clima
-        model.addAttribute("temperatura", 25); // esto describe la temperatura actual y se puede cambiar según la información del API de clima
-        model.addAttribute("capacidadActual", 3); // esto describe la capacidad actual de personas en el hostal y se puede cambiar según la ocupación actual del hostal
-        return "public/index";               // busca templates/saludo.html
+
+    static final int CAPACIDAD_MAXIMA = 6;
+
+    @GetMapping({"/", "/public/index"})
+    public String home(Model model) {
+        model.addAttribute("nombre", "invitado");
+        model.addAttribute("capacidadMaxima", CAPACIDAD_MAXIMA);
+        model.addAttribute("capacidadActual", 3);
+        model.addAttribute("fecha", LocalDate.now());
+        model.addAttribute("clima", "Soleado");
+        model.addAttribute("temperatura", 25);
+        return "public/index"; // templates/public/index.html
     }
 }

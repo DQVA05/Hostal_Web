@@ -1,0 +1,9 @@
+# Perfil de producción
+spring:
+  thymeleaf:
+    cache: true
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

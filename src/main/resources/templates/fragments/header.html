@@ -1,1 +1,9 @@
 <!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <header class="cabecera" th:fragment="cabecera">
+    <p class="marca" th:text="#{hostal.nombre}">Casita de Tercera "Costamar"</p>
+    <h1 th:text="#{inicio.saludo(${nombre})}">Hola, invitado</h1>
+  </header>
+</body>
+</html>

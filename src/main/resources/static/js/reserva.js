@@ -170,6 +170,8 @@
       marqueCasilla: 'Para confirmar, marque la casilla de las regulaciones de la casa.',
       envioSinRed: 'No hay conexión a internet. Sus datos siguen aquí: cuando vuelva la conexión, pulse «Confirmar reserva» otra vez.',
       envioTiempo: 'La conexión está muy lenta y no recibimos respuesta. Sus datos siguen aquí: pulse «Confirmar reserva» para intentarlo de nuevo.',
+      envioMuchos: 'Recibimos demasiados envíos seguidos desde su conexión. Espere una hora o llámenos por teléfono.',
+      rechazada: 'No pudimos aceptar su solicitud. Llámenos o escríbanos.',
       envioError: 'No pudimos enviar la solicitud. Sus datos siguen aquí: pulse «Confirmar reserva» para intentarlo de nuevo, o llámenos.',
       enviando: 'Enviando…',
       enviandoSolicitud: 'Enviando su solicitud…',
@@ -343,6 +345,8 @@
       marqueCasilla: 'To confirm, tick the house rules box.',
       envioSinRed: 'There is no internet connection. Your details are still here: when the connection is back, tap “Confirm booking” again.',
       envioTiempo: 'The connection is very slow and we got no reply. Your details are still here: tap “Confirm booking” to try again.',
+      envioMuchos: 'We received too many requests in a row from your connection. Wait an hour or call us.',
+      rechazada: 'We could not accept your request. Call us or write to us.',
       envioError: 'We could not send the request. Your details are still here: tap “Confirm booking” to try again, or call us.',
       enviando: 'Sending…',
       enviandoSolicitud: 'Sending your request…',
@@ -516,6 +520,8 @@
       marqueCasilla: 'Pour confirmer, cochez la case du règlement de la maison.',
       envioSinRed: 'Pas de connexion internet. Vos informations sont toujours là : quand la connexion revient, touchez « Confirmer la réservation » à nouveau.',
       envioTiempo: 'La connexion est très lente et nous n’avons pas reçu de réponse. Vos informations sont toujours là : touchez « Confirmer la réservation » pour réessayer.',
+      envioMuchos: 'Nous avons reçu trop d’envois d’affilée depuis votre connexion. Attendez une heure ou appelez-nous.',
+      rechazada: 'Nous n’avons pas pu accepter votre demande. Appelez-nous ou écrivez-nous.',
       envioError: 'Nous n’avons pas pu envoyer la demande. Vos informations sont toujours là : touchez « Confirmer la réservation » pour réessayer, ou appelez-nous.',
       enviando: 'Envoi…',
       enviandoSolicitud: 'Envoi de votre demande…',
@@ -2315,9 +2321,28 @@
         renovarDisponibilidad();
         return;
       }
-      el.mensaje.textContent = fallo.mensaje || MENSAJES_ENVIO[fallo.tipo] || MENSAJES_ENVIO.error;
-      el.confirmar.focus();
+      if (fallo.estado === 422) {
+        // El servidor no aceptó algún dato: se repasa el formulario con las mismas reglas y la disponibilidad de ahora,
+        // para señalar el campo en el idioma del cliente.
+        renovarDisponibilidad().then(function () {
+          const problemas = revisarFormulario();
+          if (problemas.length) {
+            cerrarDialogo();
+            pintarResumenErrores(problemas);
+          } else {
+            mostrarFalloEnvio(fallo, T.rechazada);
+          }
+        });
+        return;
+      }
+      mostrarFalloEnvio(fallo, fallo.estado === 429 ? T.envioMuchos : MENSAJES_ENVIO[fallo.tipo] || MENSAJES_ENVIO.error);
     });
+  }
+
+  /* El texto del servidor está en español: solo se muestra en la página en español (es más concreto). */
+  function mostrarFalloEnvio(fallo, texto) {
+    el.mensaje.textContent = (IDIOMA === 'es' && fallo.mensaje) || texto;
+    el.confirmar.focus();
   }
 
   function quitarFechas(motivo) {
@@ -2333,8 +2358,8 @@
   /* Vuelve a pedir las fechas libres, los precios y los servicios. Si las fechas elegidas ya no
      valen, se dice; si falla la conexión, se sigue con lo que había (el servidor comprueba al enviar). */
   function renovarDisponibilidad() {
-    if (!DISP) { return; }
-    window.CasitaApi.pedir('GET', '/api/disponibilidad').then(function (disp) {
+    if (!DISP) { return Promise.resolve(); }
+    return window.CasitaApi.pedir('GET', '/api/disponibilidad').then(function (disp) {
       cargarDisponibilidad(disp);
       releerServicios();
       const valen = estado.entrada === null || (esPasadia() ? pasadiaPosible(estado.entrada)

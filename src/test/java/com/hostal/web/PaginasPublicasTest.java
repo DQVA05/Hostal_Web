@@ -85,6 +85,22 @@ class PaginasPublicasTest extends IntegracionTest {
                 containsString("hreflang=\"x-default\" href=\"https://casita.test/reserva\""))));
     }
 
+    /** Ninguna palabra corriente del español fuera de scripts (sus datos vienen de la base) y comentarios.
+        Sin «Nombre»: también es francés («Nombre de nuits»). */
+    static void sinEspanol(String html) {
+        assertThat(html.replaceAll("(?s)<script.*?</script>|<!--.*?-->", ""))
+                .doesNotContain("??", "Reservar", "Elija", "Escriba", "Sobre nosotros", "Volver", "Enviar",
+                        "Correo", "Habitaciones", "Confirmar", "Cancelar", "Regulaciones", "Llámenos", "Página");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/en/reserva", "/fr/reserva"})
+    void laReservaEnInglesYFrancesNoTieneTextosEnEspanol(String ruta) throws Exception {
+        String html = mvc.perform(get(ruta)).andReturn().getResponse().getContentAsString();
+        sinEspanol(html);
+        assertThat(html).contains(ruta.startsWith("/en") ? "the Spanish text prevails" : "le texte espagnol prévaut");
+    }
+
     @Test
     void laPortadaEspanolaNoCambiaDeIdiomaAunqueElServidorEsteEnIngles() throws Exception {
         Locale previo = Locale.getDefault();

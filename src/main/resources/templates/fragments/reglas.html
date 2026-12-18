@@ -5,13 +5,15 @@
        la página de reserva y el diálogo de aceptación incluyen este mismo fragmento. -->
   <div class="reglas-texto" th:fragment="reglas">
     <ol class="reglas">
-      <li>Quien reserva firma las regulaciones de la casa.</li>
-      <li>Quien reserva responde por los daños que se causen en la casa y en todo lo que hay en ella.</li>
-      <li>Quien reserva debe cumplir las normas de conducta.</li>
-      <li>El anticipo se pierde, salvo por fuerza mayor o por falla de la casa.</li>
+      <li th:text="#{reglas.1}">Quien reserva firma las regulaciones de la casa.</li>
+      <li th:text="#{reglas.2}">Quien reserva responde por los daños que se causen en la casa y en todo lo que hay en ella.</li>
+      <li th:text="#{reglas.3}">Quien reserva debe cumplir las normas de conducta.</li>
+      <li th:text="#{reglas.4}">El anticipo se pierde, salvo por fuerza mayor o por falla de la casa.</li>
     </ol>
     <!-- TODO: texto completo de las Regulaciones de la casa para el servicio. -->
-    <p class="nota">El texto completo de las Regulaciones de la casa para el servicio estará disponible próximamente.</p>
+    <p class="nota" th:text="#{reglas.nota}">El texto completo de las Regulaciones de la casa para el servicio estará disponible próximamente.</p>
+    <!-- La versión que vale es la española (a confirmar con el dueño). -->
+    <p class="nota" th:unless="${#locale.language == 'es'}" th:text="#{reglas.prevalece}">Si hay diferencias, vale el texto en español.</p>
   </div>
 </body>
 </html>

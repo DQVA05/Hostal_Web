@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" th:lang="${#locale.language}" th:with="base='/reserva'" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <th:block th:replace="~{fragments/head :: seo('Reservar: fechas libres y precio | Casita de Tercera', 'Elija sus fechas en el calendario de la Casita de Tercera, en Costamar, La Habana: vea los días libres y el precio total de su estancia al momento.', '/reserva')}"></th:block>
+  <th:block th:replace="~{fragments/head :: seo('Reservar: fechas libres y precio | Casita de Tercera', 'Elija sus fechas en el calendario de la Casita de Tercera, en Costamar, La Habana: vea los días libres y el precio total de su estancia al momento.', ${#messages.msg('ruta.prefijo') + base})}"></th:block>
+  <th:block th:replace="~{fragments/head :: alternativas}"></th:block>
   <th:block th:replace="~{fragments/head :: recursos}"></th:block>
   <!-- Fechas libres, precios y servicios de este momento. Van dentro de la página para no hacer otro
        viaje al servidor; reserva.js los renueva con GET /api/disponibilidad. -->
@@ -424,7 +425,7 @@
         <p>¿Necesita cambiar algo? Díganos su código y lo arreglamos.</p>
         <p class="cierre">Gracias por elegir la Casita de Tercera. ¡Le esperamos en Costamar!</p>
         <div class="acciones">
-          <a class="boton boton-secundario" th:href="@{/}">Volver al inicio</a>
+          <a class="boton boton-secundario" th:href="@{|#{portada.ruta}|}">Volver al inicio</a>
         </div>
       </section>
     </div>

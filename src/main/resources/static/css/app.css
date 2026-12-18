@@ -546,12 +546,6 @@ a:active {
   color: var(--texto);
 }
 
-.aviso-idioma {
-  margin-top: var(--e-3);
-  color: var(--texto-suave);
-  font-size: var(--t-1);
-}
-
 .portada {
   padding-block: var(--e-7) var(--e-8);
 }

@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" th:lang="${#locale.language}" th:with="base='/sobre-nosotros'" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <th:block th:replace="~{fragments/head :: seo('Sobre nosotros: la casa y cómo llegar | Casita de Tercera', 'La Casita de Tercera, en Costamar, La Habana: la casa entera para un solo grupo de hasta 6 personas. Qué incluye y cómo encontrarnos.', '/sobre-nosotros')}"></th:block>
+  <th:block th:replace="~{fragments/head :: seo('Sobre nosotros: la casa y cómo llegar | Casita de Tercera', 'La Casita de Tercera, en Costamar, La Habana: la casa entera para un solo grupo de hasta 6 personas. Qué incluye y cómo encontrarnos.', ${#messages.msg('ruta.prefijo') + base})}"></th:block>
+  <th:block th:replace="~{fragments/head :: alternativas}"></th:block>
   <th:block th:replace="~{fragments/head :: recursos}"></th:block>
 </head>
 
@@ -77,11 +78,11 @@
         <h2 id="titulo-cierre">Le esperamos en Costamar</h2>
         <p class="entradilla">Elija sus fechas y vea el precio de su estancia en un momento.</p>
         <div class="acciones">
-          <a class="boton boton-principal boton-cta" th:href="@{/reserva}">
+          <a class="boton boton-principal boton-cta" th:href="@{|#{ruta.prefijo}/reserva|}">
             <span th:text="#{cta.reservar}">Ver fechas y reservar</span>
             <span class="boton-subtexto" th:text="#{cta.subtexto}">Sin pagar nada ahora</span>
           </a>
-          <a class="boton boton-secundario" th:href="@{/#contacto}">¿Tiene preguntas? Escríbanos</a>
+          <a class="boton boton-secundario" th:href="@{|#{portada.ruta}#contacto|}">¿Tiene preguntas? Escríbanos</a>
         </div>
       </div>
     </section>

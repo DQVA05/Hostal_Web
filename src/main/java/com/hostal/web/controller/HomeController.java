@@ -38,13 +38,13 @@ public class HomeController {
         return "public/index";
     }
 
-    @GetMapping("/reserva")
+    @GetMapping({"/reserva", "/en/reserva", "/fr/reserva"})
     public String reserva(Model model) {
         model.addAttribute("disponibilidadJson", paraScript(comunes(model)));
         return "reserva";
     }
 
-    @GetMapping("/sobre-nosotros")
+    @GetMapping({"/sobre-nosotros", "/en/sobre-nosotros", "/fr/sobre-nosotros"})
     public String sobreNosotros(Model model) {
         comunes(model);
         return "sobre-nosotros";

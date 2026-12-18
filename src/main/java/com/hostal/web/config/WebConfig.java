@@ -42,17 +42,14 @@ public class WebConfig implements WebMvcConfigurer {
         this.visitas = visitas;
     }
 
-    /** El idioma lo decide la ruta: /en y /fr son la portada en inglés y en francés; lo demás está en español. */
+    /** El idioma lo decide la ruta: /en y /fr (y lo que cuelga de ellas) en inglés y en francés; lo demás, en español. */
     @Bean
     LocaleResolver localeResolver() {
         return new AbstractLocaleResolver() {
             @Override
             public Locale resolveLocale(HttpServletRequest peticion) {
-                return switch (peticion.getRequestURI().substring(peticion.getContextPath().length())) {
-                    case "/en" -> Locale.ENGLISH;
-                    case "/fr" -> Locale.FRENCH;
-                    default -> Locale.of("es");
-                };
+                String ruta = peticion.getRequestURI().substring(peticion.getContextPath().length());
+                return idiomaDeLaRuta(ruta);
             }
 
             @Override
@@ -60,6 +57,16 @@ public class WebConfig implements WebMvcConfigurer {
                 throw new UnsupportedOperationException("El idioma lo decide la ruta");
             }
         };
+    }
+
+    static Locale idiomaDeLaRuta(String ruta) {
+        for (Locale idioma : new Locale[] {Locale.ENGLISH, Locale.FRENCH}) {
+            String prefijo = "/" + idioma.getLanguage();
+            if (ruta.equals(prefijo) || ruta.startsWith(prefijo + "/")) {
+                return idioma;
+            }
+        }
+        return Locale.of("es");
     }
 
     @Override
@@ -71,7 +78,8 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registro) {
         registro.addInterceptor(new FrenoEnvios()).addPathPatterns("/api/reservas", "/api/contacto");
-        registro.addInterceptor(new ContadorVisitas()).addPathPatterns("/", "/en", "/fr", "/reserva", "/sobre-nosotros");
+        registro.addInterceptor(new ContadorVisitas()).addPathPatterns("/", "/en", "/fr", "/reserva", "/en/reserva", "/fr/reserva",
+                "/sobre-nosotros", "/en/sobre-nosotros", "/fr/sobre-nosotros");
     }
 
     /** Diez envíos por hora y sitio: nadie puede llenar el calendario o el buzón con un programa. */

@@ -49,13 +49,13 @@
     </th:block>
   </th:block>
 
-  <!-- Solo en las portadas: la misma página en los tres idiomas, para que Google muestre a cada
-       visitante la suya. x-default: la española, para el resto de idiomas. -->
-  <th:block th:fragment="alternativas" th:with="dominio=${@sitio.url()}">
-    <link rel="alternate" hreflang="es" th:href="${dominio + '/'}">
-    <link rel="alternate" hreflang="en" th:href="${dominio + '/en'}">
-    <link rel="alternate" hreflang="fr" th:href="${dominio + '/fr'}">
-    <link rel="alternate" hreflang="x-default" th:href="${dominio + '/'}">
+  <!-- La misma página en los tres idiomas («base»: su ruta sin prefijo), para que Google muestre a
+       cada visitante la suya. x-default: la española, para el resto de idiomas. -->
+  <th:block th:fragment="alternativas" th:with="dominio=${@sitio.url()}, es=${base == '' ? '/' : base}">
+    <link rel="alternate" hreflang="es" th:href="${dominio + es}">
+    <link rel="alternate" hreflang="en" th:href="${dominio + '/en' + base}">
+    <link rel="alternate" hreflang="fr" th:href="${dominio + '/fr' + base}">
+    <link rel="alternate" hreflang="x-default" th:href="${dominio + es}">
   </th:block>
 </head>
 </html>

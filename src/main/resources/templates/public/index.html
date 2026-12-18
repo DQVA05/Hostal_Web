@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" th:lang="${#locale.language}" th:with="base=''" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1"> <!-- Imprescindible para que la página se vea bien en móviles -->
@@ -61,13 +61,12 @@
           <!-- Llamada principal: la misma etiqueta en toda la portada. data-ocultar-barra: mientras se ve
                en la mitad baja de la pantalla, la barra fija «Reservar» del móvil no aparece. -->
           <div class="acciones" data-ocultar-barra>
-            <a class="boton boton-principal boton-cta" th:href="@{/reserva}">
+            <a class="boton boton-principal boton-cta" th:href="@{|#{ruta.prefijo}/reserva|}">
               <span th:text="#{cta.reservar}">Ver fechas y reservar</span>
               <span class="boton-subtexto" th:text="#{cta.subtexto}">Sin pagar nada ahora</span>
             </a>
             <a class="boton boton-secundario" href="#beneficios" th:text="#{portada.conocer}">Conocer la casa</a>
           </div>
-          <p class="aviso-idioma" th:if="${#locale.language != 'es'}" th:text="#{aviso.formulario}">El formulario está en español.</p>
         </div>
 
         <!-- Foto de portada: está en la primera pantalla, así que NO lleva carga diferida.
@@ -112,7 +111,7 @@
         <div th:replace="~{fragments/incluido :: incluido}"></div>
 
         <div class="acciones" data-ocultar-barra>
-          <a class="boton boton-principal boton-cta" th:href="@{/reserva}">
+          <a class="boton boton-principal boton-cta" th:href="@{|#{ruta.prefijo}/reserva|}">
             <span th:text="#{cta.reservar}">Ver fechas y reservar</span>
             <span class="boton-subtexto" th:text="#{cta.subtexto}">Sin pagar nada ahora</span>
           </a>
@@ -253,7 +252,7 @@
         </div>
 
         <div class="acciones" data-ocultar-barra>
-          <a class="boton boton-principal boton-cta" th:href="@{/reserva}">
+          <a class="boton boton-principal boton-cta" th:href="@{|#{ruta.prefijo}/reserva|}">
             <span th:text="#{cta.reservar}">Ver fechas y reservar</span>
             <span class="boton-subtexto" th:text="#{cta.subtexto}">Sin pagar nada ahora</span>
           </a>

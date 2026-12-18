@@ -27,20 +27,20 @@
           <ul>
             <li><a th:href="@{${#messages.msg('portada.ruta') + '#la-casa'}}" th:text="#{nav.casa}">La casa</a></li>
             <li><a th:href="@{${#messages.msg('portada.ruta') + '#precios'}}" th:text="#{nav.precios}">Precios</a></li>
-            <li><a th:href="@{${#messages.msg('nav.tercero.ruta')}}" th:aria-current="${pagina == 'sobre-nosotros'} ? 'page' : null" th:text="#{nav.tercero}">Sobre nosotros</a></li>
-            <li><a class="nav-reservar" th:href="@{/reserva}" th:aria-current="${pagina == 'reserva'} ? 'page' : null" th:text="#{nav.reservar}">Reservar</a></li>
+            <li><a th:href="@{|#{ruta.prefijo}/sobre-nosotros|}" th:aria-current="${pagina == 'sobre-nosotros'} ? 'page' : null" th:text="#{nav.tercero}">Sobre nosotros</a></li>
+            <li><a class="nav-reservar" th:href="@{|#{ruta.prefijo}/reserva|}" th:aria-current="${pagina == 'reserva'} ? 'page' : null" th:text="#{nav.reservar}">Reservar</a></li>
           </ul>
         </nav>
       </div>
     </header>
   </th:block>
 
-  <!-- Enlaces a la portada en cada idioma. Cada nombre, en su idioma (lang) para que el lector
-       de pantalla lo pronuncie bien. Va en la portada y en el pie. -->
+  <!-- La misma página en cada idioma («base»: su ruta sin prefijo, la pone cada página con th:with).
+       Cada nombre, en su idioma (lang) para que el lector de pantalla lo pronuncie bien. -->
   <ul class="idiomas" th:fragment="idiomas">
-    <li><a th:href="@{/}" hreflang="es" lang="es" th:aria-current="${#locale.language == 'es'} ? 'true' : null">Español</a></li>
-    <li><a th:href="@{/en}" hreflang="en" lang="en" th:aria-current="${#locale.language == 'en'} ? 'true' : null">English</a></li>
-    <li><a th:href="@{/fr}" hreflang="fr" lang="fr" th:aria-current="${#locale.language == 'fr'} ? 'true' : null">Français</a></li>
+    <li><a th:href="@{${base == '' ? '/' : base}}" hreflang="es" lang="es" th:aria-current="${#locale.language == 'es'} ? 'true' : null">Español</a></li>
+    <li><a th:href="@{|/en${base}|}" hreflang="en" lang="en" th:aria-current="${#locale.language == 'en'} ? 'true' : null">English</a></li>
+    <li><a th:href="@{|/fr${base}|}" hreflang="fr" lang="fr" th:aria-current="${#locale.language == 'fr'} ? 'true' : null">Français</a></li>
   </ul>
 </body>
 </html>

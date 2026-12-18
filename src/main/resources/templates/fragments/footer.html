@@ -12,8 +12,8 @@
         <p><th:block th:text="#{pie.contacto}">Contacto:</th:block> <a class="pie-telefono" href="tel:+5354698462">+53 54698462</a></p>
       </address>
       <ul class="pie-enlaces">
-        <li><a class="pie-enlace" th:href="@{/sobre-nosotros}" th:text="#{pie.sobre}">Sobre nosotros</a></li>
-        <li><a class="pie-enlace" th:href="@{/reserva}" th:text="#{pie.reservar}">Reservar</a></li>
+        <li><a class="pie-enlace" th:href="@{|#{ruta.prefijo}/sobre-nosotros|}" th:text="#{pie.sobre}">Sobre nosotros</a></li>
+        <li><a class="pie-enlace" th:href="@{|#{ruta.prefijo}/reserva|}" th:text="#{pie.reservar}">Reservar</a></li>
         <li><a class="pie-enlace" th:href="@{${#messages.msg('portada.ruta')}}" th:text="#{pie.inicio}">Volver al inicio</a></li>
       </ul>
       <div class="pie-idiomas" th:insert="~{fragments/header :: idiomas}"></div>
@@ -38,7 +38,7 @@
        en «Sobre nosotros», nunca en la página de reserva. app.js la oculta cuando se ve el pie,
        otra llamada a la acción en la mitad baja de la pantalla o un campo enfocado (teclado abierto). -->
   <div class="barra-reservar" th:fragment="barra-reservar" data-barra-reservar>
-    <a class="boton boton-principal boton-cta" th:href="@{/reserva}">
+    <a class="boton boton-principal boton-cta" th:href="@{|#{ruta.prefijo}/reserva|}">
       <span th:text="#{cta.reservar}">Ver fechas y reservar</span>
       <span class="boton-subtexto" th:text="#{cta.subtexto}">Sin pagar nada ahora</span>
     </a>

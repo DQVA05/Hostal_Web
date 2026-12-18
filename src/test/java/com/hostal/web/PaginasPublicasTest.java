@@ -22,7 +22,7 @@ import jakarta.servlet.http.Cookie;
 class PaginasPublicasTest extends IntegracionTest {
 
     @ParameterizedTest
-    @ValueSource(strings = {"/", "/en", "/fr", "/reserva", "/sobre-nosotros"})
+    @ValueSource(strings = {"/", "/en", "/fr", "/reserva", "/sobre-nosotros", "/en/reserva", "/fr/reserva", "/en/sobre-nosotros", "/fr/sobre-nosotros"})
     void cadaPaginaTieneSuDireccionCanonicaYNingunPendienteDeDominio(String ruta) throws Exception {
         mvc.perform(get(ruta)).andExpect(status().isOk())
                 .andExpect(content().string(allOf(
@@ -66,6 +66,25 @@ class PaginasPublicasTest extends IntegracionTest {
                 containsString("<html lang=\"fr\">"), containsString("Casa particular avec piscine"), not(containsString("??")))));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"/en", "/en/reserva", "/en/sobre-nosotros", "/fr", "/fr/reserva", "/fr/sobre-nosotros"})
+    void ningunEnlaceDeUnaPaginaEnOtroIdiomaVuelveAlEspanol(String ruta) throws Exception {
+        String html = mvc.perform(get(ruta)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String prefijo = ruta.substring(0, 3);
+        assertThat(html).contains("<html lang=\"" + prefijo.substring(1) + "\"")
+                .contains("href=\"" + prefijo + "/reserva\"").contains("href=\"" + prefijo + "/sobre-nosotros\"")
+                // Solo el selector (hreflang="es") puede llevar a una ruta española.
+                .doesNotContainPattern("href=\"/(reserva|sobre-nosotros)?(#[^\"]*)?\"(?! hreflang=\"es\")");
+    }
+
+    @Test
+    void elSelectorLlevaALaMismaPaginaEnCadaIdioma() throws Exception {
+        mvc.perform(get("/en/reserva")).andExpect(content().string(allOf(
+                containsString("href=\"/reserva\" hreflang=\"es\""), containsString("href=\"/fr/reserva\" hreflang=\"fr\""),
+                containsString("hreflang=\"fr\" href=\"https://casita.test/fr/reserva\""),
+                containsString("hreflang=\"x-default\" href=\"https://casita.test/reserva\""))));
+    }
+
     @Test
     void laPortadaEspanolaNoCambiaDeIdiomaAunqueElServidorEsteEnIngles() throws Exception {
         Locale previo = Locale.getDefault();
@@ -92,6 +111,7 @@ class PaginasPublicasTest extends IntegracionTest {
         mvc.perform(get("/sitemap.xml")).andExpect(status().isOk())
                 .andExpect(content().string(allOf(containsString("<loc>https://casita.test/reserva</loc>"),
                         containsString("<loc>https://casita.test/en</loc>"), containsString("<loc>https://casita.test/fr</loc>"),
+                        containsString("<loc>https://casita.test/en/reserva</loc>"), containsString("<loc>https://casita.test/fr/sobre-nosotros</loc>"),
                         not(containsString("admin")))));
     }
 

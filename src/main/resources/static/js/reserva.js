@@ -45,6 +45,7 @@
       pasadiaElegida: f => `Pasadía: ${f}.`,
       horario: h => `Horario: ${h}.`,
       horarioAConfirmar: 'El horario se lo confirmamos.',
+      horarioDeA: (a, b) => `de ${a} a ${b}`,
       entradaElegida: (f, l) => `Entrada: ${f}, a las 10:00. Ahora seleccione el día de salida${l ? ` (como muy tarde el ${l})` : ''}.`,
       salidaElegida: (f, n) => `Salida: ${f}, a las 10:00. Estancia de ${n}.`,
       salidaAntes: f => `La salida debe ser posterior a la entrada. Nueva entrada: ${f}. Seleccione el día de salida.`,
@@ -220,6 +221,7 @@
       pasadiaElegida: f => `Day pass: ${f}.`,
       horario: h => `Hours: ${h}.`,
       horarioAConfirmar: 'We will confirm the hours.',
+      horarioDeA: (a, b) => `${a} to ${b}`,
       entradaElegida: (f, l) => `Check-in: ${f}, at 10:00. Now select your check-out day${l ? ` (${l} at the latest)` : ''}.`,
       salidaElegida: (f, n) => `Check-out: ${f}, at 10:00. Stay of ${n}.`,
       salidaAntes: f => `Check-out must be after check-in. New check-in: ${f}. Select your check-out day.`,
@@ -395,6 +397,7 @@
       pasadiaElegida: f => `Journée piscine : ${f}.`,
       horario: h => `Horaires : ${h}.`,
       horarioAConfirmar: 'Nous vous confirmerons les horaires.',
+      horarioDeA: (a, b) => `de ${a} à ${b}`,
       entradaElegida: (f, l) => `Arrivée : ${f}, à 10 h. Sélectionnez maintenant le jour du départ${l ? ` (au plus tard le ${l})` : ''}.`,
       salidaElegida: (f, n) => `Départ : ${f}, à 10 h. Séjour de ${n}.`,
       salidaAntes: f => `Le départ doit être après l’arrivée. Nouvelle arrivée : ${f}. Sélectionnez le jour du départ.`,
@@ -1237,8 +1240,24 @@
 
   const textoPersonas = T.personas;
 
+  /* Horario de la pasadía tal como lo escribe el dueño, en español («de 10:00 a 18:00»). En inglés y
+     francés se rehace con sus dos horas; si no tiene exactamente dos, queda «a confirmar» (null). */
+  function horarioPasadia() {
+    const h = CONFIG.pasadia.horario;
+    if (!h || IDIOMA === 'es') { return h || null; }
+    const horas = h.match(/\b\d{1,2}:\d{2}\b/g);
+    return horas && horas.length === 2
+      ? T.horarioDeA(textoHora(horas[0].padStart(5, '0')), textoHora(horas[1].padStart(5, '0'))) : null;
+  }
+
+  /* Para terminar frase: «6:00 p.m.» + «.» no debe quedar «p.m..». */
+  function sinPuntoFinal(texto) {
+    return texto && texto.replace(/\.$/, '');
+  }
+
   function fraseHorario() {
-    return CONFIG.pasadia.horario ? T.horario(CONFIG.pasadia.horario) : T.horarioAConfirmar;
+    const h = horarioPasadia();
+    return h ? T.horario(sinPuntoFinal(h)) : T.horarioAConfirmar;
   }
 
   function rellenarPersonas() {
@@ -1903,7 +1922,7 @@
   function textoEntrada() {
     if (estado.entrada === null) { return T.sinSeleccionar; }
     if (esPasadia()) {
-      return textoFecha(estado.entrada) + (CONFIG.pasadia.horario ? ', ' + CONFIG.pasadia.horario : T.horarioAConfirmarCorto);
+      return textoFecha(estado.entrada) + (horarioPasadia() ? ', ' + horarioPasadia() : T.horarioAConfirmarCorto);
     }
     return textoFecha(estado.entrada) + ', 10:00';
   }
@@ -2417,7 +2436,7 @@
     }
     el.confirmacionOfertas.textContent = el.ofertas && el.ofertas.checked ? T.siOfertas : T.no;
     if (el.pasoLlegada) {
-      el.pasoLlegada.textContent = esPasadia() ? T.llegadaPasadia(CONFIG.pasadia.horario) : T.llegadaEstancia;
+      el.pasoLlegada.textContent = esPasadia() ? T.llegadaPasadia(sinPuntoFinal(horarioPasadia())) : T.llegadaEstancia;
     }
 
     cerrarDialogo();

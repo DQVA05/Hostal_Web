@@ -13,7 +13,7 @@ The whole house is rented to one group at a time (2 or 3 rooms, up to 6 guests, 
 
 ## Features
 
-**Public site** (Spanish, mobile first; home page also in English at `/en` and French at `/fr`)
+**Public site** (mobile first, in Spanish, English and French: `/`, `/en/…`, `/fr/…`; browsers in English or French get a one-tap suggestion; the admin panel stays in Spanish)
 
 - Landing page, "Sobre nosotros" and booking page with live availability and prices
 - Booking requests for stays or day passes (*pasadía*), with optional transport; the server computes the final price

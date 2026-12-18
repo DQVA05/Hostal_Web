@@ -418,8 +418,8 @@
 
         <h3 th:text="#{reserva.conf.dudas}">¿Tiene dudas? Hable con nosotros</h3>
         <ul class="contacto-lista">
-          <li th:if="${config.whatsapp()}">WhatsApp: <a rel="noopener" target="_blank" th:href="|https://wa.me/${config.whatsapp()}|" th:text="|+${config.whatsapp()}|">WhatsApp</a></li>
-          <li><th:block th:text="#{reserva.telefono}">Teléfono</th:block>: <a href="tel:+5354698462">+53 54698462</a></li>
+          <li th:if="${config.whatsapp()}"><th:block th:text="#{reserva.whatsapp.etiqueta}">WhatsApp:</th:block> <a rel="noopener" target="_blank" th:href="|https://wa.me/${config.whatsapp()}|" th:text="|+${config.whatsapp()}|">WhatsApp</a></li>
+          <li><th:block th:text="#{reserva.telefono.etiqueta}">Teléfono:</th:block> <a href="tel:+5354698462">+53 54698462</a></li>
         </ul>
 
         <p th:text="#{reserva.conf.cambiar}">¿Necesita cambiar algo? Díganos su código y lo arreglamos.</p>

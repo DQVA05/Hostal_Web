@@ -95,7 +95,17 @@ class PaginasPublicasTest extends IntegracionTest {
     static void sinEspanol(String html) {
         assertThat(html.replaceAll("(?s)<script.*?</script>|<!--.*?-->", ""))
                 .doesNotContain("??", "Reservar", "Elija", "Escriba", "Sobre nosotros", "Volver", "Enviar",
-                        "Correo", "Habitaciones", "Confirmar", "Cancelar", "Regulaciones", "Llámenos", "Página");
+                        "Correo", "Habitaciones", "Confirmar", "Cancelar", "Regulaciones", "Llámenos", "Página", "La Habana");
+    }
+
+    /** En francés, los dos puntos llevan espacio delante («Téléphone : …»). Solo el texto visible. */
+    @ParameterizedTest
+    @ValueSource(strings = {"/fr", "/fr/reserva", "/fr/sobre-nosotros"})
+    void elFrancesLlevaEspacioAntesDeLosDosPuntos(String ruta) throws Exception {
+        String texto = mvc.perform(get(ruta)).andReturn().getResponse().getContentAsString()
+                .replaceAll("(?s)<script.*?</script>|<style.*?</style>|<!--.*?-->|<head>.*?</head>", "")
+                .replaceAll("<[^>]+>", "");
+        assertThat(texto).doesNotContainPattern("\\p{L}: ");
     }
 
     @ParameterizedTest

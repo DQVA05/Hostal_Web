@@ -394,7 +394,7 @@ a:active {
 
 .navegacion ul {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));   /* minmax(0, …): una palabra larga no ensancha la columna */
+  grid-template-columns: repeat(4, auto);   /* auto: cada enlace, su ancho; con overflow-wrap: anywhere (body) solo se parte una palabra que no cabe */
   align-items: center;
   min-height: var(--alto-nav);
 }

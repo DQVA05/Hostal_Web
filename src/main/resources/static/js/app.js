@@ -139,7 +139,7 @@
     const texto = document.createElement('p');
     texto.textContent = t.barraTexto;
     const ver = document.createElement('a');
-    ver.href = otra.href;
+    ver.href = new URL(otra.href).pathname;   // relativo: mismo origen, se conserva el borrador de la reserva
     ver.hreflang = navegador;
     ver.textContent = t.barraVer;
     ver.addEventListener('click', function () { recordarIdioma(navegador); });

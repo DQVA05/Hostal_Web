@@ -22,6 +22,7 @@
   const TEXTOS = {
     es: {
       errorPrefijo: 'Error: ',
+      dosPuntos: ': ',
       noches: n => n === 1 ? '1 noche' : `${n} noches`,
       habitaciones: n => n === 1 ? '1 habitación' : `${n} habitaciones`,
       personas: n => n === 1 ? '1 persona' : `${n} personas`,
@@ -198,6 +199,7 @@
     },
     en: {
       errorPrefijo: 'Error: ',
+      dosPuntos: ': ',
       noches: n => n === 1 ? '1 night' : `${n} nights`,
       habitaciones: n => n === 1 ? '1 bedroom' : `${n} bedrooms`,
       personas: n => n === 1 ? '1 guest' : `${n} guests`,
@@ -374,6 +376,7 @@
     },
     fr: {
       errorPrefijo: 'Erreur : ',
+      dosPuntos: ' : ',
       noches: n => n === 1 ? '1 nuit' : `${n} nuits`,
       habitaciones: n => n === 1 ? '1 chambre' : `${n} chambres`,
       personas: n => n === 1 ? '1 personne' : `${n} personnes`,
@@ -437,7 +440,7 @@
       elDia: f => `le ${f}`,
       entreDiasMes: (a, b, mes) => `entre le ${a} et le ${b} ${mes}`,
       entreFechas: (a, b) => `entre le ${a} et le ${b}`,
-      aeropuerto: 'Aéroport José Martí',
+      aeropuerto: 'l’aéroport José Martí',
       conVuelo: v => ` (vol ${v})`,
       entreCalles: v => `entre ${v}`,
       direccionIncompleta: 'adresse incomplète',
@@ -1880,7 +1883,7 @@
           const precio = precioHabitaciones(k);
           if (precio === null) { continue; }
           const li = document.createElement('li');
-          li.textContent = textoHabitaciones(k) + ': ' + T.cada24h(usd(precio));
+          li.textContent = textoHabitaciones(k) + T.dosPuntos + T.cada24h(usd(precio));
           ul.appendChild(li);
         }
         el.desglose.appendChild(ul);
@@ -2128,7 +2131,7 @@
     validarTodos().forEach(function (campo) {
       const error = $(campo.input.id + '-error');
       const etiqueta = el.formulario.querySelector('label[for="' + campo.input.id + '"]');
-      anotar(campo.input, (etiqueta ? etiqueta.textContent.trim() + ': ' : '') +
+      anotar(campo.input, (etiqueta ? etiqueta.textContent.trim() + T.dosPuntos : '') +
         error.textContent.slice(error.textContent.indexOf(T.errorPrefijo) === 0 ? T.errorPrefijo.length : 0));
     });
     return problemas;

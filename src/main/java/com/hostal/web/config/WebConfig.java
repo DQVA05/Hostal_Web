@@ -53,11 +53,8 @@ public class WebConfig implements WebMvcConfigurer {
             public Locale resolveLocale(HttpServletRequest peticion) {
                 // Página de error: manda la dirección que falló; sin prefijo de idioma, el del navegador.
                 if (peticion.getAttribute(RequestDispatcher.ERROR_REQUEST_URI) instanceof String fallida) {
-                    String ruta = fallida.substring(Math.min(peticion.getContextPath().length(), fallida.length()));
-                    if (ruta.equals("/en") || ruta.equals("/fr") || ruta.startsWith("/en/") || ruta.startsWith("/fr/")) {
-                        return idiomaDeLaRuta(ruta);
-                    }
-                    return idiomaDelNavegador(peticion);
+                    Locale idioma = idiomaDeLaRuta(fallida.substring(Math.min(peticion.getContextPath().length(), fallida.length())));
+                    return idioma.getLanguage().equals("es") ? idiomaDelNavegador(peticion) : idioma;
                 }
                 String ruta = peticion.getRequestURI().substring(peticion.getContextPath().length());
                 return idiomaDeLaRuta(ruta);

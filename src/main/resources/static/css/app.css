@@ -282,6 +282,40 @@ a:active {
   outline: none;
 }
 
+/* Sugerencia de idioma (app.js): una fila que se parte en el móvil. */
+.barra-idioma {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e-1) var(--e-4);
+  padding: var(--e-1) var(--e-4);
+  background: var(--superficie);
+  border-bottom: 1px solid var(--borde-suave);
+  font-size: var(--t-1);
+}
+
+.barra-idioma p {
+  margin: 0;
+}
+
+.barra-idioma a,
+.barra-idioma button {
+  min-height: var(--tactil);
+  display: inline-flex;
+  align-items: center;
+}
+
+.barra-idioma button {
+  min-width: var(--tactil);
+  justify-content: center;
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  cursor: pointer;
+}
+
 .saltar {
   position: absolute;
   top: 0.5rem;

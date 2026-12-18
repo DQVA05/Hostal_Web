@@ -10,7 +10,7 @@
   <th:block th:replace="~{fragments/head :: seo(#{portada.titulo}, #{portada.descripcion}, #{portada.ruta})}"></th:block>
   <th:block th:replace="~{fragments/head :: alternativas}"></th:block>
   <th:block th:replace="~{fragments/head :: recursos}"></th:block>
-  <script th:if="${#locale.language == 'es'}" th:src="@{/js/contacto.js}" defer></script>
+  <script th:src="@{/js/contacto.js}" defer></script>
   <!-- Datos estructurados: SOLO lo que se sabe seguro. Faltan a propósito (no se inventan ni se
        ponen marcadores): dirección exacta, teléfono confirmado, coordenadas, fotos y dominio. -->
   <script type="application/ld+json" th:inline="text">
@@ -264,72 +264,58 @@
          /api/contacto y el dueño lo lee en «Mensajes»). En /en y /fr, teléfono y WhatsApp: los
          mensajes de contacto.js solo están en español. -->
     <section id="contacto" class="seccion contacto" aria-labelledby="titulo-contacto" data-ocultar-barra>
-      <div class="contenedor contenedor-estrecho" th:unless="${#locale.language == 'es'}">
-        <h2 id="titulo-contacto" th:text="#{contacto.otro.titulo}">¿Tiene preguntas? Llámenos</h2>
-        <p class="entradilla" th:text="#{contacto.otro.texto}">Antes de reservar, le ayudamos a elegir las fechas.</p>
-        <dl class="datos datos-contacto">
-          <div class="dato">
-            <dt th:text="#{contacto.telefono}">Teléfono</dt>
-            <dd><a href="tel:+5354698462">+53 54698462</a></dd>
-          </div>
-          <div class="dato" th:if="${config.whatsapp()}">
-            <dt>WhatsApp</dt>
-            <dd><a rel="noopener" target="_blank" th:href="|https://wa.me/${config.whatsapp()}|" th:text="|+${config.whatsapp()}|">WhatsApp</a></dd>
-          </div>
-        </dl>
-      </div>
-
-      <div class="contenedor contenedor-estrecho" th:if="${#locale.language == 'es'}">
-        <h2 id="titulo-contacto">¿Tiene preguntas? Escríbanos</h2>
-        <p class="entradilla">Pregúntenos lo que necesite antes de reservar, o cuéntenos qué podemos mejorar.
-          Si es urgente, llámenos al <a href="tel:+5354698462">+53 54698462</a><th:block th:if="${config.whatsapp()}"> o escríbanos por
+      <div class="contenedor contenedor-estrecho">
+        <h2 id="titulo-contacto" th:text="#{contacto.titulo}">¿Tiene preguntas? Escríbanos</h2>
+        <p class="entradilla"><th:block th:text="#{contacto.entradilla}">Pregúntenos lo que necesite antes de reservar, o cuéntenos qué podemos mejorar.</th:block>
+          <th:block th:text="#{contacto.urgente}">Si es urgente, llámenos al</th:block> <a href="tel:+5354698462">+53 54698462</a><th:block th:if="${config.whatsapp()}">
+          <th:block th:text="#{contacto.oWhatsapp}">o escríbanos por</th:block>
           <a rel="noopener" target="_blank" th:href="|https://wa.me/${config.whatsapp()}|">WhatsApp</a></th:block>.</p>
 
         <form id="formulario-contacto" class="formulario-contacto" method="post" th:action="@{/api/contacto}" novalidate>
           <div class="campos">
             <div class="campo">
-              <label for="contacto-nombre">Nombre <span class="opcional">(opcional)</span></label>
+              <label for="contacto-nombre"><th:block th:text="#{contacto.nombre}">Nombre</th:block> <span class="opcional" th:text="#{reserva.opcional}">(opcional)</span></label>
               <input type="text" id="contacto-nombre" name="nombre" autocomplete="name" maxlength="80">
             </div>
 
             <div class="campo">
-              <label for="contacto-correo">Correo electrónico</label>
-              <p class="campo-ayuda" id="contacto-correo-ayuda">Para poder responderle. Por ejemplo: nombre@dominio.com</p>
+              <label for="contacto-correo" th:text="#{reserva.correo}">Correo electrónico</label>
+              <p class="campo-ayuda" id="contacto-correo-ayuda" th:text="#{contacto.correo.ayuda}">Para poder responderle. Por ejemplo: nombre@dominio.com</p>
               <input type="email" id="contacto-correo" name="correo" autocomplete="email" required
                      maxlength="254" spellcheck="false" aria-describedby="contacto-correo-ayuda">
               <p class="campo-error" id="contacto-correo-error" hidden></p>
             </div>
 
             <div class="campo">
-              <label for="contacto-mensaje">Mensaje</label>
-              <p class="campo-ayuda" id="contacto-mensaje-ayuda">Entre 10 y 1000 caracteres.</p>
+              <label for="contacto-mensaje" th:text="#{contacto.mensaje}">Mensaje</label>
+              <p class="campo-ayuda" id="contacto-mensaje-ayuda" th:text="#{contacto.mensaje.ayuda}">Entre 10 y 1000 caracteres.</p>
               <textarea id="contacto-mensaje" name="mensaje" rows="6" required minlength="10" maxlength="1000"
                         aria-describedby="contacto-mensaje-ayuda contacto-contador"></textarea>
-              <p class="contador" id="contacto-contador">0 de 1000 caracteres</p>
+              <p class="contador" id="contacto-contador" th:text="#{contacto.contador}">0 de 1000 caracteres</p>
               <p class="solo-lectores" id="contacto-contador-anuncio" aria-live="polite"></p>
               <p class="campo-error" id="contacto-mensaje-error" hidden></p>
             </div>
 
             <!-- Casilla de ofertas: aparte, sin marcar, junto a su aviso de uso de datos. -->
             <div class="consentimiento">
-              <p class="aviso-datos" id="contacto-aviso-datos">Usaremos su correo para responderle y, solo si lo autoriza, para enviarle ofertas.</p>
+              <p class="aviso-datos" id="contacto-aviso-datos" th:text="#{contacto.avisoDatos}">Usaremos su correo para responderle y, solo si lo autoriza, para enviarle ofertas.</p>
               <label class="casilla" for="contacto-ofertas">
                 <input type="checkbox" id="contacto-ofertas" name="ofertas" value="si" aria-describedby="contacto-aviso-datos">
-                <span>Deseo recibir ofertas futuras</span>
+                <span th:text="#{reserva.ofertas}">Deseo recibir ofertas futuras</span>
               </label>
             </div>
 
             <!-- Campo trampa para robots: oculto a la vista, a los lectores de pantalla y al tabulador. -->
             <div class="campo-trampa" aria-hidden="true">
-              <label for="contacto-web">No rellene este campo</label>
+              <label for="contacto-web" th:text="#{contacto.trampa}">No rellene este campo</label>
               <input type="text" id="contacto-web" name="web" tabindex="-1" autocomplete="off">
             </div>
           </div>
 
           <div class="acciones">
             <button type="submit" class="boton boton-principal boton-cta">
-              <span>Enviar mensaje</span>
-              <span class="boton-subtexto">Solo usaremos su correo para responderle</span>
+              <span th:text="#{contacto.enviar}">Enviar mensaje</span>
+              <span class="boton-subtexto" th:text="#{contacto.enviar.subtexto}">Solo usaremos su correo para responderle</span>
             </button>
           </div>
           <p class="estado estado-formulario" id="contacto-estado" role="status"></p>
@@ -337,13 +323,13 @@
 
         <!-- Estado de éxito: lo muestra contacto.js. -->
         <div class="exito" id="contacto-exito" hidden>
-          <h3 id="contacto-exito-titulo" tabindex="-1">¡Gracias por escribirnos!</h3>
-          <p id="contacto-exito-texto">Le responderemos lo antes posible.</p>
-          <p>Si es urgente, llámenos al <a href="tel:+5354698462">+53 54698462</a>.</p>
-          <button type="button" class="boton boton-secundario" id="contacto-otro">Escribir otro mensaje</button>
+          <h3 id="contacto-exito-titulo" tabindex="-1" th:text="#{contacto.gracias}">¡Gracias por escribirnos!</h3>
+          <p id="contacto-exito-texto" th:text="#{contacto.respondemos}">Le responderemos lo antes posible.</p>
+          <p><th:block th:text="#{contacto.urgente}">Si es urgente, llámenos al</th:block> <a href="tel:+5354698462">+53 54698462</a>.</p>
+          <button type="button" class="boton boton-secundario" id="contacto-otro" th:text="#{contacto.otro}">Escribir otro mensaje</button>
         </div>
 
-        <p class="cierre">Gracias por escribirnos. ¡Le esperamos en Costamar!</p>
+        <p class="cierre" th:text="#{contacto.cierre}">Gracias por escribirnos. ¡Le esperamos en Costamar!</p>
       </div>
     </section>
 

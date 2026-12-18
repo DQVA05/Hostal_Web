@@ -64,9 +64,11 @@ class PaginasPublicasTest extends IntegracionTest {
                 containsString("<html lang=\"en\">"), containsString("Casa particular with pool in Havana"),
                 containsString("hreflang=\"fr\" href=\"https://casita.test/fr\""),
                 containsString("hreflang=\"x-default\" href=\"https://casita.test/\""),
-                not(containsString("formulario-contacto")), not(containsString("??")))));
+                containsString("formulario-contacto"), not(containsString("??")))));
         mvc.perform(get("/fr")).andExpect(status().isOk()).andExpect(content().string(allOf(
-                containsString("<html lang=\"fr\">"), containsString("Casa particular avec piscine"), not(containsString("??")))));
+                containsString("<html lang=\"fr\">"), containsString("Casa particular avec piscine"), containsString("formulario-contacto"))));
+        sinEspanol(mvc.perform(get("/en")).andReturn().getResponse().getContentAsString());
+        sinEspanol(mvc.perform(get("/fr")).andReturn().getResponse().getContentAsString());
     }
 
     @ParameterizedTest

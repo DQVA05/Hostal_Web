@@ -10,6 +10,78 @@
 (function () {
   'use strict';
 
+  /* Textos en cada idioma (el de la página: <html lang>). Mismas claves en los tres. */
+  const TEXTOS = {
+    es: {
+      errorPrefijo: 'Error: ',
+      escribaCorreo: 'Escriba su correo electrónico para poder responderle.',
+      correoForma: 'Revise el correo: debe tener la forma usuario@dominio.com.',
+      escribaMensaje: 'Escriba su mensaje.',
+      mensajeCorto: (min, n) => `El mensaje debe tener al menos ${min} caracteres (ahora tiene ${n}).`,
+      mensajeLargo: max => `El mensaje no puede superar los ${max} caracteres.`,
+      contador: (n, max) => `${n} de ${max} caracteres`,
+      anuncioMinimo: (n, min) => `Lleva ${n} caracteres. El mínimo es ${min}.`,
+      anuncioMaximo: max => `Ha llegado al máximo de ${max} caracteres.`,
+      anuncioQuedan: n => `Quedan ${n} caracteres.`,
+      graciasNombre: n => `¡Gracias por escribirnos, ${n}!`,
+      gracias: '¡Gracias por escribirnos!',
+      respondemos: 'Le responderemos lo antes posible.',
+      pidioOfertas: 'Ha pedido recibir ofertas futuras.',
+      datosPorRevisar: n => n === 1 ? 'Hay 1 dato por revisar.' : `Hay ${n} datos por revisar.`,
+      enviando: 'Enviando su mensaje…',
+      sinRed: 'No hay conexión a internet. Su mensaje sigue aquí: cuando vuelva la conexión, pulse «Enviar mensaje» otra vez.',
+      error: 'No pudimos enviar su mensaje. Sigue aquí: pulse «Enviar mensaje» para intentarlo de nuevo.',
+      muchos: 'Recibimos demasiados envíos seguidos desde su conexión. Espere una hora o llámenos por teléfono.',
+      rechazado: 'No pudimos aceptar su mensaje. Llámenos o escríbanos por WhatsApp.'
+    },
+    en: {
+      errorPrefijo: 'Error: ',
+      escribaCorreo: 'Enter your email address so we can reply.',
+      correoForma: 'Check the email: it must look like name@domain.com.',
+      escribaMensaje: 'Write your message.',
+      mensajeCorto: (min, n) => `The message must be at least ${min} characters long (it now has ${n}).`,
+      mensajeLargo: max => `The message cannot be longer than ${max} characters.`,
+      contador: (n, max) => `${n} of ${max} characters`,
+      anuncioMinimo: (n, min) => `${n} characters so far. The minimum is ${min}.`,
+      anuncioMaximo: max => `You have reached the maximum of ${max} characters.`,
+      anuncioQuedan: n => `${n} characters left.`,
+      graciasNombre: n => `Thank you for writing to us, ${n}!`,
+      gracias: 'Thank you for writing to us!',
+      respondemos: 'We will reply as soon as possible.',
+      pidioOfertas: 'You asked to receive future offers.',
+      datosPorRevisar: n => n === 1 ? '1 detail to check.' : `${n} details to check.`,
+      enviando: 'Sending your message…',
+      sinRed: 'There is no internet connection. Your message is still here: when the connection is back, tap “Send message” again.',
+      error: 'We could not send your message. It is still here: tap “Send message” to try again.',
+      muchos: 'We received too many messages in a row from your connection. Wait an hour or call us.',
+      rechazado: 'We could not accept your message. Call us or message us on WhatsApp.'
+    },
+    fr: {
+      errorPrefijo: 'Erreur : ',
+      escribaCorreo: 'Indiquez votre adresse e-mail pour que nous puissions vous répondre.',
+      correoForma: 'Vérifiez l’adresse e-mail : elle doit avoir la forme nom@domaine.com.',
+      escribaMensaje: 'Écrivez votre message.',
+      mensajeCorto: (min, n) => `Le message doit comporter au moins ${min} caractères (il en a ${n}).`,
+      mensajeLargo: max => `Le message ne peut pas dépasser ${max} caractères.`,
+      contador: (n, max) => `${n} sur ${max} caractères`,
+      anuncioMinimo: (n, min) => `${n} caractères pour l’instant. Le minimum est de ${min}.`,
+      anuncioMaximo: max => `Vous avez atteint le maximum de ${max} caractères.`,
+      anuncioQuedan: n => `Il reste ${n} caractères.`,
+      graciasNombre: n => `Merci de nous avoir écrit, ${n} !`,
+      gracias: 'Merci de nous avoir écrit !',
+      respondemos: 'Nous vous répondrons dès que possible.',
+      pidioOfertas: 'Vous avez demandé à recevoir de futures offres.',
+      datosPorRevisar: n => n === 1 ? '1 information à vérifier.' : `${n} informations à vérifier.`,
+      enviando: 'Envoi de votre message…',
+      sinRed: 'Pas de connexion internet. Votre message est toujours là : quand la connexion revient, touchez « Envoyer le message » à nouveau.',
+      error: 'Nous n’avons pas pu envoyer votre message. Il est toujours là : touchez « Envoyer le message » pour réessayer.',
+      muchos: 'Nous avons reçu trop de messages d’affilée depuis votre connexion. Attendez une heure ou appelez-nous.',
+      rechazado: 'Nous n’avons pas pu accepter votre message. Appelez-nous ou écrivez-nous sur WhatsApp.'
+    }
+  };
+  const IDIOMA = TEXTOS[document.documentElement.lang] ? document.documentElement.lang : 'es';
+  const T = TEXTOS[IDIOMA];
+
   const $ = function (id) { return document.getElementById(id); };
   const formulario = $('formulario-contacto');
   if (!formulario) {
@@ -69,7 +141,7 @@
     if (texto) {
       const prefijo = document.createElement('span');
       prefijo.className = 'solo-lectores';
-      prefijo.textContent = 'Error: ';
+      prefijo.textContent = T.errorPrefijo;
       nodo.appendChild(prefijo);
       nodo.appendChild(document.createTextNode(texto));
       campo.setAttribute('aria-invalid', 'true');
@@ -83,18 +155,18 @@
 
   function errorCorreo() {
     const v = el.correo.value.trim();
-    if (!v) { return 'Escriba su correo electrónico para poder responderle.'; }
+    if (!v) { return T.escribaCorreo; }
     if (v.length > 254 || !RE_CORREO.test(v) || v.split('@')[0].length > 64) {
-      return 'Revise el correo: debe tener la forma usuario@dominio.com.';
+      return T.correoForma;
     }
     return '';
   }
 
   function errorMensaje() {
     const largo = el.mensaje.value.trim().length;
-    if (!largo) { return 'Escriba su mensaje.'; }
-    if (largo < MINIMO) { return 'El mensaje debe tener al menos ' + MINIMO + ' caracteres (ahora tiene ' + largo + ').'; }
-    if (largo > MAXIMO) { return 'El mensaje no puede superar los ' + MAXIMO + ' caracteres.'; }
+    if (!largo) { return T.escribaMensaje; }
+    if (largo < MINIMO) { return T.mensajeCorto(MINIMO, largo); }
+    if (largo > MAXIMO) { return T.mensajeLargo(MAXIMO); }
     return '';
   }
 
@@ -131,7 +203,7 @@
   let esperaAnuncio = null;
   function actualizarContador() {
     const largo = el.mensaje.value.length;
-    el.contador.textContent = largo + ' de ' + MAXIMO + ' caracteres';
+    el.contador.textContent = T.contador(largo, MAXIMO);
     el.contador.classList.toggle('cerca-del-limite', largo >= MAXIMO - 100);
     // El anuncio para lectores de pantalla espera a que se deje de escribir.
     window.clearTimeout(esperaAnuncio);
@@ -139,11 +211,11 @@
       if (largo === 0) {
         el.anuncio.textContent = '';
       } else if (largo < MINIMO) {
-        el.anuncio.textContent = 'Lleva ' + largo + ' caracteres. El mínimo es ' + MINIMO + '.';
+        el.anuncio.textContent = T.anuncioMinimo(largo, MINIMO);
       } else if (largo >= MAXIMO) {
-        el.anuncio.textContent = 'Ha llegado al máximo de ' + MAXIMO + ' caracteres.';
+        el.anuncio.textContent = T.anuncioMaximo(MAXIMO);
       } else if (largo >= MAXIMO - 100) {
-        el.anuncio.textContent = 'Quedan ' + (MAXIMO - largo) + ' caracteres.';
+        el.anuncio.textContent = T.anuncioQuedan(MAXIMO - largo);
       } else {
         el.anuncio.textContent = '';
       }
@@ -154,29 +226,35 @@
   /* ---------- Envío ---------- */
   function mostrarExito() {
     const nombre = el.nombre.value.trim().replace(/\s+/g, ' ');
-    el.exitoTitulo.textContent = nombre ? '¡Gracias por escribirnos, ' + nombre + '!' : '¡Gracias por escribirnos!';
-    el.exitoTexto.textContent = 'Le responderemos lo antes posible.' +
-      (el.ofertas.checked ? ' Ha pedido recibir ofertas futuras.' : '');
+    el.exitoTitulo.textContent = nombre ? T.graciasNombre(nombre) : T.gracias;
+    el.exitoTexto.textContent = T.respondemos + (el.ofertas.checked ? ' ' + T.pidioOfertas : '');
     formulario.hidden = true;
     el.exito.hidden = false;
     el.exitoTitulo.focus();
+  }
+
+  /* Valida todos los campos; si alguno falla, lo dice y pone el foco en el primero. */
+  function revisar() {
+    const conError = campos.filter(function (c) { return !validarCampo(c); });
+    if (conError.length) {
+      el.estado.textContent = T.datosPorRevisar(conError.length);
+      conError[0].input.focus();
+    }
+    return !conError.length;
   }
 
   formulario.addEventListener('submit', function (evento) {
     evento.preventDefault();
     el.estado.textContent = '';
 
-    const conError = campos.filter(function (c) { return !validarCampo(c); });
-    if (conError.length) {
-      el.estado.textContent = conError.length === 1 ? 'Hay 1 dato por revisar.' : 'Hay ' + conError.length + ' datos por revisar.';
-      conError[0].input.focus();
+    if (!revisar()) {
       return;
     }
 
     // Mientras llega la respuesta, el botón queda desactivado (sin envíos dobles). Si falla, se
     // avisa y no se pierde nada: lo escrito sigue ahí.
     el.enviar.disabled = true;
-    el.estado.textContent = 'Enviando su mensaje…';
+    el.estado.textContent = T.enviando;
     window.CasitaApi.pedir('POST', '/api/contacto', {
       nombre: el.nombre.value.trim(), correo: el.correo.value, mensaje: el.mensaje.value.trim(),
       ofertas: el.ofertas.checked, web: el.trampa ? el.trampa.value : ''
@@ -185,9 +263,11 @@
       borrarBorrador();
       mostrarExito();
     }, function (fallo) {
-      el.estado.textContent = fallo.mensaje || (fallo.tipo === 'sin-red'
-        ? 'No hay conexión a internet. Su mensaje sigue aquí: cuando vuelva la conexión, pulse «Enviar mensaje» otra vez.'
-        : 'No pudimos enviar su mensaje. Sigue aquí: pulse «Enviar mensaje» para intentarlo de nuevo.');
+      // 422: se repasan los campos con las mismas reglas para señalar el dato en el idioma del cliente.
+      if (fallo.estado === 422 && !revisar()) { return; }
+      const propio = fallo.estado === 422 ? T.rechazado : fallo.estado === 429 ? T.muchos : fallo.tipo === 'sin-red' ? T.sinRed : T.error;
+      // El texto del servidor está en español: solo se muestra en la página en español.
+      el.estado.textContent = (IDIOMA === 'es' && fallo.mensaje) || propio;
     }).then(function () { el.enviar.disabled = false; });
   });
 

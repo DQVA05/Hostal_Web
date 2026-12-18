@@ -12,6 +12,7 @@
         <p><th:block th:text="#{pie.contacto}">Contacto:</th:block> <a class="pie-telefono" href="tel:+5354698462">+53 54698462</a></p>
       </address>
       <ul class="pie-enlaces">
+        <!-- ruta.prefijo: '' en español, '/en' o '/fr'; el enlace sigue en el idioma de la página. -->
         <li><a class="pie-enlace" th:href="@{|#{ruta.prefijo}/sobre-nosotros|}" th:text="#{pie.sobre}">Sobre nosotros</a></li>
         <li><a class="pie-enlace" th:href="@{|#{ruta.prefijo}/reserva|}" th:text="#{pie.reservar}">Reservar</a></li>
         <li><a class="pie-enlace" th:href="@{${#messages.msg('portada.ruta')}}" th:text="#{pie.inicio}">Volver al inicio</a></li>
@@ -23,7 +24,7 @@
       <p class="pie-creador" th:with="creador=${@environment.getProperty('casita.creador', '')}">
         <a class="pie-enlace" target="_blank" rel="noopener"
            th:href="${#strings.isEmpty(creador)} ? '#' : ${creador + (#strings.contains(creador, '?') ? '&' : '?') + 'utm_source=casitadetercera&utm_medium=pie'}">
-          <th:block th:text="#{pie.creador}">¿Quiere una web como esta?</th:block>
+          <th:block th:text="#{pie.creador}">¿Desea una web como esta?</th:block>
           <span class="solo-lectores" th:text="#{pie.nuevaPestana}">(se abre en otra pestaña)</span>
         </a>
       </p>

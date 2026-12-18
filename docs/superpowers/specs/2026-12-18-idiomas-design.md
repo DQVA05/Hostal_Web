@@ -1,6 +1,6 @@
 # Web pública en español, inglés y francés — diseño
 
-Fecha: 18 de diciembre de 2026 · Estado: pendiente de aprobación · Continúa la v6 (`docs/auditoria-ux-v6.md` §8).
+Fecha: 18 de diciembre de 2026 · Estado: hecho (rama `idiomas`) · Continúa la v6 (`docs/auditoria-ux-v6.md` §8).
 
 ## Para qué
 
@@ -102,4 +102,4 @@ Nombres de las claves, orden de trabajo (primero la reserva) y cómo pasar a cad
 ## Pendiente del dueño
 
 - Confirmar «Si hay diferencias, vale el texto en español».
-- El texto completo de las regulaciones: cuando llegue, habrá que traducirlo también.
+- ~~El texto completo de las regulaciones~~: hecho; las 11 regulaciones están en es, en y fr.

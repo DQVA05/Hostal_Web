@@ -69,18 +69,14 @@
           </div>
         </div>
 
-        <!-- Foto de portada: está en la primera pantalla, así que NO lleva carga diferida.
-             Para activarla, descomente la etiqueta <img> y borre el marcador .foto-marcador. -->
+        <!-- Foto de portada: está en la primera pantalla, así que NO lleva carga diferida. -->
         <figure class="foto foto-portada">
           <div class="foto-marco">
-            <!-- <img th:src="@{/img/casa/casita-de-tercera-portada-1280.webp}"
+            <img th:src="@{/img/casa/casita-de-tercera-portada-1280.webp}"
                  th:srcset="@{/img/casa/casita-de-tercera-portada-640.webp} + ' 640w, ' + @{/img/casa/casita-de-tercera-portada-1280.webp} + ' 1280w'"
                  sizes="(min-width: 56rem) 45vw, 100vw"
                  width="1280" height="960" fetchpriority="high" decoding="async"
-                 th:alt="#{foto.portada}"> -->
-            <div class="foto-marcador" role="img" th:aria-label="|#{foto.portada} (#{foto.pendiente})|">
-              <span aria-hidden="true" th:text="#{foto.pendiente}">Fotografía pendiente</span>
-            </div>
+                 th:alt="#{foto.portada}">
           </div>
         </figure>
       </div>
@@ -144,74 +140,68 @@
         </dl>
 
         <!-- Fotos de la casa: fuera de la primera pantalla, todas con carga diferida.
-             Para activar cada una, descomente su <img> y borre el .foto-marcador que la acompaña.
-             Lista de archivos en static/img/casa/README.md. El alt describe lo que se ve
-             (p. ej. «Piscina de la casa con tumbonas y sombrillas»): ayuda a quien no ve y al SEO. -->
+             Archivos en static/img/casa/README.md. El alt (foto.*) describe lo que se ve;
+             el pie reutiliza el nombre de «Incluido» cuando lo hay. -->
         <div class="galeria">
           <figure class="foto">
             <div class="foto-marco">
-              <!-- <img th:src="@{/img/casa/casita-de-tercera-sala-800.webp}"
-                   th:srcset="@{/img/casa/casita-de-tercera-sala-400.webp} + ' 400w, ' + @{/img/casa/casita-de-tercera-sala-800.webp} + ' 800w'"
+              <img th:src="@{/img/casa/casita-de-tercera-piscina-800.webp}"
+                   th:srcset="@{/img/casa/casita-de-tercera-piscina-400.webp} + ' 400w, ' + @{/img/casa/casita-de-tercera-piscina-800.webp} + ' 800w'"
                    sizes="(min-width: 56rem) 30vw, (min-width: 30rem) 50vw, 100vw"
                    width="800" height="600" loading="lazy" decoding="async"
-                   alt="Sala de la Casita de Tercera [PENDIENTE: describir lo que se ve en la foto]"> -->
-              <div class="foto-marcador" role="img" th:aria-label="|#{galeria.sala} (#{foto.pendiente})|">
-                <span aria-hidden="true" th:text="#{foto.pendiente}">Fotografía pendiente</span>
-              </div>
+                   th:alt="#{foto.piscina}">
             </div>
-            <figcaption th:text="#{galeria.sala}">Sala</figcaption>
+            <figcaption th:text="#{incluido.piscina}">Piscina</figcaption>
           </figure>
           <figure class="foto">
             <div class="foto-marco">
-              <!-- <img th:src="@{/img/casa/casita-de-tercera-habitacion-1-800.webp}"
+              <img th:src="@{/img/casa/casita-de-tercera-patio-800.webp}"
+                   th:srcset="@{/img/casa/casita-de-tercera-patio-400.webp} + ' 400w, ' + @{/img/casa/casita-de-tercera-patio-800.webp} + ' 800w'"
+                   sizes="(min-width: 56rem) 30vw, (min-width: 30rem) 50vw, 100vw"
+                   width="800" height="600" loading="lazy" decoding="async"
+                   th:alt="#{foto.patio}">
+            </div>
+            <figcaption th:text="#{galeria.patio}">Comedor del patio</figcaption>
+          </figure>
+          <figure class="foto">
+            <div class="foto-marco">
+              <img th:src="@{/img/casa/casita-de-tercera-habitacion-1-800.webp}"
                    th:srcset="@{/img/casa/casita-de-tercera-habitacion-1-400.webp} + ' 400w, ' + @{/img/casa/casita-de-tercera-habitacion-1-800.webp} + ' 800w'"
                    sizes="(min-width: 56rem) 30vw, (min-width: 30rem) 50vw, 100vw"
                    width="800" height="600" loading="lazy" decoding="async"
-                   alt="Habitación 1 de la Casita de Tercera [PENDIENTE: describir lo que se ve en la foto]"> -->
-              <div class="foto-marcador" role="img" th:aria-label="|#{galeria.hab1} (#{foto.pendiente})|">
-                <span aria-hidden="true" th:text="#{foto.pendiente}">Fotografía pendiente</span>
-              </div>
+                   th:alt="#{foto.hab1}">
             </div>
             <figcaption th:text="#{galeria.hab1}">Habitación 1</figcaption>
           </figure>
           <figure class="foto">
             <div class="foto-marco">
-              <!-- <img th:src="@{/img/casa/casita-de-tercera-habitacion-2-800.webp}"
+              <img th:src="@{/img/casa/casita-de-tercera-habitacion-2-800.webp}"
                    th:srcset="@{/img/casa/casita-de-tercera-habitacion-2-400.webp} + ' 400w, ' + @{/img/casa/casita-de-tercera-habitacion-2-800.webp} + ' 800w'"
                    sizes="(min-width: 56rem) 30vw, (min-width: 30rem) 50vw, 100vw"
                    width="800" height="600" loading="lazy" decoding="async"
-                   alt="Habitación 2 de la Casita de Tercera [PENDIENTE: describir lo que se ve en la foto]"> -->
-              <div class="foto-marcador" role="img" th:aria-label="|#{galeria.hab2} (#{foto.pendiente})|">
-                <span aria-hidden="true" th:text="#{foto.pendiente}">Fotografía pendiente</span>
-              </div>
+                   th:alt="#{foto.hab2}">
             </div>
             <figcaption th:text="#{galeria.hab2}">Habitación 2</figcaption>
           </figure>
           <figure class="foto">
             <div class="foto-marco">
-              <!-- <img th:src="@{/img/casa/casita-de-tercera-habitacion-3-800.webp}"
-                   th:srcset="@{/img/casa/casita-de-tercera-habitacion-3-400.webp} + ' 400w, ' + @{/img/casa/casita-de-tercera-habitacion-3-800.webp} + ' 800w'"
+              <img th:src="@{/img/casa/casita-de-tercera-tv-800.webp}"
+                   th:srcset="@{/img/casa/casita-de-tercera-tv-400.webp} + ' 400w, ' + @{/img/casa/casita-de-tercera-tv-800.webp} + ' 800w'"
                    sizes="(min-width: 56rem) 30vw, (min-width: 30rem) 50vw, 100vw"
                    width="800" height="600" loading="lazy" decoding="async"
-                   alt="Habitación 3 de la Casita de Tercera [PENDIENTE: describir lo que se ve en la foto]"> -->
-              <div class="foto-marcador" role="img" th:aria-label="|#{galeria.hab3} (#{foto.pendiente})|">
-                <span aria-hidden="true" th:text="#{foto.pendiente}">Fotografía pendiente</span>
-              </div>
+                   th:alt="#{foto.tv}">
             </div>
-            <figcaption th:text="#{galeria.hab3}">Habitación 3</figcaption>
+            <figcaption th:text="#{incluido.tv}">TV</figcaption>
           </figure>
           <figure class="foto">
             <div class="foto-marco">
-              <!-- <img th:src="@{/img/casa/casita-de-tercera-exterior-800.webp}"
-                   th:srcset="@{/img/casa/casita-de-tercera-exterior-400.webp} + ' 400w, ' + @{/img/casa/casita-de-tercera-exterior-800.webp} + ' 800w'"
+              <img th:src="@{/img/casa/casita-de-tercera-caja-de-seguridad-800.webp}"
+                   th:srcset="@{/img/casa/casita-de-tercera-caja-de-seguridad-400.webp} + ' 400w, ' + @{/img/casa/casita-de-tercera-caja-de-seguridad-800.webp} + ' 800w'"
                    sizes="(min-width: 56rem) 30vw, (min-width: 30rem) 50vw, 100vw"
                    width="800" height="600" loading="lazy" decoding="async"
-                   alt="Exterior de la Casita de Tercera [PENDIENTE: describir lo que se ve en la foto]"> -->
-              <div class="foto-marcador" role="img" th:aria-label="|#{galeria.exterior} (#{foto.pendiente})|">
-                <span aria-hidden="true" th:text="#{foto.pendiente}">Fotografía pendiente</span>
-              </div>
+                   th:alt="#{foto.caja}">
             </div>
-            <figcaption th:text="#{galeria.exterior}">Exterior</figcaption>
+            <figcaption th:text="#{incluido.caja}">Caja de seguridad</figcaption>
           </figure>
         </div>
       </div>

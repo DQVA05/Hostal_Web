@@ -41,6 +41,8 @@ class PaginasPublicasTest extends IntegracionTest {
                 containsString("120 USD"), containsString("180 USD"), containsString("Anticipo del 40 %"),
                 containsString("\"priceRange\": \"120–180 USD por 24 horas\""),
                 not(containsString("100 USD")), not(containsString("1 habitación")))));
+        // La regulación 10 cita el mismo anticipo, no el 50 % del papel.
+        mvc.perform(get("/reserva")).andExpect(content().string(containsString("deposita antes de la fecha el 40 % del precio")));
     }
 
     @Test

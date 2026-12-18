@@ -1,17 +1,24 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <body>
-  <!-- Regulaciones de la casa para el servicio. Único sitio donde se escribe su texto:
-       la página de reserva y el diálogo de aceptación incluyen este mismo fragmento. -->
+  <!-- Regulaciones de la casa para el servicio (las que firma el cliente en papel).
+       Único sitio donde se listan: la página de reserva y el diálogo de aceptación incluyen
+       este mismo fragmento. El texto está en messages*.properties (reglas.1 a reglas.11). -->
   <div class="reglas-texto" th:fragment="reglas">
     <ol class="reglas">
-      <li th:text="#{reglas.1}">Quien reserva firma las regulaciones de la casa.</li>
-      <li th:text="#{reglas.2}">Quien reserva responde por los daños que se causen en la casa y en todo lo que hay en ella.</li>
-      <li th:text="#{reglas.3}">Quien reserva debe cumplir las normas de conducta.</li>
-      <li th:text="#{reglas.4}">El anticipo se pierde, salvo por fuerza mayor o por falla de la casa.</li>
+      <li th:text="#{reglas.1}">Cuidado de los niños y uso de la piscina.</li>
+      <li th:text="#{reglas.2}">Prohibidas las sustancias ilegales.</li>
+      <li th:text="#{reglas.3}">Indicaciones del personal de la casa.</li>
+      <li th:text="#{reglas.4}">Visitas.</li>
+      <li th:text="#{reglas.5}">Pertenencias y quien reserva.</li>
+      <li th:text="#{reglas.6}">Daños y perjuicios.</li>
+      <li th:text="#{reglas.7}">Productos que se traen.</li>
+      <li th:text="#{reglas.8}">Equipos y muebles.</li>
+      <li th:text="#{reglas.9}">Espacios para las actividades.</li>
+      <!-- El papel dice 50 %; aquí sale el porcentaje de los ajustes, el mismo que en «Precios». -->
+      <li th:text="#{reglas.10(${config.porcentajeDeposito()})}">Anticipo y devoluciones.</li>
+      <li th:text="#{reglas.11}">Conducta.</li>
     </ol>
-    <!-- TODO: texto completo de las Regulaciones de la casa para el servicio. -->
-    <p class="nota" th:text="#{reglas.nota}">El texto completo de las Regulaciones de la casa para el servicio estará disponible próximamente.</p>
     <!-- La versión que vale es la española (a confirmar con el dueño). -->
     <p class="nota" th:unless="${#locale.language == 'es'}" th:text="#{reglas.prevalece}">Si hay diferencias, vale el texto en español.</p>
   </div>

@@ -39,7 +39,7 @@
     </section>
 
     <!-- Cómo encontrarnos. Sin mapas incrustados ni scripts externos: solo un enlace. -->
-    <section class="seccion" aria-labelledby="titulo-llegar">
+    <section id="como-llegar" class="seccion" aria-labelledby="titulo-llegar">
       <div class="contenedor contenedor-estrecho">
         <h2 id="titulo-llegar">Cómo encontrarnos</h2>
         <dl class="datos datos-contacto">
@@ -78,10 +78,10 @@
         <p class="entradilla">Elija sus fechas y vea el precio de su estancia en un momento.</p>
         <div class="acciones">
           <a class="boton boton-principal boton-cta" th:href="@{/reserva}">
-            <span>Ver fechas libres</span>
-            <span class="boton-subtexto">La casa entera solo para su grupo</span>
+            <span th:text="#{cta.reservar}">Ver fechas y reservar</span>
+            <span class="boton-subtexto" th:text="#{cta.subtexto}">Sin pagar nada ahora</span>
           </a>
-          <a class="boton boton-secundario" th:href="@{/#contacto}">Escríbanos una idea</a>
+          <a class="boton boton-secundario" th:href="@{/#contacto}">¿Tiene preguntas? Escríbanos</a>
         </div>
       </div>
     </section>

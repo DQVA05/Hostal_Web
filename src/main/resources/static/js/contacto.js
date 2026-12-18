@@ -155,7 +155,7 @@
   function mostrarExito() {
     const nombre = el.nombre.value.trim().replace(/\s+/g, ' ');
     el.exitoTitulo.textContent = nombre ? '¡Gracias por escribirnos, ' + nombre + '!' : '¡Gracias por escribirnos!';
-    el.exitoTexto.textContent = 'Sus ideas nos ayudan a mejorar la casa.' +
+    el.exitoTexto.textContent = 'Le responderemos lo antes posible.' +
       (el.ofertas.checked ? ' Ha pedido recibir ofertas futuras.' : '');
     formulario.hidden = true;
     el.exito.hidden = false;

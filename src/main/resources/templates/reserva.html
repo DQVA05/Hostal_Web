@@ -17,14 +17,17 @@
   <main id="contenido" class="pagina-reserva" tabindex="-1">
     <div class="contenedor contenedor-reserva">
       <h1 class="titulo-pagina">Reservar: elija sus fechas y vea el precio</h1>
-      <p class="entradilla">Elija las fechas, las habitaciones y, si lo necesita, el transporte.
-        Cada estancia es de 24 horas: va de 10:00 a. m. a 10:00 a. m.</p>
+      <p class="entradilla">Cada estancia es de 24 horas, de 10:00 a. m. a 10:00 a. m.</p>
 
-      <!-- 1. Regulaciones de la casa: visibles antes del calendario. El texto vive en fragments/reglas.html. -->
+      <!-- 1. Regulaciones de la casa: se avisan antes del calendario, pero plegadas para que el
+           calendario entre en la primera pantalla del móvil. El diálogo las muestra enteras antes
+           de confirmar. El texto vive en fragments/reglas.html. -->
       <section id="reglas" class="bloque-reglas" aria-labelledby="titulo-reglas">
-        <h2 id="titulo-reglas">Regulaciones de la casa para el servicio</h2>
-        <p>Para reservar es necesario aceptar las regulaciones de la casa.</p>
-        <div th:replace="~{fragments/reglas :: reglas}"></div>
+        <h2 id="titulo-reglas">Regulaciones de la casa</h2>
+        <details class="reglas-plegables">
+          <summary>Hay que aceptarlas para reservar: leerlas</summary>
+          <div th:replace="~{fragments/reglas :: reglas}"></div>
+        </details>
       </section>
 
       <noscript>
@@ -362,11 +365,11 @@
           <p class="precio-nota">La gastronomía se cobra aparte.</p>
 
           <div class="resumen-acciones">
-            <!-- Empieza deshabilitado: se habilita al elegir entrada y salida. -->
-            <button type="submit" class="boton boton-principal boton-reservar boton-cta" id="boton-reservar" disabled
+            <!-- Siempre activo: si falta algo (también las fechas), el resumen de errores lo dice. -->
+            <button type="submit" class="boton boton-principal boton-reservar boton-cta" id="boton-reservar"
                     aria-describedby="reservar-ayuda">
               <span>Reservar</span>
-              <span class="boton-subtexto">La casa entera solo para su grupo</span>
+              <span class="boton-subtexto">Sin pagar nada ahora</span>
             </button>
             <p class="ayuda-boton" id="reservar-ayuda">Para continuar, elija las fechas.</p>
             <p class="estado estado-formulario" id="estado-formulario" role="status"></p>
@@ -469,10 +472,16 @@
       <div th:replace="~{fragments/reglas :: reglas}"></div>
     </div>
     <div class="dialogo-pie">
+      <!-- Casilla nativa (no un botón-interruptor) y «Confirmar» siempre activo: si falta la casilla,
+           el error sale junto a ella en vez de un botón apagado sin explicación. -->
+      <label class="casilla casilla-aceptar" for="acepto-reglas">
+        <input type="checkbox" id="acepto-reglas">
+        <span>He leído y acepto las regulaciones de la casa</span>
+      </label>
+      <p class="campo-error" id="acepto-reglas-error" hidden></p>
       <p class="dialogo-mensaje" id="dialogo-mensaje" role="status"></p>
       <div class="dialogo-botones">
-        <button type="button" class="boton boton-secundario boton-aceptar" id="boton-aceptar" aria-pressed="false">Acepto las regulaciones de la casa</button>
-        <button type="button" class="boton boton-principal" id="boton-confirmar" disabled>Confirmar reserva</button>
+        <button type="button" class="boton boton-principal" id="boton-confirmar">Confirmar reserva</button>
         <button type="button" class="boton boton-texto" id="boton-cancelar">Cancelar</button>
       </div>
     </div>

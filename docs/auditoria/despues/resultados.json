@@ -1,0 +1,661 @@
+{
+  "fase": "despues",
+  "desbordes": [],
+  "pulgar": {
+    "portada-arriba": {
+      "derecha": [
+        {
+          "control": "Casita de Tercera",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Modo oscuro Modo claro",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "La casa",
+          "zona": "dificil",
+          "y": 48
+        },
+        {
+          "control": "Precios",
+          "zona": "dificil",
+          "y": 48
+        },
+        {
+          "control": "Sobre nosotros",
+          "zona": "dificil",
+          "y": 48
+        },
+        {
+          "control": "Reservar",
+          "zona": "dificil",
+          "y": 48
+        },
+        {
+          "control": "Español",
+          "zona": "dificil",
+          "y": 113
+        },
+        {
+          "control": "English",
+          "zona": "dificil",
+          "y": 113
+        },
+        {
+          "control": "Français",
+          "zona": "dificil",
+          "y": 113
+        },
+        {
+          "control": "Ver fechas y reservar Sin pagar nada aho",
+          "zona": "facil",
+          "y": 606
+        },
+        {
+          "control": "Conocer la casa",
+          "zona": "facil",
+          "y": 679
+        }
+      ],
+      "izquierda": [
+        {
+          "control": "Casita de Tercera",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Modo oscuro Modo claro",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "La casa",
+          "zona": "dificil",
+          "y": 48
+        },
+        {
+          "control": "Precios",
+          "zona": "dificil",
+          "y": 48
+        },
+        {
+          "control": "Sobre nosotros",
+          "zona": "dificil",
+          "y": 48
+        },
+        {
+          "control": "Reservar",
+          "zona": "dificil",
+          "y": 48
+        },
+        {
+          "control": "Español",
+          "zona": "dificil",
+          "y": 113
+        },
+        {
+          "control": "English",
+          "zona": "dificil",
+          "y": 113
+        },
+        {
+          "control": "Français",
+          "zona": "dificil",
+          "y": 113
+        },
+        {
+          "control": "Ver fechas y reservar Sin pagar nada aho",
+          "zona": "facil",
+          "y": 606
+        },
+        {
+          "control": "Conocer la casa",
+          "zona": "facil",
+          "y": 679
+        }
+      ]
+    },
+    "portada-la-casa": {
+      "derecha": [
+        {
+          "control": "La casa",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Precios",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Sobre nosotros",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Reservar",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Ver fechas y reservar Sin pagar nada aho",
+          "zona": "dificil",
+          "y": -37
+        },
+        {
+          "control": "Cómo llegar",
+          "zona": "media",
+          "y": 533
+        },
+        {
+          "control": "Ver fechas y reservar Sin pagar nada aho",
+          "zona": "facil",
+          "y": 775
+        }
+      ],
+      "izquierda": [
+        {
+          "control": "La casa",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Precios",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Sobre nosotros",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Reservar",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Ver fechas y reservar Sin pagar nada aho",
+          "zona": "dificil",
+          "y": -37
+        },
+        {
+          "control": "Cómo llegar",
+          "zona": "facil",
+          "y": 533
+        },
+        {
+          "control": "Ver fechas y reservar Sin pagar nada aho",
+          "zona": "facil",
+          "y": 775
+        }
+      ]
+    },
+    "reserva-arriba": {
+      "derecha": [
+        {
+          "control": "Casita de Tercera",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Modo oscuro Modo claro",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "La casa",
+          "zona": "dificil",
+          "y": 48
+        },
+        {
+          "control": "Precios",
+          "zona": "dificil",
+          "y": 48
+        },
+        {
+          "control": "Sobre nosotros",
+          "zona": "dificil",
+          "y": 48
+        },
+        {
+          "control": "Reservar",
+          "zona": "dificil",
+          "y": 48
+        },
+        {
+          "control": "Hay que aceptarlas para reservar: leerla",
+          "zona": "media",
+          "y": 423
+        },
+        {
+          "control": "#mes-anterior",
+          "zona": "media",
+          "y": 674
+        },
+        {
+          "control": "#mes-siguiente",
+          "zona": "facil",
+          "y": 674
+        }
+      ],
+      "izquierda": [
+        {
+          "control": "Casita de Tercera",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Modo oscuro Modo claro",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "La casa",
+          "zona": "dificil",
+          "y": 48
+        },
+        {
+          "control": "Precios",
+          "zona": "dificil",
+          "y": 48
+        },
+        {
+          "control": "Sobre nosotros",
+          "zona": "dificil",
+          "y": 48
+        },
+        {
+          "control": "Reservar",
+          "zona": "dificil",
+          "y": 48
+        },
+        {
+          "control": "Hay que aceptarlas para reservar: leerla",
+          "zona": "media",
+          "y": 423
+        },
+        {
+          "control": "#mes-anterior",
+          "zona": "facil",
+          "y": 674
+        },
+        {
+          "control": "#mes-siguiente",
+          "zona": "media",
+          "y": 674
+        }
+      ]
+    },
+    "reserva-calendario": {
+      "derecha": [
+        {
+          "control": "La casa",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Precios",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Sobre nosotros",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Reservar",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "#mes-anterior",
+          "zona": "dificil",
+          "y": 85
+        },
+        {
+          "control": "#mes-siguiente",
+          "zona": "dificil",
+          "y": 85
+        },
+        {
+          "control": "#boton-borrar",
+          "zona": "facil",
+          "y": 803
+        }
+      ],
+      "izquierda": [
+        {
+          "control": "La casa",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Precios",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Sobre nosotros",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Reservar",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "#mes-anterior",
+          "zona": "dificil",
+          "y": 85
+        },
+        {
+          "control": "#mes-siguiente",
+          "zona": "dificil",
+          "y": 85
+        },
+        {
+          "control": "#boton-borrar",
+          "zona": "facil",
+          "y": 803
+        }
+      ]
+    },
+    "reserva-boton": {
+      "derecha": [
+        {
+          "control": "La casa",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Precios",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Sobre nosotros",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Reservar",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "#boton-reservar",
+          "zona": "media",
+          "y": 428
+        },
+        {
+          "control": "+53 54698462",
+          "zona": "facil",
+          "y": 753
+        },
+        {
+          "control": "Sobre nosotros",
+          "zona": "facil",
+          "y": 817
+        },
+        {
+          "control": "#volver-arriba",
+          "zona": "media",
+          "y": 780
+        }
+      ],
+      "izquierda": [
+        {
+          "control": "La casa",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Precios",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Sobre nosotros",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Reservar",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "#boton-reservar",
+          "zona": "media",
+          "y": 428
+        },
+        {
+          "control": "+53 54698462",
+          "zona": "facil",
+          "y": 753
+        },
+        {
+          "control": "Sobre nosotros",
+          "zona": "media",
+          "y": 817
+        },
+        {
+          "control": "#volver-arriba",
+          "zona": "media",
+          "y": 780
+        }
+      ]
+    },
+    "reserva-dialogo": {
+      "derecha": [
+        {
+          "control": "La casa",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Precios",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Sobre nosotros",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Reservar",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Hay que aceptarlas para reservar: leerla",
+          "zona": "dificil",
+          "y": -8
+        },
+        {
+          "control": "#mes-anterior",
+          "zona": "dificil",
+          "y": 243
+        },
+        {
+          "control": "#mes-siguiente",
+          "zona": "dificil",
+          "y": 243
+        },
+        {
+          "control": "He leído y acepto las regulaciones de la",
+          "zona": "facil",
+          "y": 640
+        },
+        {
+          "control": "#acepto-reglas",
+          "zona": "media",
+          "y": 657
+        },
+        {
+          "control": "#boton-confirmar",
+          "zona": "facil",
+          "y": 706
+        },
+        {
+          "control": "#boton-cancelar",
+          "zona": "facil",
+          "y": 763
+        }
+      ],
+      "izquierda": [
+        {
+          "control": "La casa",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Precios",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Sobre nosotros",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Reservar",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Hay que aceptarlas para reservar: leerla",
+          "zona": "dificil",
+          "y": -8
+        },
+        {
+          "control": "#mes-anterior",
+          "zona": "dificil",
+          "y": 243
+        },
+        {
+          "control": "#mes-siguiente",
+          "zona": "dificil",
+          "y": 243
+        },
+        {
+          "control": "He leído y acepto las regulaciones de la",
+          "zona": "facil",
+          "y": 640
+        },
+        {
+          "control": "#acepto-reglas",
+          "zona": "facil",
+          "y": 657
+        },
+        {
+          "control": "#boton-confirmar",
+          "zona": "facil",
+          "y": 706
+        },
+        {
+          "control": "#boton-cancelar",
+          "zona": "facil",
+          "y": 763
+        }
+      ]
+    }
+  },
+  "flujo": [
+    {
+      "paso": "Pulsar la llamada principal de la portada",
+      "ok": true,
+      "dato": "/"
+    },
+    {
+      "paso": "Página de reserva cargada",
+      "ok": true,
+      "dato": "/reserva"
+    },
+    {
+      "paso": "Pulsar «Reservar» sin fechas",
+      "ok": true,
+      "dato": {
+        "deshabilitado": false,
+        "resumenVisible": true,
+        "foco": "resumen-errores"
+      }
+    },
+    {
+      "paso": "Elegir entrada y salida",
+      "ok": true,
+      "dato": {
+        "reservarActivo": true
+      }
+    },
+    {
+      "paso": "Personas, habitaciones y datos",
+      "ok": true,
+      "dato": {
+        "habitacionElegida": true
+      }
+    },
+    {
+      "paso": "Pulsar «Reservar»",
+      "ok": true,
+      "dato": {
+        "dialogo": true
+      }
+    },
+    {
+      "paso": "Confirmar sin aceptar las regulaciones",
+      "ok": true,
+      "dato": {
+        "confirmarDeshabilitado": false,
+        "mensaje": "",
+        "error": "Error: Para confirmar, marque la casilla de las regulaciones de la casa."
+      }
+    },
+    {
+      "paso": "Aceptar las regulaciones",
+      "ok": true,
+      "dato": "casilla"
+    },
+    {
+      "paso": "Confirmar",
+      "ok": true,
+      "dato": true
+    },
+    {
+      "paso": "Solicitud recibida",
+      "ok": true,
+      "dato": {
+        "visible": true,
+        "codigo": "CT-9999"
+      }
+    }
+  ],
+  "medidas": {
+    "reserva": {
+      "calendarioTop": 661,
+      "reglasAlto": 136,
+      "botonReservarTop": 3994,
+      "altoPagina": 4798,
+      "pantalla": 844
+    },
+    "portada": {
+      "h1": "Hostal con piscina en La Habana: la casa entera para su grupo",
+      "piscinaEnPrimeraPantalla": true,
+      "ctas": [
+        "Ver fechas y reservar Sin pagar nada ahora",
+        "Ver fechas y reservar Sin pagar nada ahora",
+        "Ver fechas y reservar Sin pagar nada ahora",
+        "Ver fechas y reservar Sin pagar nada ahora"
+      ],
+      "alturaPrimeraCTA": 606
+    }
+  }
+}

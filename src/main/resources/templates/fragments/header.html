@@ -2,13 +2,14 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <body>
   <!-- Cabecera común. Parámetro «pagina»: 'inicio', 'reserva', 'sobre-nosotros' o 'error' (marca el enlace activo).
-       En el móvil la marca se desplaza y solo queda fija la fila de navegación. -->
+       En el móvil la marca se desplaza y solo queda fija la fila de navegación.
+       Los textos salen de messages*.properties: en /en y /fr, en su idioma. -->
   <th:block th:fragment="cabecera(pagina)">
-    <a class="saltar" href="#contenido">Saltar al contenido</a>
+    <a class="saltar" href="#contenido" th:text="#{cabecera.saltar}">Saltar al contenido</a>
     <header class="cabecera">
       <div class="contenedor cabecera-interior">
         <div class="cabecera-marca">
-          <a class="marca" th:href="@{/}">Casita de Tercera</a>
+          <a class="marca" th:href="@{${#messages.msg('portada.ruta')}}">Casita de Tercera</a>
           <!-- Solo se muestra con JavaScript (clase .js). El texto visible indica lo que hará al pulsarlo. -->
           <button type="button" class="boton-tema" data-boton-tema>
             <svg class="icono icono-luna" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
@@ -18,20 +19,28 @@
               <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/>
               <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
             </svg>
-            <span class="texto-a-oscuro">Modo oscuro</span>
-            <span class="texto-a-claro">Modo claro</span>
+            <span class="texto-a-oscuro" th:text="#{cabecera.tema.oscuro}">Modo oscuro</span>
+            <span class="texto-a-claro" th:text="#{cabecera.tema.claro}">Modo claro</span>
           </button>
         </div>
-        <nav class="navegacion" aria-label="Principal">
+        <nav class="navegacion" th:aria-label="#{nav.etiqueta}">
           <ul>
-            <li><a th:href="@{/#la-casa}">La casa</a></li>
-            <li><a th:href="@{/#precios}">Precios</a></li>
-            <li><a th:href="@{/sobre-nosotros}" th:aria-current="${pagina == 'sobre-nosotros'} ? 'page' : null">Sobre nosotros</a></li>
-            <li><a th:href="@{/reserva}" th:aria-current="${pagina == 'reserva'} ? 'page' : null">Reservar</a></li>
+            <li><a th:href="@{${#messages.msg('portada.ruta') + '#la-casa'}}" th:text="#{nav.casa}">La casa</a></li>
+            <li><a th:href="@{${#messages.msg('portada.ruta') + '#precios'}}" th:text="#{nav.precios}">Precios</a></li>
+            <li><a th:href="@{${#messages.msg('nav.tercero.ruta')}}" th:aria-current="${pagina == 'sobre-nosotros'} ? 'page' : null" th:text="#{nav.tercero}">Sobre nosotros</a></li>
+            <li><a class="nav-reservar" th:href="@{/reserva}" th:aria-current="${pagina == 'reserva'} ? 'page' : null" th:text="#{nav.reservar}">Reservar</a></li>
           </ul>
         </nav>
       </div>
     </header>
   </th:block>
+
+  <!-- Enlaces a la portada en cada idioma. Cada nombre, en su idioma (lang) para que el lector
+       de pantalla lo pronuncie bien. Va en la portada y en el pie. -->
+  <ul class="idiomas" th:fragment="idiomas">
+    <li><a th:href="@{/}" hreflang="es" lang="es" th:aria-current="${#locale.language == 'es'} ? 'true' : null">Español</a></li>
+    <li><a th:href="@{/en}" hreflang="en" lang="en" th:aria-current="${#locale.language == 'en'} ? 'true' : null">English</a></li>
+    <li><a th:href="@{/fr}" hreflang="fr" lang="fr" th:aria-current="${#locale.language == 'fr'} ? 'true' : null">Français</a></li>
+  </ul>
 </body>
 </html>

@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.Locale;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -21,7 +22,7 @@ import jakarta.servlet.http.Cookie;
 class PaginasPublicasTest extends IntegracionTest {
 
     @ParameterizedTest
-    @ValueSource(strings = {"/", "/reserva", "/sobre-nosotros"})
+    @ValueSource(strings = {"/", "/en", "/fr", "/reserva", "/sobre-nosotros"})
     void cadaPaginaTieneSuDireccionCanonicaYNingunPendienteDeDominio(String ruta) throws Exception {
         mvc.perform(get(ruta)).andExpect(status().isOk())
                 .andExpect(content().string(allOf(
@@ -55,11 +56,43 @@ class PaginasPublicasTest extends IntegracionTest {
     }
 
     @Test
+    void lasPortadasEnInglesYFrancesTienenSuIdiomaYSeEnlazanEntreSi() throws Exception {
+        mvc.perform(get("/en")).andExpect(status().isOk()).andExpect(content().string(allOf(
+                containsString("<html lang=\"en\">"), containsString("Casa particular with pool in Havana"),
+                containsString("hreflang=\"fr\" href=\"https://casita.test/fr\""),
+                containsString("hreflang=\"x-default\" href=\"https://casita.test/\""),
+                not(containsString("formulario-contacto")), not(containsString("??")))));
+        mvc.perform(get("/fr")).andExpect(status().isOk()).andExpect(content().string(allOf(
+                containsString("<html lang=\"fr\">"), containsString("Casa particular avec piscine"), not(containsString("??")))));
+    }
+
+    @Test
+    void laPortadaEspanolaNoCambiaDeIdiomaAunqueElServidorEsteEnIngles() throws Exception {
+        Locale previo = Locale.getDefault();
+        Locale.setDefault(Locale.ENGLISH);
+        try {
+            mvc.perform(get("/")).andExpect(content().string(allOf(
+                    containsString("<html lang=\"es\">"), containsString("Hostal con piscina en La Habana"),
+                    containsString("formulario-contacto"), not(containsString("??")))));
+        } finally {
+            Locale.setDefault(previo);
+        }
+    }
+
+    @Test
+    void elPieInvitaAPedirUnaWebComoEsta() throws Exception {
+        mvc.perform(get("/reserva")).andExpect(content().string(containsString("¿Quiere una web como esta?")));
+        mvc.perform(get("/en")).andExpect(content().string(containsString("Want a website like this?")));
+    }
+
+    @Test
     void robotsYSitemapUsanLaDireccionReal() throws Exception {
         mvc.perform(get("/robots.txt")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Sitemap: https://casita.test/sitemap.xml")));
         mvc.perform(get("/sitemap.xml")).andExpect(status().isOk())
-                .andExpect(content().string(allOf(containsString("<loc>https://casita.test/reserva</loc>"), not(containsString("admin")))));
+                .andExpect(content().string(allOf(containsString("<loc>https://casita.test/reserva</loc>"),
+                        containsString("<loc>https://casita.test/en</loc>"), containsString("<loc>https://casita.test/fr</loc>"),
+                        not(containsString("admin")))));
     }
 
     @Test

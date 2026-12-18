@@ -23,6 +23,7 @@ Variables de entorno:
 | --- | --- |
 | `SPRING_PROFILES_ACTIVE=prod` | Cookies solo por HTTPS, caché de 1 hora para estilos y scripts, IP real detrás del proxy |
 | `SITIO_URL` | Dirección pública sin barra final, p. ej. `https://ejemplo.com`. La usan Google y las redes sociales |
+| `CREADOR_URL` | Web del desarrollador para el botón «¿Quiere una web como esta?» del pie. Vacía, el botón no lleva a ninguna parte |
 | `DB_URL`, `DB_USUARIO`, `DB_PASSWORD` | Base de datos |
 | `ADMIN_USUARIO`, `ADMIN_CLAVE` | Acceso al panel |
 

@@ -28,7 +28,7 @@ public class HomeController {
         this.json = json;
     }
 
-    @GetMapping({"/", "/public/index"})
+    @GetMapping({"/", "/public/index", "/en", "/fr"})
     public String inicio(Model model) {
         Disponibilidad d = comunes(model);
         Map<Integer, BigDecimal> precios = d.config().precioPorBloque();

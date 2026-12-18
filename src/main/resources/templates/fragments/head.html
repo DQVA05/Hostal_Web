@@ -45,7 +45,17 @@
       <meta property="og:title" th:content="${titulo}">
       <meta property="og:description" th:content="${descripcion}">
       <meta property="og:url" th:content="${dominio + ruta}">
+      <meta property="og:locale" th:content="#{og.locale}">
     </th:block>
+  </th:block>
+
+  <!-- Solo en las portadas: la misma página en los tres idiomas, para que Google muestre a cada
+       visitante la suya. x-default: la española, para el resto de idiomas. -->
+  <th:block th:fragment="alternativas" th:with="dominio=${@sitio.url()}">
+    <link rel="alternate" hreflang="es" th:href="${dominio + '/'}">
+    <link rel="alternate" hreflang="en" th:href="${dominio + '/en'}">
+    <link rel="alternate" hreflang="fr" th:href="${dominio + '/fr'}">
+    <link rel="alternate" hreflang="x-default" th:href="${dominio + '/'}">
   </th:block>
 </head>
 </html>

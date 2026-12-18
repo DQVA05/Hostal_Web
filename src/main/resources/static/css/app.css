@@ -185,7 +185,9 @@ body {
   line-height: 1.6;
   color: var(--texto);
   background: var(--fondo);
-  overflow-wrap: break-word;
+  /* «anywhere» y no «break-word»: una palabra larga tampoco ensancha rejillas ni columnas. Solo se
+     parte si no cabe en su línea (p. ej. con la letra del teléfono al 200 %). */
+  overflow-wrap: anywhere;
 }
 
 img {
@@ -339,10 +341,11 @@ a:active {
 
 .cabecera-marca {
   display: flex;
+  flex-wrap: wrap;                 /* con la letra al 200 % del teléfono, el botón de tema baja de línea */
   align-items: center;
   justify-content: space-between;
-  gap: var(--e-2);
-  height: var(--alto-marca);
+  gap: 0 var(--e-2);
+  min-height: var(--alto-marca);
 }
 
 .marca {
@@ -357,9 +360,9 @@ a:active {
 
 .navegacion ul {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));   /* minmax(0, …): una palabra larga no ensancha la columna */
   align-items: center;
-  height: var(--alto-nav);
+  min-height: var(--alto-nav);
 }
 
 .navegacion a {
@@ -375,6 +378,7 @@ a:active {
   text-align: center;
   text-decoration: none;
   border-radius: var(--radio);
+  overflow-wrap: anywhere;         /* con letra muy grande, «nosotros» se parte antes que desbordar */
 }
 
 /* Página actual: color, grosor y una barra inferior (no depende solo del color). */
@@ -509,23 +513,6 @@ a:active {
   cursor: not-allowed;
 }
 
-/* "Acepto las reglas" pulsado: color de acento y marca de verificación dibujada con CSS. */
-.boton-aceptar[aria-pressed="true"] {
-  background: var(--principal);
-  border-color: var(--principal);
-  color: var(--sobre-principal);
-}
-
-.boton-aceptar[aria-pressed="true"]::before {
-  content: "";
-  width: 0.4rem;
-  height: 0.8rem;
-  margin-top: -0.2rem;
-  border: solid currentColor;
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
-}
-
 .acciones {
   display: grid;
   gap: var(--e-3);
@@ -533,6 +520,38 @@ a:active {
 }
 
 /* 8. Portada. */
+/* Idiomas: arriba a la derecha de la portada y en el pie. El actual, en negrita y sin subrayar. */
+.idiomas-portada {
+  margin-top: calc(-1 * var(--e-4));
+  margin-bottom: var(--e-2);
+}
+
+.idiomas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 var(--e-4);
+}
+
+.idiomas a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tactil);
+  font-size: var(--t-1);
+}
+
+.idiomas a[aria-current] {
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--texto);
+}
+
+.aviso-idioma {
+  margin-top: var(--e-3);
+  color: var(--texto-suave);
+  font-size: var(--t-1);
+}
+
 .portada {
   padding-block: var(--e-7) var(--e-8);
 }
@@ -668,7 +687,7 @@ a:active {
 
 .incluido-lista {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr));
   gap: var(--e-3) var(--e-5);
 }
 
@@ -826,6 +845,44 @@ a:active {
   margin-bottom: var(--e-2);
 }
 
+/* Regulaciones plegadas: el calendario entra en la primera pantalla del móvil. */
+.reglas-plegables summary {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  min-height: var(--tactil);
+  margin-top: var(--e-2);
+  color: var(--principal);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+  list-style: none;                /* flecha propia (▸/▾): cada navegador pinta la suya distinta */
+}
+
+.reglas-plegables summary::-webkit-details-marker {
+  display: none;
+}
+
+.reglas-plegables summary::before {
+  content: "▸";
+  text-decoration: none;
+}
+
+.reglas-plegables[open] summary::before {
+  content: "▾";
+}
+
+/* Casilla de aceptación del diálogo, encima de «Confirmar reserva». */
+.casilla-aceptar {
+  margin-bottom: var(--e-2);
+  font-weight: 600;
+}
+
+.casilla-aceptar + .campo-error {
+  margin-bottom: var(--e-3);
+}
+
 .formulario {
   display: grid;
   gap: var(--e-8);
@@ -864,6 +921,7 @@ a:active {
 /* Calendario, leyenda y selección van juntos (12 px entre ellos). */
 .fechas {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);   /* el calendario se ajusta al ancho; nunca lo ensancha */
   gap: var(--e-3);
 }
 
@@ -1606,11 +1664,12 @@ html[data-transporte="off"] [data-servicio-aviso="transporte"] {
   border-bottom: 1px solid var(--borde-suave);
 }
 
+/* Puede partirse («Elija las habitaciones» ensanchaba la página a 320 px); los importes no,
+   porque reserva.js une cifra y moneda con un espacio duro. */
 .desglose dd {
-  flex: none;
+  flex: 0 1 auto;
   font-weight: 600;
   text-align: right;
-  white-space: nowrap;             /* "300 USD" no se parte en dos líneas */
 }
 
 .desglose .desglose-total dt,
@@ -1877,6 +1936,30 @@ html[data-transporte="off"] [data-servicio-aviso="transporte"] {
   color: var(--pie-foco);
 }
 
+.pie .idiomas {
+  justify-content: flex-start;
+}
+
+.pie .idiomas a {
+  color: var(--pie-titulo);
+}
+
+.pie .idiomas a[aria-current] {
+  color: var(--pie-texto);
+}
+
+/* «¿Quiere una web como esta?»: enlace centrado, sin recuadro ni color de acento (ese es solo para reservar). */
+.pie-idiomas,
+.pie-creador {
+  grid-column: 1 / -1;             /* a todo el ancho también cuando el pie tiene dos columnas */
+}
+
+.pie-creador {
+  padding-top: var(--e-4);
+  border-top: 1px solid currentColor;
+  text-align: center;
+}
+
 /* 17. Diálogo de reglas.
        Se ajusta a la pantalla: la cabecera y los botones quedan siempre a la
        vista y solo el cuerpo (fechas + reglas) se desplaza por dentro. */
@@ -2032,10 +2115,6 @@ html[data-transporte="off"] [data-servicio-aviso="transporte"] {
   .dia.en-rango {
     border-color: Highlight;
   }
-
-  .boton-aceptar[aria-pressed="true"] {
-    border-width: 3px;
-  }
 }
 
 /* 21. Estados al pasar el ratón: solo decorativos y solo en equipos con ratón.
@@ -2110,9 +2189,10 @@ html[data-transporte="off"] [data-servicio-aviso="transporte"] {
 
   .cabecera-interior {
     display: flex;
+    flex-wrap: wrap;               /* con letra grande, el botón de tema baja de línea en vez de salirse */
     align-items: center;
-    gap: var(--e-4);
-    height: 3.5rem;
+    gap: 0 var(--e-4);
+    min-height: 3.5rem;
   }
 
   /* La marca va a la izquierda, la navegación en el centro-derecha y el botón de tema al final. */
@@ -2139,6 +2219,17 @@ html[data-transporte="off"] [data-servicio-aviso="transporte"] {
     font-size: var(--t-2);
   }
 
+  /* «Reservar» de la cabecera: en el escritorio no hay barra fija, así que es la acción principal. */
+  .navegacion a.nav-reservar {
+    margin-left: var(--e-2);
+    background: var(--acento);
+    color: var(--sobre-acento);
+  }
+
+  .navegacion a.nav-reservar[aria-current="page"] {
+    box-shadow: inset 0 -4px 0 var(--sobre-acento);
+  }
+
   /* La barra fija solo existe en el móvil. */
   .barra-reservar {
     display: none;
@@ -2160,7 +2251,7 @@ html[data-transporte="off"] [data-servicio-aviso="transporte"] {
   .destacados,
   .tarifas,
   .galeria {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .calendario {
@@ -2216,8 +2307,9 @@ html[data-transporte="off"] [data-servicio-aviso="transporte"] {
 
   .datos,
   .incluido,
-  .galeria {
-    grid-template-columns: repeat(3, 1fr);
+  .galeria,
+  .destacados {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .datos-contacto {

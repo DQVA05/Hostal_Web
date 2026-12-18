@@ -55,9 +55,10 @@
   }
 
   /* ---------- Barra fija «Reservar» (móvil) ----------
-     Se oculta mientras se ve el pie o una llamada a la acción equivalente
-     ([data-ocultar-barra]) y mientras hay un campo enfocado (teclado abierto),
-     para no tapar nunca el contenido ni repetir la misma acción en pantalla. */
+     Se oculta mientras el pie o una llamada a la acción equivalente ([data-ocultar-barra])
+     están en la mitad BAJA de la pantalla, al alcance del pulgar, y mientras hay un campo
+     enfocado (teclado abierto). Una llamada arriba, bajo la navegación, no cuenta: con ella
+     la barra se escondía y no quedaba ningún botón «Reservar» a mano. */
   const barra = document.querySelector('[data-barra-reservar]');
   if (barra) {
     const visibles = new Set();
@@ -76,7 +77,7 @@
           }
         });
         actualizarBarra();
-      });
+      }, { rootMargin: '-50% 0px 0px 0px' });
       document.querySelectorAll('.pie, [data-ocultar-barra]').forEach(function (nodo) {
         observador.observe(nodo);
       });

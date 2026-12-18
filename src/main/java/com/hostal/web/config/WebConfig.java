@@ -1,20 +1,24 @@
 package com.hostal.web.config;
 
 import java.time.Duration;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.servlet.LocaleResolver;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import org.springframework.web.servlet.i18n.AbstractLocaleResolver;
 import org.springframework.web.util.WebUtils;
 
 import com.hostal.web.exception.ReglaException;
@@ -38,6 +42,26 @@ public class WebConfig implements WebMvcConfigurer {
         this.visitas = visitas;
     }
 
+    /** El idioma lo decide la ruta: /en y /fr son la portada en inglés y en francés; lo demás está en español. */
+    @Bean
+    LocaleResolver localeResolver() {
+        return new AbstractLocaleResolver() {
+            @Override
+            public Locale resolveLocale(HttpServletRequest peticion) {
+                return switch (peticion.getRequestURI().substring(peticion.getContextPath().length())) {
+                    case "/en" -> Locale.ENGLISH;
+                    case "/fr" -> Locale.FRENCH;
+                    default -> Locale.of("es");
+                };
+            }
+
+            @Override
+            public void setLocale(HttpServletRequest peticion, HttpServletResponse respuesta, Locale idioma) {
+                throw new UnsupportedOperationException("El idioma lo decide la ruta");
+            }
+        };
+    }
+
     @Override
     public void addViewControllers(ViewControllerRegistry registro) {
         registro.addRedirectViewController("/admin", "/admin/inicio.html");
@@ -47,7 +71,7 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registro) {
         registro.addInterceptor(new FrenoEnvios()).addPathPatterns("/api/reservas", "/api/contacto");
-        registro.addInterceptor(new ContadorVisitas()).addPathPatterns("/", "/reserva", "/sobre-nosotros");
+        registro.addInterceptor(new ContadorVisitas()).addPathPatterns("/", "/en", "/fr", "/reserva", "/sobre-nosotros");
     }
 
     /** Diez envíos por hora y sitio: nadie puede llenar el calendario o el buzón con un programa. */

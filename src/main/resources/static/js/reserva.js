@@ -130,7 +130,7 @@
 
   const formatoNumero = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
   function usd(cantidad) {
-    return formatoNumero.format(cantidad) + ' USD';
+    return formatoNumero.format(cantidad) + ' USD';   // espacio duro: «300 USD» nunca se parte
   }
 
   /* ---------- Disponibilidad y precios ---------- */
@@ -294,7 +294,8 @@
     dialogoTransporte: $('dialogo-transporte'),
     dialogoPrecio: $('dialogo-precio'),
     mensaje: $('dialogo-mensaje'),
-    aceptar: $('boton-aceptar'),
+    aceptar: $('acepto-reglas'),
+    aceptarError: $('acepto-reglas-error'),
     confirmar: $('boton-confirmar'),
     cancelar: $('boton-cancelar'),
     volver: $('volver-arriba'),
@@ -1424,9 +1425,8 @@
     }
     pintarDesglose();
 
-    // "Reservar" se habilita con las fechas elegidas; lo demás se revisa al pulsarlo.
+    // «Reservar» nunca se deshabilita: al pulsarlo, el resumen de errores dice qué falta (fechas incluidas).
     const completa = seleccionCompleta();
-    el.reservar.disabled = !completa;
     el.reservarAyuda.hidden = completa;
     if (completa) {
       el.reservar.removeAttribute('aria-describedby');
@@ -1578,11 +1578,17 @@
       const i = texto.indexOf(': ');
       problemas.push({ campo: campo, texto: i > -1 ? texto.slice(0, i + 2) + texto.charAt(i + 2).toLowerCase() + texto.slice(i + 3) : texto });
     }
+    if (!seleccionCompleta()) {
+      const texto = esPasadia() ? 'Elija el día de la pasadía.' : 'Elija el día de entrada y el de salida.';
+      mostrarErrorCalendario(texto);
+      anotar(el.calendario, (esPasadia() ? 'Fecha: ' : 'Fechas: ') + texto);
+    }
     if (el.personas && !estado.personas) {
       marcarError(el.personas, el.personasError, 'Elija cuántas personas son.');
       anotar(el.personas, 'Personas: elija cuántas personas son.');
     }
-    if (!esPasadia() && !estado.habitaciones) {
+    // Sin fechas no hay habitaciones que elegir: ya lo dice el error de las fechas.
+    if (seleccionCompleta() && !esPasadia() && !estado.habitaciones) {
       const disponible = opcionesHab.filter(function (o) { return !o.input.disabled; })[0];
       const texto = disponible ? 'Elija cuántas habitaciones necesita.'
         : 'En esas fechas no hay ninguna opción para reservar en línea: elija otras fechas o escríbanos.';
@@ -1618,7 +1624,8 @@
       enlace.textContent = problema.texto;
       enlace.addEventListener('click', function (evento) {
         evento.preventDefault();
-        problema.campo.focus({ preventScroll: true });
+        // Las fechas llevan al día activo del calendario (los botones de los días se repintan).
+        (problema.campo === el.calendario ? el.dias.querySelector('button[tabindex="0"]') : problema.campo).focus({ preventScroll: true });
         problema.campo.scrollIntoView({ block: 'center' });
       });
       li.appendChild(enlace);
@@ -1632,8 +1639,8 @@
   /* ---------- Envío y diálogo de las regulaciones de la casa ---------- */
   function anularAceptacion() {
     estado.aceptado = false;
-    el.aceptar.setAttribute('aria-pressed', 'false');
-    el.confirmar.disabled = true;
+    el.aceptar.checked = false;
+    marcarError(el.aceptar, el.aceptarError, '');
     el.mensaje.textContent = '';
   }
 
@@ -1692,10 +1699,8 @@
     evento.preventDefault();
     el.estadoFormulario.textContent = '';
 
-    if (!comprobarFechas() || !seleccionCompleta()) {
-      if (!seleccionCompleta()) {
-        el.estadoFormulario.textContent = esPasadia() ? 'Elija el día de la pasadía.' : 'Elija las fechas de entrada y salida.';
-      }
+    // comprobarFechas() quita la entrada si ya pasó (p. ej., pasó la medianoche) y lo explica.
+    if (seleccionCompleta() && !comprobarFechas()) {
       enfocarDiaActivo();
       return;
     }
@@ -1709,16 +1714,17 @@
     abrirDialogo();
   });
 
-  el.aceptar.addEventListener('click', function () {
-    estado.aceptado = !estado.aceptado;
-    el.aceptar.setAttribute('aria-pressed', String(estado.aceptado));
-    el.confirmar.disabled = !estado.aceptado;
+  el.aceptar.addEventListener('change', function () {
+    estado.aceptado = el.aceptar.checked;
+    if (estado.aceptado) { marcarError(el.aceptar, el.aceptarError, ''); }
     el.mensaje.textContent = '';
   });
 
   el.confirmar.addEventListener('click', function () {
-    // Sin aceptar las regulaciones de la casa no se confirma nada.
+    // Sin aceptar las regulaciones de la casa no se confirma nada: se dice junto a la casilla.
     if (!estado.aceptado) {
+      marcarError(el.aceptar, el.aceptarError, 'Para confirmar, marque la casilla de las regulaciones de la casa.');
+      el.aceptar.focus();
       return;
     }
     // Se repiten las comprobaciones: fecha (por si pasó la medianoche) y datos.
@@ -1847,7 +1853,7 @@
   function terminarEnvio() {
     estado.enviando = false;
     el.confirmar.textContent = 'Confirmar reserva';
-    el.confirmar.disabled = !estado.aceptado;
+    el.confirmar.disabled = false;
     el.cancelar.disabled = false;
     el.dialogo.removeAttribute('aria-busy');
   }

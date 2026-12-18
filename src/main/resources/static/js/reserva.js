@@ -16,6 +16,533 @@
 (function () {
   'use strict';
 
+  /* ---------- Textos en cada idioma ----------
+     El idioma es el de la página (<html lang>, lo decide la ruta: /reserva, /en/reserva, /fr/reserva).
+     Las tres listas tienen las mismas claves; las que llevan datos son funciones. */
+  const TEXTOS = {
+    es: {
+      errorPrefijo: 'Error: ',
+      noches: n => n === 1 ? '1 noche' : `${n} noches`,
+      habitaciones: n => n === 1 ? '1 habitación' : `${n} habitaciones`,
+      personas: n => n === 1 ? '1 persona' : `${n} personas`,
+      pasajeros: n => n === 1 ? '1 pasajero' : `${n} pasajeros`,
+      hora: (h, m) => `${h % 12 || 12}:${m} ${h < 12 ? 'a. m.' : 'p. m.'}`,
+      habCorto: n => `${n} hab`,
+      etiquetaHoy: ', hoy',
+      etiquetaNoDisponible: ', no disponible',
+      etiquetaQuedan: n => n === 1 ? ', queda 1 habitación libre' : `, quedan ${n} habitaciones libres`,
+      etiquetaPasadia: ', día elegido para la pasadía',
+      etiquetaEntrada: ', día de entrada',
+      etiquetaSalida: ', día de salida',
+      etiquetaDentro: ', dentro de la estancia',
+      motivoOcupado: ', ocupado o cerrado',
+      motivoCruza: ', no se puede elegir como salida: hay días ocupados antes',
+      motivoSinPasadia: ', sin pasadía ese día',
+      noPuedeSalir: (f, l) => `No puede salir el ${f}: entre su entrada y ese día hay días ocupados. La salida más tardía posible es el ${l}.`,
+      sinPasadiaEseDia: f => `El ${f} no ofrecemos pasadía. Elija uno de los días que se pueden pulsar.`,
+      ocupadoEseDia: f => `El ${f} está ocupado o cerrado. Elija otro día.`,
+      diaYaNoDisponible: f => `Ese día ya no está disponible. La entrada más temprana es ${f}.`,
+      pasadiaElegida: f => `Pasadía: ${f}.`,
+      horario: h => `Horario: ${h}.`,
+      horarioAConfirmar: 'El horario se lo confirmamos.',
+      entradaElegida: (f, l) => `Entrada: ${f}, a las 10:00. Ahora seleccione el día de salida${l ? ` (como muy tarde el ${l})` : ''}.`,
+      salidaElegida: (f, n) => `Salida: ${f}, a las 10:00. Estancia de ${n}.`,
+      salidaAntes: f => `La salida debe ser posterior a la entrada. Nueva entrada: ${f}. Seleccione el día de salida.`,
+      fechaYaNoDisponible: f => `La fecha elegida ya no está disponible: la más temprana es ${f}. Elija de nuevo las fechas.`,
+      eligeDiaPasadia: 'Elija el día de la pasadía.',
+      seleccioneEntrada: 'Seleccione el día de entrada.',
+      fechasBorradas: 'Se han borrado las fechas.',
+      diaPasadia: 'Día de la pasadía',
+      fechas: 'Fechas',
+      ayudaPasadia: 'Elija un solo día. Solo se pueden pulsar los días en que ofrecemos pasadía.',
+      ayudaFechas: 'La entrada más temprana es mañana. La salida debe ser posterior a la entrada.',
+      leyendaDiaElegido: 'Día elegido',
+      leyendaExtremo: 'Entrada y salida',
+      dia: 'Día',
+      entrada: 'Entrada',
+      continuarDia: 'Para continuar, elija el día.',
+      continuarFechas: 'Para continuar, elija las fechas.',
+      eligeCuantas: 'Elija cuántas',
+      casaAdmite: m => `La casa admite hasta ${m} personas.`,
+      pasadiaAdmite: m => `La pasadía admite hasta ${m} personas.`,
+      siSonMas: m => `Si son más de ${m}, escríbanos y le confirmamos.`,
+      cada24h: p => `${p} cada 24 h`,
+      precioConsultar: 'Precio a consultar por WhatsApp',
+      noHayTantas: 'No hay tantas libres en esas fechas',
+      precioOpcion: (p, t, n) => `${p} cada 24 h · ${t} en total (${n})`,
+      ayudaHabitaciones: 'Elija primero las fechas. Después verá cuántas habitaciones hay libres y el precio de cada opción.',
+      quedanHab: n => n === 1 ? 'En esas fechas queda 1 habitación libre.' : `En esas fechas quedan ${n} habitaciones libres.`,
+      todasLibres: n => `En esas fechas están libres las ${n} habitaciones.`,
+      eligeCuantasUsara: 'Elija cuántas usará su grupo: la casa es solo para ustedes.',
+      sinOpcionEnLinea: 'En esas fechas no hay ninguna opción para reservar en línea. Escríbanos por WhatsApp o elija otras fechas.',
+      trayectoAmbos: 'Llegada y regreso',
+      trayectoIda: 'Solo la llegada',
+      trayectoVuelta: 'Solo el regreso',
+      eligeProvinciaOpcion: 'Elija la provincia',
+      municipio: 'Municipio',
+      opcional: '(opcional)',
+      elDia: f => `el ${f}`,
+      entreDiasMes: (a, b, mes) => `entre el ${a} y el ${b} de ${mes}`,
+      entreFechas: (a, b) => `entre el ${a} y el ${b}`,
+      aeropuerto: 'Aeropuerto José Martí',
+      conVuelo: v => ` (vuelo ${v})`,
+      entreCalles: v => `entre ${v}`,
+      direccionIncompleta: 'dirección sin completar',
+      provinciaSinElegir: 'provincia sin elegir',
+      direccionPorWhatsapp: ' (dirección exacta por WhatsApp)',
+      lugarSinElegir: 'lugar sin elegir',
+      diaSinElegir: 'día sin elegir',
+      no: 'No',
+      llegadaRecogemos: (l, c) => `Llegada: le recogemos en ${l}, ${c}`,
+      regresoLlevamos: (d, c) => `Regreso: le llevamos ${d}, ${c}`,
+      alMismoLugar: 'al mismo lugar',
+      aLugar: l => `a ${l}`,
+      pasajerosSinIndicar: 'pasajeros sin indicar',
+      precioTransporte: p => `Precio: ${p}`,
+      aConfirmar: 'a confirmar',
+      tituloIda: 'Llegada: ¿dónde le recogemos?',
+      tituloVueltaMismo: 'Regreso: le llevamos al mismo lugar donde le recogimos',
+      tituloVuelta: 'Regreso: ¿adónde le llevamos?',
+      preguntaIda: '¿Qué día y a qué hora le recogemos?',
+      preguntaVuelta: '¿Qué día y a qué hora salimos de la casa?',
+      precioTransporteTotal: (p, dos) => `Precio del transporte: ${p}${dos ? ' (dos trayectos)' : ''}.`,
+      precioTransporteAConfirmar: 'Precio del transporte: a confirmar. Se lo decimos por WhatsApp antes de cerrar la reserva.',
+      ayudaTransporte: v => `Le recogemos y le llevamos en ${v}. Se cobra aparte.`,
+      autoConChofer: 'auto con chofer',
+      autoPlazas: n => `El auto tiene ${n} plazas.`,
+      eligeCuantos: 'Elija cuántos',
+      prefijoIda: 'Transporte, llegada: ',
+      prefijoVuelta: 'Transporte, regreso: ',
+      eligeDondeRecogemos: 'Elija dónde le recogemos.',
+      eligeAdondeLlevamos: 'Elija adónde le llevamos.',
+      eligeProvincia: 'Elija la provincia.',
+      escribaMunicipio: 'Escriba el municipio.',
+      escribaDireccion: 'Escriba la calle y el número.',
+      enlaceMapaMal: 'El enlace debe empezar por https:// (cópielo tal cual de la aplicación de mapas) o déjelo vacío.',
+      eligeElDia: l => `Elija el día: ${l}.`,
+      eligeUnDia: l => `Elija un día ${l}.`,
+      eligeDia: 'Elija el día.',
+      diaMasTemprano: f => `El día más temprano es ${f}.`,
+      llegadaEsEntrada: l => `La llegada es el día de entrada: elija ${l}.`,
+      eligeDiaEstancia: l => `Elija un día ${l} (los días de su estancia).`,
+      eligeHora: 'Elija la hora.',
+      prefijoTransporte: 'Transporte: ',
+      indiquePasajeros: m => `Indique cuántos pasajeros viajan (de 1 a ${m}).`,
+      conceptoPasadia: f => `Pasadía · ${f}`,
+      conceptoAlojamiento: n => `Alojamiento · ${n}`,
+      conceptoTransporte: t => `Transporte · ${t}`,
+      eligeDiaPrecio: p => `Elija el día para ver el precio. Pasadía: ${p}.`,
+      precioAConfirmar: 'precio a confirmar',
+      eligeFechasPrecio: 'Elija las fechas para ver el precio total.',
+      eligeHabitaciones: 'Elija las habitaciones',
+      AConfirmar: 'A confirmar',
+      totalSinConfirmar: 'Total (sin lo que falta por confirmar)',
+      total: 'Total',
+      anticipoDe: p => `Anticipo del ${p} % de la casa (negociable)`,
+      notaAConfirmar: 'Lo que aparece «a confirmar» se lo decimos por WhatsApp antes de cerrar la reserva.',
+      precioAConfirmarWhatsapp: 'A confirmar: se lo decimos por WhatsApp.',
+      masAConfirmar: ' más lo que está «a confirmar»',
+      anticipo: (a, p) => `Anticipo: ${a} (${p} % de la casa, negociable).`,
+      sinSeleccionar: 'Sin seleccionar',
+      horarioAConfirmarCorto: ' (horario a confirmar)',
+      sinElegir: 'Sin elegir',
+      pasadiaYaNo: 'La pasadía ya no está disponible. Puede reservar una estancia: seleccione el día de entrada.',
+      transporteQuitado: 'El transporte no se ofrece en esas fechas: lo hemos quitado de su solicitud.',
+      escribaNombre: 'Escriba su nombre y apellidos.',
+      nombreCorto: 'El nombre debe tener al menos 2 caracteres.',
+      nombreLargo: 'El nombre no puede superar los 80 caracteres.',
+      nombreLetras: 'Use solo letras (con tildes o ñ), espacios, guiones o apóstrofos.',
+      escribaCorreo: 'Escriba su correo electrónico.',
+      correoLargo: 'El correo no puede superar los 254 caracteres.',
+      correoForma: 'Revise el correo: debe tener la forma usuario@dominio.com.',
+      escribaTelefono: 'Escriba su número de teléfono.',
+      telefonoCaracteres: 'Use solo números, espacios o guiones, con el signo + opcional al inicio.',
+      telefonoDigitos: n => `El teléfono debe tener entre 8 y 15 dígitos (ahora tiene ${n}).`,
+      eligeEntradaSalida: 'Elija el día de entrada y el de salida.',
+      prefijoFecha: 'Fecha: ',
+      prefijoFechas: 'Fechas: ',
+      eligeCuantasPersonas: 'Elija cuántas personas son.',
+      prefijoPersonas: 'Personas: ',
+      eligeCuantasHab: 'Elija cuántas habitaciones necesita.',
+      sinOpcionCorto: 'En esas fechas no hay ninguna opción para reservar en línea: elija otras fechas o escríbanos.',
+      prefijoHabitaciones: 'Habitaciones: ',
+      datosPorRevisar: n => n === 1 ? 'Hay 1 dato por revisar' : `Hay ${n} datos por revisar`,
+      marqueCasilla: 'Para confirmar, marque la casilla de las regulaciones de la casa.',
+      envioSinRed: 'No hay conexión a internet. Sus datos siguen aquí: cuando vuelva la conexión, pulse «Confirmar reserva» otra vez.',
+      envioTiempo: 'La conexión está muy lenta y no recibimos respuesta. Sus datos siguen aquí: pulse «Confirmar reserva» para intentarlo de nuevo.',
+      envioError: 'No pudimos enviar la solicitud. Sus datos siguen aquí: pulse «Confirmar reserva» para intentarlo de nuevo, o llámenos.',
+      enviando: 'Enviando…',
+      enviandoSolicitud: 'Enviando su solicitud…',
+      fechasOcupadasMientras: 'Mientras completaba la solicitud, otra persona reservó esas fechas. Elija otras: el resto de sus datos sigue aquí.',
+      fechasAcabanOcuparse: 'Las fechas que eligió acaban de ocuparse. Elija otras: el resto de sus datos sigue aquí.',
+      confirmarReserva: 'Confirmar reserva',
+      graciasNombre: n => `¡Gracias, ${n}!`,
+      gracias: '¡Gracias!',
+      tipoPasadia: 'Pasadía (un solo día, sin dormir)',
+      tipoEstancia: 'Estancia',
+      mensajeWhatsapp: (n, p, pers, c) => `Hola, soy ${n}. Acabo de pedir ${p} para ${pers}. Mi código es ${c}.`,
+      pedidoPasadia: f => `una pasadía para el ${f}`,
+      pedidoCasa: (a, b) => `la casa del ${a} al ${b}`,
+      siOfertas: 'Sí, desea recibirlas',
+      llegadaPasadia: h => h ? `El día de la pasadía, la casa es suya en el horario ${h}.` : 'El día de la pasadía, la casa es suya en el horario que le confirmemos.',
+      llegadaEstancia: 'El día de entrada, la casa es suya desde las 10:00 hasta las 10:00 del día de salida.',
+      suSolicitud: 'Su solicitud de reserva',
+      borradorRecuperado: 'Recuperamos lo que había escrito en esta pestaña.',
+      borradorFechasOcupadas: 'Las fechas que eligió ya no están libres: elija otras.',
+      quisoDecir: c => `¿Quiso decir ${c}?`,
+      siCorregir: 'Sí, corregir',
+      sinDisponibilidad: 'No se pudo comprobar qué días están libres. Escríbanos por WhatsApp y le confirmamos la disponibilidad.'
+    },
+    en: {
+      errorPrefijo: 'Error: ',
+      noches: n => n === 1 ? '1 night' : `${n} nights`,
+      habitaciones: n => n === 1 ? '1 bedroom' : `${n} bedrooms`,
+      personas: n => n === 1 ? '1 guest' : `${n} guests`,
+      pasajeros: n => n === 1 ? '1 passenger' : `${n} passengers`,
+      hora: (h, m) => `${h % 12 || 12}:${m} ${h < 12 ? 'a.m.' : 'p.m.'}`,
+      habCorto: n => `${n} rm`,
+      etiquetaHoy: ', today',
+      etiquetaNoDisponible: ', not available',
+      etiquetaQuedan: n => n === 1 ? ', 1 bedroom left' : `, ${n} bedrooms left`,
+      etiquetaPasadia: ', day chosen for the day pass',
+      etiquetaEntrada: ', check-in day',
+      etiquetaSalida: ', check-out day',
+      etiquetaDentro: ', within your stay',
+      motivoOcupado: ', booked or closed',
+      motivoCruza: ', cannot be chosen as check-out: there are booked days before it',
+      motivoSinPasadia: ', no day pass that day',
+      noPuedeSalir: (f, l) => `You cannot check out on ${f}: there are booked days between your check-in and that day. The latest possible check-out is ${l}.`,
+      sinPasadiaEseDia: f => `We do not offer the day pass on ${f}. Choose one of the days you can tap.`,
+      ocupadoEseDia: f => `${f} is booked or closed. Choose another day.`,
+      diaYaNoDisponible: f => `That day is no longer available. The earliest check-in is ${f}.`,
+      pasadiaElegida: f => `Day pass: ${f}.`,
+      horario: h => `Hours: ${h}.`,
+      horarioAConfirmar: 'We will confirm the hours.',
+      entradaElegida: (f, l) => `Check-in: ${f}, at 10:00. Now select your check-out day${l ? ` (${l} at the latest)` : ''}.`,
+      salidaElegida: (f, n) => `Check-out: ${f}, at 10:00. Stay of ${n}.`,
+      salidaAntes: f => `Check-out must be after check-in. New check-in: ${f}. Select your check-out day.`,
+      fechaYaNoDisponible: f => `The date you chose is no longer available: the earliest is ${f}. Please choose your dates again.`,
+      eligeDiaPasadia: 'Choose the day for your day pass.',
+      seleccioneEntrada: 'Select your check-in day.',
+      fechasBorradas: 'Dates cleared.',
+      diaPasadia: 'Day pass date',
+      fechas: 'Dates',
+      ayudaPasadia: 'Choose a single day. You can only tap the days when we offer the day pass.',
+      ayudaFechas: 'The earliest check-in is tomorrow. Check-out must be after check-in.',
+      leyendaDiaElegido: 'Chosen day',
+      leyendaExtremo: 'Check-in and check-out',
+      dia: 'Day',
+      entrada: 'Check-in',
+      continuarDia: 'To continue, choose the day.',
+      continuarFechas: 'To continue, choose your dates.',
+      eligeCuantas: 'Choose how many',
+      casaAdmite: m => `The house sleeps up to ${m} guests.`,
+      pasadiaAdmite: m => `The day pass is for up to ${m} guests.`,
+      siSonMas: m => `If you are more than ${m}, write to us and we will confirm.`,
+      cada24h: p => `${p} per 24 h`,
+      precioConsultar: 'Price on request by WhatsApp',
+      noHayTantas: 'Not that many free on those dates',
+      precioOpcion: (p, t, n) => `${p} per 24 h · ${t} in total (${n})`,
+      ayudaHabitaciones: 'Choose your dates first. Then you will see how many bedrooms are free and the price of each option.',
+      quedanHab: n => n === 1 ? 'On those dates 1 bedroom is free.' : `On those dates ${n} bedrooms are free.`,
+      todasLibres: n => `On those dates all ${n} bedrooms are free.`,
+      eligeCuantasUsara: 'Choose how many your group will use: the house is just for you.',
+      sinOpcionEnLinea: 'There is no option to book online for those dates. Write to us on WhatsApp or choose other dates.',
+      trayectoAmbos: 'Arrival and return',
+      trayectoIda: 'Arrival only',
+      trayectoVuelta: 'Return only',
+      eligeProvinciaOpcion: 'Choose the province',
+      municipio: 'Municipality',
+      opcional: '(optional)',
+      elDia: f => f,
+      entreDiasMes: (a, b, mes) => `between ${mes} ${a} and ${b}`,
+      entreFechas: (a, b) => `between ${a} and ${b}`,
+      aeropuerto: 'José Martí Airport',
+      conVuelo: v => ` (flight ${v})`,
+      entreCalles: v => `between ${v}`,
+      direccionIncompleta: 'address not completed',
+      provinciaSinElegir: 'province not chosen',
+      direccionPorWhatsapp: ' (exact address by WhatsApp)',
+      lugarSinElegir: 'place not chosen',
+      diaSinElegir: 'day not chosen',
+      no: 'No',
+      llegadaRecogemos: (l, c) => `Arrival: we pick you up at ${l}, ${c}`,
+      regresoLlevamos: (d, c) => `Return: we take you ${d}, ${c}`,
+      alMismoLugar: 'back to the same place',
+      aLugar: l => `to ${l}`,
+      pasajerosSinIndicar: 'passengers not given',
+      precioTransporte: p => `Price: ${p}`,
+      aConfirmar: 'to be confirmed',
+      tituloIda: 'Arrival: where do we pick you up?',
+      tituloVueltaMismo: 'Return: we take you back to where we picked you up',
+      tituloVuelta: 'Return: where do we take you?',
+      preguntaIda: 'What day and time do we pick you up?',
+      preguntaVuelta: 'What day and time do we leave the house?',
+      precioTransporteTotal: (p, dos) => `Transport price: ${p}${dos ? ' (two trips)' : ''}.`,
+      precioTransporteAConfirmar: 'Transport price: to be confirmed. We will tell you by WhatsApp before closing the booking.',
+      ayudaTransporte: v => `We pick you up and take you back in ${v}. Charged separately.`,
+      autoConChofer: 'a car with a driver',
+      autoPlazas: n => `The car has ${n} seats.`,
+      eligeCuantos: 'Choose how many',
+      prefijoIda: 'Transport, arrival: ',
+      prefijoVuelta: 'Transport, return: ',
+      eligeDondeRecogemos: 'Choose where we pick you up.',
+      eligeAdondeLlevamos: 'Choose where we take you.',
+      eligeProvincia: 'Choose the province.',
+      escribaMunicipio: 'Enter the municipality.',
+      escribaDireccion: 'Enter the street and number.',
+      enlaceMapaMal: 'The link must start with https:// (copy it exactly from the map app) or leave it empty.',
+      eligeElDia: l => `Choose the day: ${l}.`,
+      eligeUnDia: l => `Choose a day ${l}.`,
+      eligeDia: 'Choose the day.',
+      diaMasTemprano: f => `The earliest day is ${f}.`,
+      llegadaEsEntrada: l => `Arrival is on your check-in day: choose ${l}.`,
+      eligeDiaEstancia: l => `Choose a day ${l} (the days of your stay).`,
+      eligeHora: 'Choose the time.',
+      prefijoTransporte: 'Transport: ',
+      indiquePasajeros: m => `Say how many passengers are travelling (1 to ${m}).`,
+      conceptoPasadia: f => `Day pass · ${f}`,
+      conceptoAlojamiento: n => `Accommodation · ${n}`,
+      conceptoTransporte: t => `Transport · ${t}`,
+      eligeDiaPrecio: p => `Choose the day to see the price. Day pass: ${p}.`,
+      precioAConfirmar: 'price to be confirmed',
+      eligeFechasPrecio: 'Choose your dates to see the total price.',
+      eligeHabitaciones: 'Choose the bedrooms',
+      AConfirmar: 'To be confirmed',
+      totalSinConfirmar: 'Total (excluding what is still to be confirmed)',
+      total: 'Total',
+      anticipoDe: p => `${p} % deposit on the house (negotiable)`,
+      notaAConfirmar: 'We will tell you anything marked “to be confirmed” by WhatsApp before closing the booking.',
+      precioAConfirmarWhatsapp: 'To be confirmed: we will tell you by WhatsApp.',
+      masAConfirmar: ' plus anything “to be confirmed”',
+      anticipo: (a, p) => `Deposit: ${a} (${p} % of the house, negotiable).`,
+      sinSeleccionar: 'Not selected',
+      horarioAConfirmarCorto: ' (hours to be confirmed)',
+      sinElegir: 'Not chosen',
+      pasadiaYaNo: 'The day pass is no longer available. You can book a stay: select your check-in day.',
+      transporteQuitado: 'Transport is not offered on those dates: we have removed it from your request.',
+      escribaNombre: 'Enter your full name.',
+      nombreCorto: 'The name must be at least 2 characters long.',
+      nombreLargo: 'The name cannot be longer than 80 characters.',
+      nombreLetras: 'Use only letters (accents allowed), spaces, hyphens or apostrophes.',
+      escribaCorreo: 'Enter your email address.',
+      correoLargo: 'The email cannot be longer than 254 characters.',
+      correoForma: 'Check the email: it must look like name@domain.com.',
+      escribaTelefono: 'Enter your phone number.',
+      telefonoCaracteres: 'Use only numbers, spaces or hyphens, with an optional + at the start.',
+      telefonoDigitos: n => `The phone number must have 8 to 15 digits (it now has ${n}).`,
+      eligeEntradaSalida: 'Choose your check-in and check-out days.',
+      prefijoFecha: 'Date: ',
+      prefijoFechas: 'Dates: ',
+      eligeCuantasPersonas: 'Choose how many guests you are.',
+      prefijoPersonas: 'Guests: ',
+      eligeCuantasHab: 'Choose how many bedrooms you need.',
+      sinOpcionCorto: 'There is no option to book online for those dates: choose other dates or write to us.',
+      prefijoHabitaciones: 'Bedrooms: ',
+      datosPorRevisar: n => n === 1 ? '1 detail to check' : `${n} details to check`,
+      marqueCasilla: 'To confirm, tick the house rules box.',
+      envioSinRed: 'There is no internet connection. Your details are still here: when the connection is back, tap “Confirm booking” again.',
+      envioTiempo: 'The connection is very slow and we got no reply. Your details are still here: tap “Confirm booking” to try again.',
+      envioError: 'We could not send the request. Your details are still here: tap “Confirm booking” to try again, or call us.',
+      enviando: 'Sending…',
+      enviandoSolicitud: 'Sending your request…',
+      fechasOcupadasMientras: 'While you were filling in the request, someone else booked those dates. Choose others: the rest of your details are still here.',
+      fechasAcabanOcuparse: 'The dates you chose have just been booked. Choose others: the rest of your details are still here.',
+      confirmarReserva: 'Confirm booking',
+      graciasNombre: n => `Thank you, ${n}!`,
+      gracias: 'Thank you!',
+      tipoPasadia: 'Day pass (one day, no overnight stay)',
+      tipoEstancia: 'Stay',
+      mensajeWhatsapp: (n, p, pers, c) => `Hello, I am ${n}. I have just requested ${p} for ${pers}. My code is ${c}.`,
+      pedidoPasadia: f => `a day pass on ${f}`,
+      pedidoCasa: (a, b) => `the house from ${a} to ${b}`,
+      siOfertas: 'Yes, you would like to receive them',
+      llegadaPasadia: h => h ? `On the day of your day pass, the house is yours during the hours ${h}.` : 'On the day of your day pass, the house is yours during the hours we confirm.',
+      llegadaEstancia: 'On check-in day, the house is yours from 10:00 until 10:00 on check-out day.',
+      suSolicitud: 'Your booking request',
+      borradorRecuperado: 'We restored what you had typed in this tab.',
+      borradorFechasOcupadas: 'The dates you chose are no longer free: choose others.',
+      quisoDecir: c => `Did you mean ${c}?`,
+      siCorregir: 'Yes, correct it',
+      sinDisponibilidad: 'We could not check which days are free. Write to us on WhatsApp and we will confirm availability.'
+    },
+    fr: {
+      errorPrefijo: 'Erreur : ',
+      noches: n => n === 1 ? '1 nuit' : `${n} nuits`,
+      habitaciones: n => n === 1 ? '1 chambre' : `${n} chambres`,
+      personas: n => n === 1 ? '1 personne' : `${n} personnes`,
+      pasajeros: n => n === 1 ? '1 passager' : `${n} passagers`,
+      hora: (h, m) => `${h} h ${m}`,
+      habCorto: n => `${n} ch`,
+      etiquetaHoy: ', aujourd’hui',
+      etiquetaNoDisponible: ', indisponible',
+      etiquetaQuedan: n => n === 1 ? ', 1 chambre libre' : `, ${n} chambres libres`,
+      etiquetaPasadia: ', jour choisi pour la journée piscine',
+      etiquetaEntrada: ', jour d’arrivée',
+      etiquetaSalida: ', jour de départ',
+      etiquetaDentro: ', pendant le séjour',
+      motivoOcupado: ', réservé ou fermé',
+      motivoCruza: ', impossible comme départ : il y a des jours réservés avant',
+      motivoSinPasadia: ', pas de journée piscine ce jour-là',
+      noPuedeSalir: (f, l) => `Impossible de partir le ${f} : il y a des jours réservés entre votre arrivée et ce jour-là. Le départ le plus tardif possible est le ${l}.`,
+      sinPasadiaEseDia: f => `Le ${f}, nous ne proposons pas de journée piscine. Choisissez l’un des jours que vous pouvez toucher.`,
+      ocupadoEseDia: f => `Le ${f} est réservé ou fermé. Choisissez un autre jour.`,
+      diaYaNoDisponible: f => `Ce jour n’est plus disponible. L’arrivée la plus proche est le ${f}.`,
+      pasadiaElegida: f => `Journée piscine : ${f}.`,
+      horario: h => `Horaires : ${h}.`,
+      horarioAConfirmar: 'Nous vous confirmerons les horaires.',
+      entradaElegida: (f, l) => `Arrivée : ${f}, à 10 h. Sélectionnez maintenant le jour du départ${l ? ` (au plus tard le ${l})` : ''}.`,
+      salidaElegida: (f, n) => `Départ : ${f}, à 10 h. Séjour de ${n}.`,
+      salidaAntes: f => `Le départ doit être après l’arrivée. Nouvelle arrivée : ${f}. Sélectionnez le jour du départ.`,
+      fechaYaNoDisponible: f => `La date choisie n’est plus disponible : la plus proche est le ${f}. Choisissez à nouveau vos dates.`,
+      eligeDiaPasadia: 'Choisissez le jour de votre journée piscine.',
+      seleccioneEntrada: 'Sélectionnez le jour d’arrivée.',
+      fechasBorradas: 'Dates effacées.',
+      diaPasadia: 'Date de la journée piscine',
+      fechas: 'Dates',
+      ayudaPasadia: 'Choisissez un seul jour. Seuls les jours où nous proposons la journée piscine peuvent être touchés.',
+      ayudaFechas: 'L’arrivée la plus proche est demain. Le départ doit être après l’arrivée.',
+      leyendaDiaElegido: 'Jour choisi',
+      leyendaExtremo: 'Arrivée et départ',
+      dia: 'Jour',
+      entrada: 'Arrivée',
+      continuarDia: 'Pour continuer, choisissez le jour.',
+      continuarFechas: 'Pour continuer, choisissez vos dates.',
+      eligeCuantas: 'Choisissez combien',
+      casaAdmite: m => `La maison accueille jusqu’à ${m} personnes.`,
+      pasadiaAdmite: m => `La journée piscine accueille jusqu’à ${m} personnes.`,
+      siSonMas: m => `Si vous êtes plus de ${m}, écrivez-nous et nous vous confirmerons.`,
+      cada24h: p => `${p} par 24 h`,
+      precioConsultar: 'Prix sur demande par WhatsApp',
+      noHayTantas: 'Pas autant de libres à ces dates',
+      precioOpcion: (p, t, n) => `${p} par 24 h · ${t} au total (${n})`,
+      ayudaHabitaciones: 'Choisissez d’abord vos dates. Vous verrez ensuite combien de chambres sont libres et le prix de chaque option.',
+      quedanHab: n => n === 1 ? 'À ces dates, 1 chambre est libre.' : `À ces dates, ${n} chambres sont libres.`,
+      todasLibres: n => `À ces dates, les ${n} chambres sont libres.`,
+      eligeCuantasUsara: 'Choisissez combien votre groupe en utilisera : la maison est rien que pour vous.',
+      sinOpcionEnLinea: 'Aucune option à réserver en ligne pour ces dates. Écrivez-nous sur WhatsApp ou choisissez d’autres dates.',
+      trayectoAmbos: 'Aller et retour',
+      trayectoIda: 'Aller seulement',
+      trayectoVuelta: 'Retour seulement',
+      eligeProvinciaOpcion: 'Choisissez la province',
+      municipio: 'Commune',
+      opcional: '(facultatif)',
+      elDia: f => `le ${f}`,
+      entreDiasMes: (a, b, mes) => `entre le ${a} et le ${b} ${mes}`,
+      entreFechas: (a, b) => `entre le ${a} et le ${b}`,
+      aeropuerto: 'Aéroport José Martí',
+      conVuelo: v => ` (vol ${v})`,
+      entreCalles: v => `entre ${v}`,
+      direccionIncompleta: 'adresse incomplète',
+      provinciaSinElegir: 'province non choisie',
+      direccionPorWhatsapp: ' (adresse précise par WhatsApp)',
+      lugarSinElegir: 'lieu non choisi',
+      diaSinElegir: 'jour non choisi',
+      no: 'Non',
+      llegadaRecogemos: (l, c) => `Aller : nous venons vous chercher à ${l}, ${c}`,
+      regresoLlevamos: (d, c) => `Retour : nous vous emmenons ${d}, ${c}`,
+      alMismoLugar: 'au même endroit',
+      aLugar: l => `à ${l}`,
+      pasajerosSinIndicar: 'passagers non indiqués',
+      precioTransporte: p => `Prix : ${p}`,
+      aConfirmar: 'à confirmer',
+      tituloIda: 'Aller : où venons-nous vous chercher ?',
+      tituloVueltaMismo: 'Retour : nous vous ramenons là où nous sommes venus vous chercher',
+      tituloVuelta: 'Retour : où vous emmenons-nous ?',
+      preguntaIda: 'Quel jour et à quelle heure venons-nous vous chercher ?',
+      preguntaVuelta: 'Quel jour et à quelle heure partons-nous de la maison ?',
+      precioTransporteTotal: (p, dos) => `Prix du transport : ${p}${dos ? ' (deux trajets)' : ''}.`,
+      precioTransporteAConfirmar: 'Prix du transport : à confirmer. Nous vous le dirons par WhatsApp avant de conclure la réservation.',
+      ayudaTransporte: v => `Nous venons vous chercher et vous raccompagnons en ${v}. Facturé à part.`,
+      autoConChofer: 'voiture avec chauffeur',
+      autoPlazas: n => `La voiture a ${n} places.`,
+      eligeCuantos: 'Choisissez combien',
+      prefijoIda: 'Transport, aller : ',
+      prefijoVuelta: 'Transport, retour : ',
+      eligeDondeRecogemos: 'Choisissez où nous venons vous chercher.',
+      eligeAdondeLlevamos: 'Choisissez où nous vous emmenons.',
+      eligeProvincia: 'Choisissez la province.',
+      escribaMunicipio: 'Indiquez la commune.',
+      escribaDireccion: 'Indiquez la rue et le numéro.',
+      enlaceMapaMal: 'Le lien doit commencer par https:// (copiez-le tel quel depuis l’application de cartes) ou laissez-le vide.',
+      eligeElDia: l => `Choisissez le jour : ${l}.`,
+      eligeUnDia: l => `Choisissez un jour ${l}.`,
+      eligeDia: 'Choisissez le jour.',
+      diaMasTemprano: f => `Le jour le plus proche est le ${f}.`,
+      llegadaEsEntrada: l => `L’aller a lieu le jour de l’arrivée : choisissez ${l}.`,
+      eligeDiaEstancia: l => `Choisissez un jour ${l} (les jours de votre séjour).`,
+      eligeHora: 'Choisissez l’heure.',
+      prefijoTransporte: 'Transport : ',
+      indiquePasajeros: m => `Indiquez combien de passagers voyagent (de 1 à ${m}).`,
+      conceptoPasadia: f => `Journée piscine · ${f}`,
+      conceptoAlojamiento: n => `Hébergement · ${n}`,
+      conceptoTransporte: t => `Transport · ${t}`,
+      eligeDiaPrecio: p => `Choisissez le jour pour voir le prix. Journée piscine : ${p}.`,
+      precioAConfirmar: 'prix à confirmer',
+      eligeFechasPrecio: 'Choisissez vos dates pour voir le prix total.',
+      eligeHabitaciones: 'Choisissez les chambres',
+      AConfirmar: 'À confirmer',
+      totalSinConfirmar: 'Total (hors ce qui reste à confirmer)',
+      total: 'Total',
+      anticipoDe: p => `Acompte de ${p} % sur la maison (négociable)`,
+      notaAConfirmar: 'Ce qui est indiqué « à confirmer », nous vous le dirons par WhatsApp avant de conclure la réservation.',
+      precioAConfirmarWhatsapp: 'À confirmer : nous vous le dirons par WhatsApp.',
+      masAConfirmar: ' plus ce qui est « à confirmer »',
+      anticipo: (a, p) => `Acompte : ${a} (${p} % de la maison, négociable).`,
+      sinSeleccionar: 'À choisir',
+      horarioAConfirmarCorto: ' (horaires à confirmer)',
+      sinElegir: 'À choisir',
+      pasadiaYaNo: 'La journée piscine n’est plus disponible. Vous pouvez réserver un séjour : sélectionnez le jour d’arrivée.',
+      transporteQuitado: 'Le transport n’est pas proposé à ces dates : nous l’avons retiré de votre demande.',
+      escribaNombre: 'Indiquez vos nom et prénom.',
+      nombreCorto: 'Le nom doit comporter au moins 2 caractères.',
+      nombreLargo: 'Le nom ne peut pas dépasser 80 caractères.',
+      nombreLetras: 'Utilisez uniquement des lettres (accents compris), des espaces, des tirets ou des apostrophes.',
+      escribaCorreo: 'Indiquez votre adresse e-mail.',
+      correoLargo: 'L’adresse e-mail ne peut pas dépasser 254 caractères.',
+      correoForma: 'Vérifiez l’adresse e-mail : elle doit avoir la forme nom@domaine.com.',
+      escribaTelefono: 'Indiquez votre numéro de téléphone.',
+      telefonoCaracteres: 'Utilisez uniquement des chiffres, des espaces ou des tirets, avec un + facultatif au début.',
+      telefonoDigitos: n => `Le numéro doit comporter de 8 à 15 chiffres (il en a ${n}).`,
+      eligeEntradaSalida: 'Choisissez les jours d’arrivée et de départ.',
+      prefijoFecha: 'Date : ',
+      prefijoFechas: 'Dates : ',
+      eligeCuantasPersonas: 'Choisissez combien de personnes vous êtes.',
+      prefijoPersonas: 'Personnes : ',
+      eligeCuantasHab: 'Choisissez combien de chambres il vous faut.',
+      sinOpcionCorto: 'Aucune option à réserver en ligne pour ces dates : choisissez d’autres dates ou écrivez-nous.',
+      prefijoHabitaciones: 'Chambres : ',
+      datosPorRevisar: n => n === 1 ? '1 information à vérifier' : `${n} informations à vérifier`,
+      marqueCasilla: 'Pour confirmer, cochez la case du règlement de la maison.',
+      envioSinRed: 'Pas de connexion internet. Vos informations sont toujours là : quand la connexion revient, touchez « Confirmer la réservation » à nouveau.',
+      envioTiempo: 'La connexion est très lente et nous n’avons pas reçu de réponse. Vos informations sont toujours là : touchez « Confirmer la réservation » pour réessayer.',
+      envioError: 'Nous n’avons pas pu envoyer la demande. Vos informations sont toujours là : touchez « Confirmer la réservation » pour réessayer, ou appelez-nous.',
+      enviando: 'Envoi…',
+      enviandoSolicitud: 'Envoi de votre demande…',
+      fechasOcupadasMientras: 'Pendant que vous remplissiez la demande, quelqu’un d’autre a réservé ces dates. Choisissez-en d’autres : le reste de vos informations est toujours là.',
+      fechasAcabanOcuparse: 'Les dates choisies viennent d’être réservées. Choisissez-en d’autres : le reste de vos informations est toujours là.',
+      confirmarReserva: 'Confirmer la réservation',
+      graciasNombre: n => `Merci, ${n} !`,
+      gracias: 'Merci !',
+      tipoPasadia: 'Journée piscine (une journée, sans nuitée)',
+      tipoEstancia: 'Séjour',
+      mensajeWhatsapp: (n, p, pers, c) => `Bonjour, je suis ${n}. Je viens de demander ${p} pour ${pers}. Mon code est ${c}.`,
+      pedidoPasadia: f => `une journée piscine le ${f}`,
+      pedidoCasa: (a, b) => `la maison du ${a} au ${b}`,
+      siOfertas: 'Oui, vous souhaitez les recevoir',
+      llegadaPasadia: h => h ? `Le jour de la journée piscine, la maison est à vous aux horaires ${h}.` : 'Le jour de la journée piscine, la maison est à vous aux horaires que nous vous confirmerons.',
+      llegadaEstancia: 'Le jour de l’arrivée, la maison est à vous de 10 h jusqu’à 10 h le jour du départ.',
+      suSolicitud: 'Votre demande de réservation',
+      borradorRecuperado: 'Nous avons récupéré ce que vous aviez saisi dans cet onglet.',
+      borradorFechasOcupadas: 'Les dates choisies ne sont plus libres : choisissez-en d’autres.',
+      quisoDecir: c => `Vouliez-vous dire ${c} ?`,
+      siCorregir: 'Oui, corriger',
+      sinDisponibilidad: 'Impossible de vérifier quels jours sont libres. Écrivez-nous sur WhatsApp et nous vous confirmerons la disponibilité.'
+    }
+  };
+  const IDIOMA = TEXTOS[document.documentElement.lang] ? document.documentElement.lang : 'es';
+  const T = TEXTOS[IDIOMA];
+
 
   /* ---------- Fechas ----------
      Cada día se representa con un número entero: días transcurridos desde el
@@ -26,9 +553,6 @@
      - restar dos días da siempre un número exacto, aunque entre medias haya un
        cambio de horario, porque UTC no tiene horario de verano;
      - fin de mes y fin de año los resuelve Date.UTC (p. ej. 31 dic + 1 = 1 ene). */
-  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
-    'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  const DIAS_SEMANA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   const MS_POR_DIA = 86400000;
 
   const formatoHabana = (function () {
@@ -88,30 +612,28 @@
     return (partes(numero).semana + 6) % 7;
   }
 
+  /* Fecha en palabras en el idioma de la página. El número de día ya es UTC: se formatea en UTC. */
+  function fecha(numero, opciones) {
+    return new Date(numero * MS_POR_DIA).toLocaleDateString(IDIOMA, Object.assign({ timeZone: 'UTC' }, opciones));
+  }
+
+  /* "sábado, 19 de diciembre de 2026" */
   function textoFecha(numero) {
-    const p = partes(numero);
-    return DIAS_SEMANA[p.semana] + ', ' + p.dia + ' de ' + MESES[p.mes] + ' de ' + p.anio;
+    return fecha(numero, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   }
 
   /* "19 de diciembre" (+ " de 2027" si no es el año en curso): para los mensajes de error. */
   function textoFechaSinSemana(numero) {
-    const p = partes(numero);
-    return p.dia + ' de ' + MESES[p.mes] + (p.anio !== partes(hoy()).anio ? ' de ' + p.anio : '');
+    return fecha(numero, { day: 'numeric', month: 'long', year: partes(numero).anio !== partes(hoy()).anio ? 'numeric' : undefined });
   }
 
-  /* "sábado 5 de diciembre" (sin año): para líneas cortas del resumen. */
+  /* "sábado, 5 de diciembre" (sin año): para líneas cortas del resumen. */
   function textoFechaCorta(numero) {
-    const p = partes(numero);
-    return DIAS_SEMANA[p.semana] + ' ' + p.dia + ' de ' + MESES[p.mes];
+    return fecha(numero, { weekday: 'long', day: 'numeric', month: 'long' });
   }
 
-  function textoNoches(cantidad) {
-    return cantidad + (cantidad === 1 ? ' noche' : ' noches');
-  }
-
-  function textoHabitaciones(cantidad) {
-    return cantidad + (cantidad === 1 ? ' habitación' : ' habitaciones');
-  }
+  const textoNoches = T.noches;
+  const textoHabitaciones = T.habitaciones;
 
   function dos(n) {
     return (n < 10 ? '0' : '') + n;
@@ -128,7 +650,7 @@
     return m ? numeroDeDia(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : NaN;
   }
 
-  const formatoNumero = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
+  const formatoNumero = new Intl.NumberFormat(IDIOMA, { maximumFractionDigits: 2 });
   function usd(cantidad) {
     return formatoNumero.format(cantidad) + ' USD';   // espacio duro: «300 USD» nunca se parte
   }
@@ -370,7 +892,7 @@
     if (texto) {
       const prefijo = document.createElement('span');
       prefijo.className = 'solo-lectores';
-      prefijo.textContent = 'Error: ';
+      prefijo.textContent = T.errorPrefijo;
       nodo.appendChild(prefijo);
       nodo.appendChild(document.createTextNode(texto));
     }
@@ -378,11 +900,7 @@
   }
 
   /* ---------- Calendario ---------- */
-  const MOTIVOS = {
-    ocupado: ', ocupado o cerrado',
-    cruza: ', no se puede elegir como salida: hay días ocupados antes',
-    'sin-pasadia': ', sin pasadía ese día'
-  };
+  const MOTIVOS = { ocupado: T.motivoOcupado, cruza: T.motivoCruza, 'sin-pasadia': T.motivoSinPasadia };
 
   function pintarCalendario(enfocar) {
     const diaHoy = hoy();
@@ -397,7 +915,8 @@
     const limite = eligiendoSalida ? limiteSalida(estado.entrada) : null;
     estado.hoyPintado = diaHoy;
 
-    el.titulo.textContent = MESES[mes].charAt(0).toUpperCase() + MESES[mes].slice(1) + ' de ' + anio;
+    const tituloMes = fecha(primero, { month: 'long', year: 'numeric' });
+    el.titulo.textContent = tituloMes.charAt(0).toUpperCase() + tituloMes.slice(1);
     // No tiene sentido ir a meses anteriores al primer día reservable.
     el.anterior.disabled = anio < mesPrimerDia.anio || (anio === mesPrimerDia.anio && mes <= mesPrimerDia.mes);
     el.siguiente.disabled = false;
@@ -438,7 +957,7 @@
       if (dia === diaHoy) {
         boton.classList.add('es-hoy');
         boton.setAttribute('aria-current', 'date');
-        etiqueta += ', hoy';
+        etiqueta += T.etiquetaHoy;
       }
 
       // Días que no se pueden elegir. Los pasados quedan deshabilitados; los futuros no
@@ -446,7 +965,7 @@
       let motivo = '';
       if (dia < primerDia) {
         boton.disabled = true;
-        etiqueta += ', no disponible';
+        etiqueta += T.etiquetaNoDisponible;
       } else if (pasadia) {
         if (!nocheLibre(dia)) { motivo = 'ocupado'; }
         else if (!pasadiaPosible(dia)) { motivo = 'sin-pasadia'; }
@@ -468,25 +987,25 @@
         const nota = document.createElement('span');
         nota.className = 'dia-nota';
         nota.setAttribute('aria-hidden', 'true');
-        nota.textContent = hab + ' hab';
+        nota.textContent = T.habCorto(hab);
         boton.appendChild(nota);
-        etiqueta += ', quedan ' + textoHabitaciones(hab) + ' libres';
+        etiqueta += T.etiquetaQuedan(hab);
       }
 
       if (pasadia) {
         if (dia === estado.entrada) {
           boton.classList.add('es-entrada');
-          etiqueta += ', día elegido para la pasadía';
+          etiqueta += T.etiquetaPasadia;
         }
       } else if (dia === estado.entrada) {
         boton.classList.add('es-entrada');
-        etiqueta += ', día de entrada';
+        etiqueta += T.etiquetaEntrada;
       } else if (dia === estado.salida) {
         boton.classList.add('es-salida');
-        etiqueta += ', día de salida';
+        etiqueta += T.etiquetaSalida;
       } else if (seleccionCompleta() && dia > estado.entrada && dia < estado.salida) {
         boton.classList.add('en-rango');
-        etiqueta += ', dentro de la estancia';
+        etiqueta += T.etiquetaDentro;
       }
       boton.setAttribute('aria-label', etiqueta);
       celda.appendChild(boton);
@@ -516,12 +1035,11 @@
   /* Al pulsar un día no disponible se explica por qué (en vez de no hacer nada). */
   function explicar(dia, motivo) {
     if (motivo === 'cruza') {
-      anunciar('No puede salir el ' + textoFecha(dia) + ': entre su entrada y ese día hay días ocupados. ' +
-        'La salida más tardía posible es el ' + textoFecha(limiteSalida(estado.entrada)) + '.');
+      anunciar(T.noPuedeSalir(textoFecha(dia), textoFecha(limiteSalida(estado.entrada))));
     } else if (motivo === 'sin-pasadia') {
-      anunciar('El ' + textoFecha(dia) + ' no ofrecemos pasadía. Elija uno de los días que se pueden pulsar.');
+      anunciar(T.sinPasadiaEseDia(textoFecha(dia)));
     } else {
-      anunciar('El ' + textoFecha(dia) + ' está ocupado o cerrado. Elija otro día.');
+      anunciar(T.ocupadoEseDia(textoFecha(dia)));
     }
   }
 
@@ -533,29 +1051,25 @@
     if (dia < primerDia) {
       // Pasó la medianoche con la página abierta: se repinta con los días correctos.
       pintarCalendario(true);
-      anunciar('Ese día ya no está disponible. La entrada más temprana es ' + textoFecha(primerDia) + '.');
+      anunciar(T.diaYaNoDisponible(textoFecha(primerDia)));
       return;
     }
     mostrarErrorCalendario('');
     if (esPasadia()) {
       estado.entrada = dia;
       estado.salida = dia + 1;
-      anunciar('Pasadía: ' + textoFecha(dia) + '.' +
-        (CONFIG.pasadia.horario ? ' Horario: ' + CONFIG.pasadia.horario + '.' : ' El horario se lo confirmamos.'));
+      anunciar(T.pasadiaElegida(textoFecha(dia)) + ' ' + fraseHorario());
     } else if (estado.entrada === null || estado.salida !== null) {
       estado.entrada = dia;
       estado.salida = null;
       const limite = limiteSalida(dia);
-      anunciar('Entrada: ' + textoFecha(dia) + ', a las 10:00. Ahora seleccione el día de salida' +
-        (limite - dia <= 31 ? ' (como muy tarde el ' + textoFecha(limite) + ')' : '') + '.');
+      anunciar(T.entradaElegida(textoFecha(dia), limite - dia <= 31 ? textoFecha(limite) : null));
     } else if (dia > estado.entrada) {
       estado.salida = dia;
-      anunciar('Salida: ' + textoFecha(dia) + ', a las 10:00. Estancia de ' +
-        textoNoches(estado.salida - estado.entrada) + '.');
+      anunciar(T.salidaElegida(textoFecha(dia), textoNoches(estado.salida - estado.entrada)));
     } else {
       estado.entrada = dia;
-      anunciar('La salida debe ser posterior a la entrada. Nueva entrada: ' + textoFecha(dia) +
-        '. Seleccione el día de salida.');
+      anunciar(T.salidaAntes(textoFecha(dia)));
     }
     estado.foco = dia;
     anularAceptacion(); // cambiar las fechas anula la aceptación de las regulaciones
@@ -576,9 +1090,8 @@
       anularAceptacion();
       actualizarTodo();
       pintarCalendario(false);
-      mostrarErrorCalendario('La fecha elegida ya no está disponible: la más temprana es ' +
-        textoFecha(primerDia) + '. Elija de nuevo las fechas.');
-      anunciar(esPasadia() ? 'Elija el día de la pasadía.' : 'Seleccione el día de entrada.');
+      mostrarErrorCalendario(T.fechaYaNoDisponible(textoFecha(primerDia)));
+      anunciar(esPasadia() ? T.eligeDiaPasadia : T.seleccioneEntrada);
       return false;
     }
     if (estado.hoyPintado !== hoy()) {
@@ -647,7 +1160,7 @@
     mostrarErrorCalendario('');
     actualizarTodo();
     pintarCalendario(false);
-    anunciar('Se han borrado las fechas. ' + (esPasadia() ? 'Elija el día de la pasadía.' : 'Seleccione el día de entrada.'));
+    anunciar(T.fechasBorradas + ' ' + (esPasadia() ? T.eligeDiaPasadia : T.seleccioneEntrada));
     // "Borrar fechas" queda deshabilitado: el foco pasa al calendario.
     enfocarDiaActivo();
   });
@@ -683,23 +1196,20 @@
         }
       }
     }
-    el.fechasTitulo.textContent = pasadia ? 'Día de la pasadía' : 'Fechas';
-    el.fechasAyuda.textContent = pasadia
-      ? 'Elija un solo día. Solo se pueden pulsar los días en que ofrecemos pasadía. ' +
-        (CONFIG.pasadia.horario ? 'Horario: ' + CONFIG.pasadia.horario + '.' : 'El horario se lo confirmamos.')
-      : 'La entrada más temprana es mañana. La salida debe ser posterior a la entrada.';
-    el.leyendaExtremo.textContent = pasadia ? 'Día elegido' : 'Entrada y salida';
+    el.fechasTitulo.textContent = pasadia ? T.diaPasadia : T.fechas;
+    el.fechasAyuda.textContent = pasadia ? T.ayudaPasadia + ' ' + fraseHorario() : T.ayudaFechas;
+    el.leyendaExtremo.textContent = pasadia ? T.leyendaDiaElegido : T.leyendaExtremo;
     el.leyendaRango.hidden = pasadia;
     el.leyendaPocas.hidden = pasadia;
-    el.seleccionEntradaEtiqueta.textContent = pasadia ? 'Día' : 'Entrada';
+    el.seleccionEntradaEtiqueta.textContent = pasadia ? T.dia : T.entrada;
     el.seleccionSalidaFila.hidden = pasadia;
-    el.reservarAyuda.textContent = pasadia ? 'Para continuar, elija el día.' : 'Para continuar, elija las fechas.';
+    el.reservarAyuda.textContent = pasadia ? T.continuarDia : T.continuarFechas;
     rellenarPersonas();
     anularAceptacion();
     mostrarErrorCalendario('');
     actualizarTodo();
     pintarCalendario(false);
-    anunciar(pasadia ? 'Elija el día de la pasadía.' : 'Seleccione el día de entrada.');
+    anunciar(pasadia ? T.eligeDiaPasadia : T.seleccioneEntrada);
   }
 
   if (el.grupoTipo) {
@@ -719,8 +1229,10 @@
     return CONFIG.maxHuespedes || 6;
   }
 
-  function textoPersonas(n) {
-    return n + (n === 1 ? ' persona' : ' personas');
+  const textoPersonas = T.personas;
+
+  function fraseHorario() {
+    return CONFIG.pasadia.horario ? T.horario(CONFIG.pasadia.horario) : T.horarioAConfirmar;
   }
 
   function rellenarPersonas() {
@@ -729,7 +1241,7 @@
     el.personas.textContent = '';
     const vacia = document.createElement('option');
     vacia.value = '';
-    vacia.textContent = 'Elija cuántas';
+    vacia.textContent = T.eligeCuantas;
     el.personas.appendChild(vacia);
     for (let i = 1; i <= max; i++) {
       const opcion = document.createElement('option');
@@ -739,9 +1251,8 @@
     }
     if (estado.personas !== null && estado.personas > max) { estado.personas = null; }
     el.personas.value = estado.personas !== null ? String(estado.personas) : '';
-    el.personasAyuda.textContent = !esPasadia() ? 'La casa admite hasta ' + max + ' personas.'
-      : (precioValido(CONFIG.pasadia.maxPersonas) ? 'La pasadía admite hasta ' + max + ' personas.'
-        : 'Si son más de ' + max + ', escríbanos y le confirmamos.');
+    el.personasAyuda.textContent = !esPasadia() ? T.casaAdmite(max)
+      : (precioValido(CONFIG.pasadia.maxPersonas) ? T.pasadiaAdmite(max) : T.siSonMas(max));
   }
 
   function proponerPasajeros() {
@@ -806,14 +1317,14 @@
       let vale = false;
       let detalle;
       if (max === null) {
-        detalle = precio !== null ? usd(precio) + ' cada 24 h' : 'Precio a consultar por WhatsApp';
+        detalle = precio !== null ? T.cada24h(usd(precio)) : T.precioConsultar;
       } else if (o.k > max) {
-        detalle = 'No hay tantas libres en esas fechas';
+        detalle = T.noHayTantas;
       } else if (precio === null) {
-        detalle = 'Precio a consultar por WhatsApp';
+        detalle = T.precioConsultar;
       } else {
         vale = true;
-        detalle = usd(precio) + ' cada 24 h · ' + usd(precio * n) + ' en total (' + textoNoches(n) + ')';
+        detalle = T.precioOpcion(usd(precio), usd(precio * n), textoNoches(n));
       }
       o.input.disabled = !vale;
       o.label.classList.toggle('eleccion-inactiva', !vale);
@@ -829,16 +1340,12 @@
     opcionesHab.forEach(function (o) { o.input.checked = o.k === estado.habitaciones; });
 
     if (max === null) {
-      el.habAyuda.textContent = 'Elija primero las fechas. Después verá cuántas habitaciones hay libres y el precio de cada opción.';
+      el.habAyuda.textContent = T.ayudaHabitaciones;
     } else {
-      el.habAyuda.textContent = (max < TOTAL_HAB
-        ? 'En esas fechas quedan ' + textoHabitaciones(max) + ' libres.'
-        : 'En esas fechas están libres las ' + TOTAL_HAB + ' habitaciones.') +
-        ' Elija cuántas usará su grupo: la casa es solo para ustedes.';
+      el.habAyuda.textContent = (max < TOTAL_HAB ? T.quedanHab(max) : T.todasLibres(TOTAL_HAB)) + ' ' + T.eligeCuantasUsara;
     }
     if (max !== null && !validas.length) {
-      escribirError(el.habError, 'En esas fechas no hay ninguna opción para reservar en línea. ' +
-        'Escríbanos por WhatsApp o elija otras fechas.');
+      escribirError(el.habError, T.sinOpcionEnLinea);
     } else if (estado.habitaciones !== null || max === null) {
       escribirError(el.habError, '');
     }
@@ -857,19 +1364,16 @@
      Opcional y paso a paso: ¿lo necesita? → trayecto → dónde (aeropuerto, dirección
      exacta o solo la provincia) → día y hora → pasajeros. El precio es por trayecto y
      sale de la configuración; si no está fijado, «a confirmar». */
-  const TRAYECTOS = { ambos: 'Llegada y regreso', ida: 'Solo la llegada', vuelta: 'Solo el regreso' };
+  const TRAYECTOS = { ambos: T.trayectoAmbos, ida: T.trayectoIda, vuelta: T.trayectoVuelta };
   const tramos = {};
   let pasajerosEditados = false;   // el cliente eligió los pasajeros a mano: ya no se proponen
   // Hora propuesta para recoger y para salir. [PENDIENTE: confirmar con el dueño las horas por defecto]
   const HORA_POR_DEFECTO = { ida: '09:00', vuelta: '09:00' };
 
-  /* '09:00' → '9:00 a. m.'; '12:30' → '12:30 p. m.'; '21:00' → '9:00 p. m.' */
+  /* '09:00' → '9:00 a. m.' (es), '9:00 a.m.' (en), '9 h 00' (fr). */
   function textoHora(valor) {
     const m = /^(\d{2}):(\d{2})$/.exec(valor || '');
-    if (!m) { return ''; }
-    const h = Number(m[1]);
-    const h12 = h % 12 === 0 ? 12 : h % 12;
-    return h12 + ':' + m[2] + (h < 12 ? ' a. m.' : ' p. m.');
+    return m ? T.hora(Number(m[1]), m[2]) : '';
   }
 
   /* Medias horas de 06:00 a 22:00: el valor en 24 h ('09:00'), el texto en 12 h ('9:00 a. m.'). */
@@ -907,7 +1411,7 @@
     const provincia = $(clave + '-provincia');
     const vacia = document.createElement('option');
     vacia.value = '';
-    vacia.textContent = 'Elija la provincia';
+    vacia.textContent = T.eligeProvinciaOpcion;
     provincia.appendChild(vacia);
     (CONFIG.transporte.provincias || []).forEach(function (nombre) {
       const opcion = document.createElement('option');
@@ -1001,11 +1505,11 @@
     t.raiz.querySelectorAll('[data-si]').forEach(function (campo) {
       campo.hidden = !conLugar || campo.getAttribute('data-si').split(' ').indexOf(lugar) === -1;
     });
-    t.municipioEtiqueta.textContent = 'Municipio';
+    t.municipioEtiqueta.textContent = T.municipio;
     if (lugar === 'provincia') {
       const opcional = document.createElement('span');
       opcional.className = 'opcional';
-      opcional.textContent = ' (opcional)';
+      opcional.textContent = ' ' + T.opcional;
       t.municipioEtiqueta.appendChild(opcional);
     }
     actualizarEnlaceMapa(t);
@@ -1060,12 +1564,12 @@
 
   /* "el 19 de diciembre" o "entre el 19 y el 21 de diciembre": para los mensajes de error. */
   function textoLimites(lim) {
-    if (lim.min === lim.max) { return 'el ' + textoFechaSinSemana(lim.min); }
+    if (lim.min === lim.max) { return T.elDia(textoFechaSinSemana(lim.min)); }
     const a = partes(lim.min);
     const b = partes(lim.max);
     return a.mes === b.mes && a.anio === b.anio
-      ? 'entre el ' + a.dia + ' y el ' + b.dia + ' de ' + MESES[b.mes]
-      : 'entre el ' + textoFechaSinSemana(lim.min) + ' y el ' + textoFechaSinSemana(lim.max);
+      ? T.entreDiasMes(a.dia, b.dia, fecha(lim.max, { month: 'long' }))
+      : T.entreFechas(textoFechaSinSemana(lim.min), textoFechaSinSemana(lim.max));
   }
 
   function precioLugar(t) {
@@ -1101,38 +1605,38 @@
   function textoLugar(t) {
     const lugar = lugarDe(t);
     if (lugar === 'aeropuerto') {
-      return 'Aeropuerto José Martí' + (t.vuelo.value.trim() ? ' (vuelo ' + t.vuelo.value.trim() + ')' : '');
+      return T.aeropuerto + (t.vuelo.value.trim() ? T.conVuelo(t.vuelo.value.trim()) : '');
     }
     if (lugar === 'direccion') {
-      return [t.direccion.value.trim(), t.entre.value.trim() ? 'entre ' + t.entre.value.trim() : '',
-        t.municipio.value.trim(), t.provincia.value].filter(Boolean).join(', ') || 'dirección sin completar';
+      return [t.direccion.value.trim(), t.entre.value.trim() ? T.entreCalles(t.entre.value.trim()) : '',
+        t.municipio.value.trim(), t.provincia.value].filter(Boolean).join(', ') || T.direccionIncompleta;
     }
     if (lugar === 'provincia') {
       return (t.municipio.value.trim() ? t.municipio.value.trim() + ', ' : '') +
-        (t.provincia.value || 'provincia sin elegir') + ' (dirección exacta por WhatsApp)';
+        (t.provincia.value || T.provinciaSinElegir) + T.direccionPorWhatsapp;
     }
-    return 'lugar sin elegir';
+    return T.lugarSinElegir;
   }
 
   function textoCuando(t) {
     const dia = deISO(t.fecha.value);
-    return (isNaN(dia) ? 'día sin elegir' : textoFechaCorta(dia)) + (t.hora.value ? ', ' + textoHora(t.hora.value) : '');
+    return (isNaN(dia) ? T.diaSinElegir : textoFechaCorta(dia)) + (t.hora.value ? ', ' + textoHora(t.hora.value) : '');
   }
 
   /* Texto completo para el diálogo y la confirmación. */
   function textoTransporte() {
     const tr = calcularTransporte();
     if (!tr) {
-      return 'No';
+      return T.no;
     }
     const partesTexto = tr.tramos.map(function (x) {
       if (x.clave === 'ida') {
-        return 'Llegada: le recogemos en ' + textoLugar(x.datos) + ', ' + textoCuando(x.datos);
+        return T.llegadaRecogemos(textoLugar(x.datos), textoCuando(x.datos));
       }
-      return 'Regreso: le llevamos ' + (mismoLugar() ? 'al mismo lugar' : 'a ' + textoLugar(x.datos)) + ', ' + textoCuando(x.datos);
+      return T.regresoLlevamos(mismoLugar() ? T.alMismoLugar : T.aLugar(textoLugar(x.datos)), textoCuando(x.datos));
     });
-    partesTexto.push((tr.pasajeros ? tr.pasajeros + (tr.pasajeros === 1 ? ' pasajero' : ' pasajeros') : 'pasajeros sin indicar') +
-      '. Precio: ' + (tr.precio !== null ? usd(tr.precio) : 'a confirmar'));
+    partesTexto.push((tr.pasajeros ? T.pasajeros(tr.pasajeros) : T.pasajerosSinIndicar) +
+      '. ' + T.precioTransporte(tr.precio !== null ? usd(tr.precio) : T.aConfirmar));
     return partesTexto.join('. ') + '.';
   }
 
@@ -1150,10 +1654,10 @@
     el.tramoIda.hidden = !conIda;
     el.tramoVuelta.hidden = !conVuelta;
     el.mismoLugarCasilla.hidden = !(conIda && conVuelta);
-    tramos.ida.titulo.textContent = 'Llegada: ¿dónde le recogemos?';
-    tramos.vuelta.titulo.textContent = mismo ? 'Regreso: le llevamos al mismo lugar donde le recogimos' : 'Regreso: ¿adónde le llevamos?';
-    tramos.ida.pregunta.textContent = '¿Qué día y a qué hora le recogemos?';
-    tramos.vuelta.pregunta.textContent = '¿Qué día y a qué hora salimos de la casa?';
+    tramos.ida.titulo.textContent = T.tituloIda;
+    tramos.vuelta.titulo.textContent = mismo ? T.tituloVueltaMismo : T.tituloVuelta;
+    tramos.ida.pregunta.textContent = T.preguntaIda;
+    tramos.vuelta.pregunta.textContent = T.preguntaVuelta;
     actualizarTramo(tramos.ida, true);
     actualizarTramo(tramos.vuelta, !mismo);
     ponerFechasTransporte();
@@ -1164,8 +1668,8 @@
     }
     const viajes = tr.tramos.length;
     el.transportePrecio.textContent = tr.precio !== null
-      ? 'Precio del transporte: ' + usd(tr.precio) + (viajes === 2 ? ' (dos trayectos).' : '.')
-      : 'Precio del transporte: a confirmar. Se lo decimos por WhatsApp antes de cerrar la reserva.';
+      ? T.precioTransporteTotal(usd(tr.precio), viajes === 2)
+      : T.precioTransporteAConfirmar;
   }
 
   function prepararTransporte() {
@@ -1175,17 +1679,17 @@
     tramos.ida = crearTramo('ida', el.tramoIda);
     tramos.vuelta = crearTramo('vuelta', el.tramoVuelta);
     const plazas = CONFIG.transporte.plazas || 7;
-    el.transporteAyuda.textContent = 'Le recogemos y le llevamos en ' + (CONFIG.transporte.vehiculo || 'auto con chofer') +
-      '. Se cobra aparte.';
-    el.pasajerosAyuda.textContent = 'El auto tiene ' + plazas + ' plazas.';
+    // El vehículo lo escribe el dueño en español: en inglés y francés se dice con el texto de la página.
+    el.transporteAyuda.textContent = T.ayudaTransporte((IDIOMA === 'es' && CONFIG.transporte.vehiculo) || T.autoConChofer);
+    el.pasajerosAyuda.textContent = T.autoPlazas(plazas);
     const vacia = document.createElement('option');
     vacia.value = '';
-    vacia.textContent = 'Elija cuántos';
+    vacia.textContent = T.eligeCuantos;
     el.pasajeros.appendChild(vacia);
     for (let i = 1; i <= plazas; i++) {
       const opcion = document.createElement('option');
       opcion.value = String(i);
-      opcion.textContent = i + (i === 1 ? ' pasajero' : ' pasajeros');
+      opcion.textContent = T.pasajeros(i);
       el.pasajeros.appendChild(opcion);
     }
     el.pasajeros.addEventListener('change', function () { pasajerosEditados = Boolean(el.pasajeros.value); });
@@ -1247,11 +1751,11 @@
     const minimo = primerDiaReservable();
     lista.forEach(function (x) {
       const t = x.t;
-      prefijo = t === tramos.ida ? 'Transporte, llegada: ' : 'Transporte, regreso: ';
+      prefijo = t === tramos.ida ? T.prefijoIda : T.prefijoVuelta;
       if (x.conLugar) {
         const lugar = lugarDe(t);
         if (!lugar) {
-          const texto = x.t === tramos.ida ? 'Elija dónde le recogemos.' : 'Elija adónde le llevamos.';
+          const texto = x.t === tramos.ida ? T.eligeDondeRecogemos : T.eligeAdondeLlevamos;
           escribirError(t.lugarError, texto);
           const opcion = t.raiz.querySelector('input[name="' + t.clave + '-lugar"]');
           if (anotar) { anotar(opcion, prefijo + texto); }
@@ -1260,14 +1764,14 @@
           escribirError(t.lugarError, '');
         }
         if (lugar === 'direccion' || lugar === 'provincia') {
-          if (!t.provincia.value) { fallo(t.provincia, t.provinciaError, 'Elija la provincia.'); }
+          if (!t.provincia.value) { fallo(t.provincia, t.provinciaError, T.eligeProvincia); }
         }
         if (lugar === 'direccion') {
-          if (t.municipio.value.trim().length < 2) { fallo(t.municipio, t.municipioError, 'Escriba el municipio.'); }
-          if (t.direccion.value.trim().length < 3) { fallo(t.direccion, t.direccionError, 'Escriba la calle y el número.'); }
+          if (t.municipio.value.trim().length < 2) { fallo(t.municipio, t.municipioError, T.escribaMunicipio); }
+          if (t.direccion.value.trim().length < 3) { fallo(t.direccion, t.direccionError, T.escribaDireccion); }
           const mapa = t.mapa.value.trim();
           if (mapa && !RE_URL.test(mapa)) {
-            fallo(t.mapa, t.mapaError, 'El enlace debe empezar por https:// (cópielo tal cual de la aplicación de mapas) o déjelo vacío.');
+            fallo(t.mapa, t.mapaError, T.enlaceMapaMal);
           }
         }
       }
@@ -1275,18 +1779,18 @@
       const dia = deISO(t.fecha.value);
       const lim = limitesTramo(t);
       if (isNaN(dia)) {
-        fallo(t.fecha, t.fechaError, lim ? 'Elija ' + (lim.min === lim.max ? 'el día: ' : 'un día ') + textoLimites(lim) + '.' : 'Elija el día.');
+        fallo(t.fecha, t.fechaError, lim ? (lim.min === lim.max ? T.eligeElDia : T.eligeUnDia)(textoLimites(lim)) : T.eligeDia);
       } else if (dia < minimo) {
-        fallo(t.fecha, t.fechaError, 'El día más temprano es ' + textoFecha(minimo) + '.');
+        fallo(t.fecha, t.fechaError, T.diaMasTemprano(textoFecha(minimo)));
       } else if (lim && (dia < lim.min || dia > lim.max)) {
         fallo(t.fecha, t.fechaError, lim.min === lim.max
-          ? 'La llegada es el día de entrada: elija ' + textoLimites(lim) + '.'
-          : 'Elija un día ' + textoLimites(lim) + ' (los días de su estancia).');
+          ? T.llegadaEsEntrada(textoLimites(lim))
+          : T.eligeDiaEstancia(textoLimites(lim)));
       }
-      if (!t.hora.value) { fallo(t.hora, t.horaError, 'Elija la hora.'); }
+      if (!t.hora.value) { fallo(t.hora, t.horaError, T.eligeHora); }
     });
-    prefijo = 'Transporte: ';
-    if (!el.pasajeros.value) { fallo(el.pasajeros, el.pasajerosError, 'Indique cuántos pasajeros viajan (de 1 a ' + (CONFIG.transporte.plazas || 7) + ').'); }
+    prefijo = T.prefijoTransporte;
+    if (!el.pasajeros.value) { fallo(el.pasajeros, el.pasajerosError, T.indiquePasajeros(CONFIG.transporte.plazas || 7)); }
     return primero;
   }
 
@@ -1297,20 +1801,20 @@
     }
     const lineas = [];
     if (esPasadia()) {
-      lineas.push({ concepto: 'Pasadía · ' + textoFechaCorta(estado.entrada), valor: precioValido(CONFIG.pasadia.precio) });
+      lineas.push({ concepto: T.conceptoPasadia(textoFechaCorta(estado.entrada)), valor: precioValido(CONFIG.pasadia.precio) });
     } else {
       const n = noches();
       const k = estado.habitaciones;
       const precio = k ? precioHabitaciones(k) : null;
       lineas.push({
-        concepto: 'Alojamiento · ' + textoNoches(n) + (k && precio !== null ? ' × ' + usd(precio) + ' (' + textoHabitaciones(k) + ')' : ''),
+        concepto: T.conceptoAlojamiento(textoNoches(n)) + (k && precio !== null ? ' × ' + usd(precio) + ' (' + textoHabitaciones(k) + ')' : ''),
         // undefined: todavía no eligió las habitaciones; null: precio sin fijar
         valor: !k ? undefined : (precio === null ? null : precio * n)
       });
     }
     const tr = calcularTransporte();
     if (tr) {
-      lineas.push({ concepto: 'Transporte · ' + TRAYECTOS[tr.trayecto].toLowerCase(), valor: tr.precio });
+      lineas.push({ concepto: T.conceptoTransporte(TRAYECTOS[tr.trayecto].toLowerCase()), valor: tr.precio });
     }
     let total = 0;
     let faltan = 0;
@@ -1341,8 +1845,8 @@
       const p = document.createElement('p');
       p.className = 'desglose-vacio';
       p.textContent = esPasadia()
-        ? 'Elija el día para ver el precio. Pasadía: ' + (precioValido(CONFIG.pasadia.precio) ? usd(CONFIG.pasadia.precio) : 'precio a confirmar') + '.'
-        : 'Elija las fechas para ver el precio total.';
+        ? T.eligeDiaPrecio(precioValido(CONFIG.pasadia.precio) ? usd(CONFIG.pasadia.precio) : T.precioAConfirmar)
+        : T.eligeFechasPrecio;
       el.desglose.appendChild(p);
       if (!esPasadia()) {
         const ul = document.createElement('ul');
@@ -1351,7 +1855,7 @@
           const precio = precioHabitaciones(k);
           if (precio === null) { continue; }
           const li = document.createElement('li');
-          li.textContent = textoHabitaciones(k) + ': ' + usd(precio) + ' cada 24 h';
+          li.textContent = textoHabitaciones(k) + ': ' + T.cada24h(usd(precio));
           ul.appendChild(li);
         }
         el.desglose.appendChild(ul);
@@ -1360,17 +1864,17 @@
     }
     const dl = document.createElement('dl');
     c.lineas.forEach(function (l) {
-      filaDesglose(dl, l.concepto, l.valor === undefined ? 'Elija las habitaciones' : (l.valor === null ? 'A confirmar' : usd(l.valor)));
+      filaDesglose(dl, l.concepto, l.valor === undefined ? T.eligeHabitaciones : (l.valor === null ? T.AConfirmar : usd(l.valor)));
     });
-    filaDesglose(dl, c.faltan ? 'Total (sin lo que falta por confirmar)' : 'Total', c.total > 0 ? usd(c.total) : '—', 'desglose-total');
+    filaDesglose(dl, c.faltan ? T.totalSinConfirmar : T.total, c.total > 0 ? usd(c.total) : '—', 'desglose-total');
     if (c.anticipo > 0) {
-      filaDesglose(dl, 'Anticipo del ' + CONFIG.porcentajeDeposito + ' % de la casa (negociable)', usd(c.anticipo), 'desglose-anticipo');
+      filaDesglose(dl, T.anticipoDe(CONFIG.porcentajeDeposito), usd(c.anticipo), 'desglose-anticipo');
     }
     el.desglose.appendChild(dl);
     if (c.faltan && c.lineas.some(function (l) { return l.valor === null; })) {
       const nota = document.createElement('p');
       nota.className = 'precio-nota';
-      nota.textContent = 'Lo que aparece «a confirmar» se lo decimos por WhatsApp antes de cerrar la reserva.';
+      nota.textContent = T.notaAConfirmar;
       el.desglose.appendChild(nota);
     }
   }
@@ -1383,23 +1887,23 @@
 
   function frasePrecio(total, faltan, anticipo) {
     if (!(total > 0)) {
-      return 'A confirmar: se lo decimos por WhatsApp.';
+      return T.precioAConfirmarWhatsapp;
     }
-    return usd(total) + (faltan ? ' más lo que está «a confirmar»' : '') + '.' +
-      (anticipo > 0 ? ' Anticipo: ' + usd(anticipo) + ' (' + CONFIG.porcentajeDeposito + ' % de la casa, negociable).' : '');
+    return usd(total) + (faltan ? T.masAConfirmar : '') + '.' +
+      (anticipo > 0 ? ' ' + T.anticipo(usd(anticipo), CONFIG.porcentajeDeposito) : '');
   }
 
   /* ---------- Resumen ---------- */
   function textoEntrada() {
-    if (estado.entrada === null) { return 'Sin seleccionar'; }
+    if (estado.entrada === null) { return T.sinSeleccionar; }
     if (esPasadia()) {
-      return textoFecha(estado.entrada) + (CONFIG.pasadia.horario ? ', ' + CONFIG.pasadia.horario : ' (horario a confirmar)');
+      return textoFecha(estado.entrada) + (CONFIG.pasadia.horario ? ', ' + CONFIG.pasadia.horario : T.horarioAConfirmarCorto);
     }
     return textoFecha(estado.entrada) + ', 10:00';
   }
 
   function textoSalida() {
-    return estado.salida !== null && !esPasadia() ? textoFecha(estado.salida) + ', 10:00' : 'Sin seleccionar';
+    return estado.salida !== null && !esPasadia() ? textoFecha(estado.salida) + ', 10:00' : T.sinSeleccionar;
   }
 
   function actualizarResumen() {
@@ -1408,20 +1912,20 @@
 
     el.seleccionEntrada.textContent = textoEntrada();
     el.seleccionSalida.textContent = textoSalida();
-    el.resumenEntradaEtiqueta.textContent = pasadia ? 'Día de la pasadía' : 'Entrada';
+    el.resumenEntradaEtiqueta.textContent = pasadia ? T.diaPasadia : T.entrada;
     el.resumenEntrada.textContent = textoEntrada();
     el.resumenSalidaFila.hidden = pasadia;
     el.resumenSalida.textContent = textoSalida();
     el.resumenNochesFila.hidden = pasadia;
     el.resumenNoches.textContent = cantidad && !pasadia ? String(cantidad) : '—';
     el.resumenHabFila.hidden = pasadia;
-    el.resumenHab.textContent = estado.habitaciones ? textoHabitaciones(estado.habitaciones) : 'Sin elegir';
-    if (el.resumenPersonas) { el.resumenPersonas.textContent = estado.personas ? textoPersonas(estado.personas) : 'Sin elegir'; }
+    el.resumenHab.textContent = estado.habitaciones ? textoHabitaciones(estado.habitaciones) : T.sinElegir;
+    if (el.resumenPersonas) { el.resumenPersonas.textContent = estado.personas ? textoPersonas(estado.personas) : T.sinElegir; }
     const tr = calcularTransporte();
     el.resumenTransporteFila.hidden = !tr;
     if (tr) {
       el.resumenTransporte.textContent = TRAYECTOS[tr.trayecto] +
-        (tr.pasajeros ? ' · ' + tr.pasajeros + (tr.pasajeros === 1 ? ' pasajero' : ' pasajeros') : '');
+        (tr.pasajeros ? ' · ' + T.pasajeros(tr.pasajeros) : '');
     }
     pintarDesglose();
 
@@ -1451,7 +1955,7 @@
       if (!hayPasadia && esPasadia()) {
         marcarRadio('tipo', 'estancia');
         cambiarTipo('estancia');
-        anunciar('La pasadía ya no está disponible. Puede reservar una estancia: seleccione el día de entrada.');
+        anunciar(T.pasadiaYaNo);
       }
       const hayTransporte = transporteActivo();
       if (hayTransporte) { raiz.removeAttribute('data-transporte'); } else { raiz.setAttribute('data-transporte', 'off'); }
@@ -1459,7 +1963,7 @@
         const loPedia = radioMarcado('transporte') === 'si';
         limpiarTransporte();
         if (loPedia) {
-          anunciar('El transporte no se ofrece en esas fechas: lo hemos quitado de su solicitud.');
+          anunciar(T.transporteQuitado);
         }
       }
     } finally {
@@ -1491,10 +1995,10 @@
       input: $('nombre'),
       limpiar: function (v) { return v.trim().replace(/\s+/g, ' '); },
       validar: function (v) {
-        if (!v) { return 'Escriba su nombre y apellidos.'; }
-        if (v.length < 2) { return 'El nombre debe tener al menos 2 caracteres.'; }
-        if (v.length > 80) { return 'El nombre no puede superar los 80 caracteres.'; }
-        if (!RE_NOMBRE.test(v)) { return 'Use solo letras (con tildes o ñ), espacios, guiones o apóstrofos.'; }
+        if (!v) { return T.escribaNombre; }
+        if (v.length < 2) { return T.nombreCorto; }
+        if (v.length > 80) { return T.nombreLargo; }
+        if (!RE_NOMBRE.test(v)) { return T.nombreLetras; }
         return '';
       }
     },
@@ -1502,10 +2006,10 @@
       input: $('correo'),
       limpiar: function (v) { return v.trim(); },
       validar: function (v) {
-        if (!v) { return 'Escriba su correo electrónico.'; }
-        if (v.length > 254) { return 'El correo no puede superar los 254 caracteres.'; }
+        if (!v) { return T.escribaCorreo; }
+        if (v.length > 254) { return T.correoLargo; }
         if (!RE_CORREO.test(v) || v.split('@')[0].length > 64) {
-          return 'Revise el correo: debe tener la forma usuario@dominio.com.';
+          return T.correoForma;
         }
         return '';
       }
@@ -1514,13 +2018,13 @@
       input: $('telefono'),
       limpiar: function (v) { return v.trim().replace(/\s+/g, ' '); },
       validar: function (v) {
-        if (!v) { return 'Escriba su número de teléfono.'; }
+        if (!v) { return T.escribaTelefono; }
         if (!RE_TELEFONO.test(v)) {
-          return 'Use solo números, espacios o guiones, con el signo + opcional al inicio.';
+          return T.telefonoCaracteres;
         }
         const digitos = v.replace(/\D/g, '').length;
         if (digitos < 8 || digitos > 15) {
-          return 'El teléfono debe tener entre 8 y 15 dígitos (ahora tiene ' + digitos + ').';
+          return T.telefonoDigitos(digitos);
         }
         return '';
       }
@@ -1579,28 +2083,28 @@
       problemas.push({ campo: campo, texto: i > -1 ? texto.slice(0, i + 2) + texto.charAt(i + 2).toLowerCase() + texto.slice(i + 3) : texto });
     }
     if (!seleccionCompleta()) {
-      const texto = esPasadia() ? 'Elija el día de la pasadía.' : 'Elija el día de entrada y el de salida.';
+      const texto = esPasadia() ? T.eligeDiaPasadia : T.eligeEntradaSalida;
       mostrarErrorCalendario(texto);
-      anotar(el.calendario, (esPasadia() ? 'Fecha: ' : 'Fechas: ') + texto);
+      anotar(el.calendario, (esPasadia() ? T.prefijoFecha : T.prefijoFechas) + texto);
     }
     if (el.personas && !estado.personas) {
-      marcarError(el.personas, el.personasError, 'Elija cuántas personas son.');
-      anotar(el.personas, 'Personas: elija cuántas personas son.');
+      marcarError(el.personas, el.personasError, T.eligeCuantasPersonas);
+      anotar(el.personas, T.prefijoPersonas + T.eligeCuantasPersonas);
     }
     // Sin fechas no hay habitaciones que elegir: ya lo dice el error de las fechas.
     if (seleccionCompleta() && !esPasadia() && !estado.habitaciones) {
       const disponible = opcionesHab.filter(function (o) { return !o.input.disabled; })[0];
-      const texto = disponible ? 'Elija cuántas habitaciones necesita.'
-        : 'En esas fechas no hay ninguna opción para reservar en línea: elija otras fechas o escríbanos.';
+      const texto = disponible ? T.eligeCuantasHab
+        : T.sinOpcionCorto;
       escribirError(el.habError, texto);
-      anotar(disponible ? disponible.input : el.grupoHab, 'Habitaciones: ' + texto.charAt(0).toLowerCase() + texto.slice(1));
+      anotar(disponible ? disponible.input : el.grupoHab, T.prefijoHabitaciones + texto);
     }
     validarTransporte(anotar);
     validarTodos().forEach(function (campo) {
       const error = $(campo.input.id + '-error');
       const etiqueta = el.formulario.querySelector('label[for="' + campo.input.id + '"]');
       anotar(campo.input, (etiqueta ? etiqueta.textContent.trim() + ': ' : '') +
-        error.textContent.replace(/^Error: /, ''));
+        error.textContent.slice(error.textContent.indexOf(T.errorPrefijo) === 0 ? T.errorPrefijo.length : 0));
     });
     return problemas;
   }
@@ -1614,8 +2118,7 @@
       el.resumenErrores.hidden = true;
       return;
     }
-    el.resumenErrores.querySelector('h2').textContent = problemas.length === 1
-      ? 'Hay 1 dato por revisar' : 'Hay ' + problemas.length + ' datos por revisar';
+    el.resumenErrores.querySelector('h2').textContent = T.datosPorRevisar(problemas.length);
     problemas.forEach(function (problema, i) {
       if (!problema.campo.id) { problema.campo.id = 'dato-por-revisar-' + (i + 1); }
       const li = document.createElement('li');
@@ -1647,7 +2150,7 @@
   /* Rellena las filas comunes del diálogo y de la confirmación. */
   function rellenarDatosReserva(destino) {
     const pasadia = esPasadia();
-    destino.entradaEtiqueta.textContent = pasadia ? 'Día de la pasadía' : 'Entrada';
+    destino.entradaEtiqueta.textContent = pasadia ? T.diaPasadia : T.entrada;
     destino.entrada.textContent = textoEntrada();
     destino.salidaFila.hidden = pasadia;
     destino.salida.textContent = textoSalida();
@@ -1723,7 +2226,7 @@
   el.confirmar.addEventListener('click', function () {
     // Sin aceptar las regulaciones de la casa no se confirma nada: se dice junto a la casilla.
     if (!estado.aceptado) {
-      marcarError(el.aceptar, el.aceptarError, 'Para confirmar, marque la casilla de las regulaciones de la casa.');
+      marcarError(el.aceptar, el.aceptarError, T.marqueCasilla);
       el.aceptar.focus();
       return;
     }
@@ -1745,11 +2248,7 @@
   /* ---------- Envío ----------
      POST /api/reservas. Respuestas: 201 creada · 409 las fechas ya no están libres ·
      422 datos no válidos · 429 demasiados envíos (las dos últimas explican el motivo). */
-  const MENSAJES_ENVIO = {
-    'sin-red': 'No hay conexión a internet. Sus datos siguen aquí: cuando vuelva la conexión, pulse «Confirmar reserva» otra vez.',
-    tiempo: 'La conexión está muy lenta y no recibimos respuesta. Sus datos siguen aquí: pulse «Confirmar reserva» para intentarlo de nuevo.',
-    error: 'No pudimos enviar la solicitud. Sus datos siguen aquí: pulse «Confirmar reserva» para intentarlo de nuevo, o llámenos.'
-  };
+  const MENSAJES_ENVIO = { 'sin-red': T.envioSinRed, tiempo: T.envioTiempo, error: T.envioError };
 
   function datosSolicitud() {
     const tr = calcularTransporte();
@@ -1796,10 +2295,10 @@
     if (estado.enviando) { return; }   // un segundo toque no envía dos veces
     estado.enviando = true;
     el.confirmar.disabled = true;
-    el.confirmar.textContent = 'Enviando…';
+    el.confirmar.textContent = T.enviando;
     el.cancelar.disabled = true;
     el.dialogo.setAttribute('aria-busy', 'true');
-    el.mensaje.textContent = 'Enviando su solicitud…';
+    el.mensaje.textContent = T.enviandoSolicitud;
     enviarSolicitud(datosSolicitud()).then(function (creada) {
       terminarEnvio();
       borrarBorrador();
@@ -1810,8 +2309,7 @@
       if (fallo.estado === 409) {
         // Otra persona reservó esas fechas mientras tanto: se eligen otras, el resto se conserva.
         cerrarDialogo();
-        quitarFechas('Mientras completaba la solicitud, otra persona reservó esas fechas. ' +
-          'Elija otras: el resto de sus datos sigue aquí.');
+        quitarFechas(T.fechasOcupadasMientras);
         el.calendario.scrollIntoView({ block: 'start' });
         enfocarDiaActivo();
         renovarDisponibilidad();
@@ -1842,7 +2340,7 @@
       const valen = estado.entrada === null || (esPasadia() ? pasadiaPosible(estado.entrada)
         : nocheLibre(estado.entrada) && (estado.salida === null || estado.salida <= limiteSalida(estado.entrada)));
       if (!valen && !estado.enviando && !el.dialogo.open) {
-        quitarFechas('Las fechas que eligió acaban de ocuparse. Elija otras: el resto de sus datos sigue aquí.');
+        quitarFechas(T.fechasAcabanOcuparse);
         return;
       }
       actualizarTodo();
@@ -1852,7 +2350,7 @@
 
   function terminarEnvio() {
     estado.enviando = false;
-    el.confirmar.textContent = 'Confirmar reserva';
+    el.confirmar.textContent = T.confirmarReserva;
     el.confirmar.disabled = false;
     el.cancelar.disabled = false;
     el.dialogo.removeAttribute('aria-busy');
@@ -1871,11 +2369,11 @@
       return;
     }
     const nombre = valorDe('nombre');
-    el.confirmacionTitulo.textContent = nombre ? '¡Gracias, ' + nombre + '!' : '¡Gracias!';
+    el.confirmacionTitulo.textContent = nombre ? T.graciasNombre(nombre) : T.gracias;
     el.confirmacionNombre.textContent = nombre;
     el.confirmacionCorreo.textContent = valorDe('correo');
     el.confirmacionTelefono.textContent = valorDe('telefono');
-    el.confirmacionTipo.textContent = esPasadia() ? 'Pasadía (un solo día, sin dormir)' : 'Estancia';
+    el.confirmacionTipo.textContent = esPasadia() ? T.tipoPasadia : T.tipoEstancia;
     rellenarDatosReserva({
       entradaEtiqueta: el.confirmacionEntradaEtiqueta, entrada: el.confirmacionEntrada,
       salidaFila: el.confirmacionSalidaFila, salida: el.confirmacionSalida,
@@ -1888,24 +2386,20 @@
     el.confirmacionPrecio.textContent = frasePrecio((creada.total || 0) + (creada.transportePrecio || 0),
       creada.total === null || (conTransporte && creada.transportePrecio === null), creada.anticipo);
     if (el.confirmacionWhatsapp) {
-      el.confirmacionWhatsapp.href += '?text=' + encodeURIComponent('Hola, soy ' + nombre + '. Acabo de pedir ' +
-        (esPasadia() ? 'una pasadía para el ' + textoFecha(estado.entrada)
-          : 'la casa del ' + textoFecha(estado.entrada) + ' al ' + textoFecha(estado.salida)) +
-        ' para ' + textoPersonas(estado.personas) + '. Mi código es ' + creada.codigo + '.');
+      el.confirmacionWhatsapp.href += '?text=' + encodeURIComponent(T.mensajeWhatsapp(nombre,
+        esPasadia() ? T.pedidoPasadia(textoFecha(estado.entrada)) : T.pedidoCasa(textoFecha(estado.entrada), textoFecha(estado.salida)),
+        textoPersonas(estado.personas), creada.codigo));
     }
-    el.confirmacionOfertas.textContent = el.ofertas && el.ofertas.checked ? 'Sí, desea recibirlas' : 'No';
+    el.confirmacionOfertas.textContent = el.ofertas && el.ofertas.checked ? T.siOfertas : T.no;
     if (el.pasoLlegada) {
-      el.pasoLlegada.textContent = esPasadia()
-        ? 'El día de la pasadía, la casa es suya ' +
-          (CONFIG.pasadia.horario ? 'en el horario ' + CONFIG.pasadia.horario + '.' : 'en el horario que le confirmemos.')
-        : 'El día de entrada, la casa es suya desde las 10:00 hasta las 10:00 del día de salida.';
+      el.pasoLlegada.textContent = esPasadia() ? T.llegadaPasadia(CONFIG.pasadia.horario) : T.llegadaEstancia;
     }
 
     cerrarDialogo();
     [el.intro, el.bloqueReglas, el.formulario].forEach(function (nodo) {
       if (nodo) { nodo.hidden = true; }
     });
-    document.querySelector('.titulo-pagina').textContent = 'Su solicitud de reserva';
+    document.querySelector('.titulo-pagina').textContent = T.suSolicitud;
     el.confirmacion.hidden = false;
     el.confirmacionTitulo.focus({ preventScroll: true });
     const reducido = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2091,8 +2585,7 @@
       });
       if (el.ofertas) { el.ofertas.checked = Boolean(b.ofertas); }
       actualizarTodo();
-      anunciar('Recuperamos lo que había escrito en esta pestaña.' +
-        (estado.entrada === null && b.entrada ? ' Las fechas que eligió ya no están libres: elija otras.' : ''));
+      anunciar(T.borradorRecuperado + (estado.entrada === null && b.entrada ? ' ' + T.borradorFechasOcupadas : ''));
     } finally {
       recuperando = false;
     }
@@ -2121,11 +2614,11 @@
     if (!bueno) { return; }
     const propuesto = valor.slice(0, arroba + 1) + bueno;
     const texto = document.createElement('span');
-    texto.textContent = '¿Quiso decir ' + propuesto + '?';
+    texto.textContent = T.quisoDecir(propuesto);
     const corregir = document.createElement('button');
     corregir.type = 'button';
     corregir.className = 'boton boton-texto';
-    corregir.textContent = 'Sí, corregir';
+    corregir.textContent = T.siCorregir;
     corregir.addEventListener('click', function () {
       el.correo.value = propuesto;
       el.correoSugerencia.textContent = '';
@@ -2157,7 +2650,7 @@
   prepararTransporte();
   rellenarPersonas();
   if (!DISP) {
-    mostrarErrorCalendario('No se pudo comprobar qué días están libres. Escríbanos por WhatsApp y le confirmamos la disponibilidad.');
+    mostrarErrorCalendario(T.sinDisponibilidad);
   }
   marcarRadio('tipo', estado.tipo);
   actualizarTodo();

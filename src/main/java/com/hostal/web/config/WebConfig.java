@@ -1,6 +1,8 @@
 package com.hostal.web.config;
 
 import java.time.Duration;
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -25,6 +27,7 @@ import com.hostal.web.exception.ReglaException;
 import com.hostal.web.service.LimitadorIntentos;
 import com.hostal.web.service.VisitaService;
 
+import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -48,6 +51,14 @@ public class WebConfig implements WebMvcConfigurer {
         return new AbstractLocaleResolver() {
             @Override
             public Locale resolveLocale(HttpServletRequest peticion) {
+                // Página de error: manda la dirección que falló; sin prefijo de idioma, el del navegador.
+                if (peticion.getAttribute(RequestDispatcher.ERROR_REQUEST_URI) instanceof String fallida) {
+                    String ruta = fallida.substring(Math.min(peticion.getContextPath().length(), fallida.length()));
+                    if (ruta.equals("/en") || ruta.equals("/fr") || ruta.startsWith("/en/") || ruta.startsWith("/fr/")) {
+                        return idiomaDeLaRuta(ruta);
+                    }
+                    return idiomaDelNavegador(peticion);
+                }
                 String ruta = peticion.getRequestURI().substring(peticion.getContextPath().length());
                 return idiomaDeLaRuta(ruta);
             }
@@ -64,6 +75,19 @@ public class WebConfig implements WebMvcConfigurer {
             String prefijo = "/" + idioma.getLanguage();
             if (ruta.equals(prefijo) || ruta.startsWith(prefijo + "/")) {
                 return idioma;
+            }
+        }
+        return Locale.of("es");
+    }
+
+    /** El primer idioma de Accept-Language que tiene la web (es, en o fr); sin cabecera, español. */
+    static Locale idiomaDelNavegador(HttpServletRequest peticion) {
+        if (peticion.getHeader(HttpHeaders.ACCEPT_LANGUAGE) == null) {
+            return Locale.of("es");
+        }
+        for (Locale idioma : Collections.list(peticion.getLocales())) {
+            if (List.of("es", "en", "fr").contains(idioma.getLanguage())) {
+                return Locale.of(idioma.getLanguage());
             }
         }
         return Locale.of("es");

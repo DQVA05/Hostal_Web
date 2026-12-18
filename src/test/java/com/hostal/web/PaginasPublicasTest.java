@@ -17,6 +17,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import org.springframework.http.MediaType;
+
+import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.Cookie;
 
 class PaginasPublicasTest extends IntegracionTest {
@@ -99,6 +102,32 @@ class PaginasPublicasTest extends IntegracionTest {
         String html = mvc.perform(get(ruta)).andReturn().getResponse().getContentAsString();
         sinEspanol(html);
         assertThat(html).contains(ruta.startsWith("/en") ? "the Spanish text prevails" : "le texte espagnol prévaut");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/en/sobre-nosotros", "/fr/sobre-nosotros"})
+    void sobreNosotrosEnInglesYFrances(String ruta) throws Exception {
+        sinEspanol(mvc.perform(get(ruta)).andReturn().getResponse().getContentAsString());
+    }
+
+    private String error404(String direccion, String idiomas) throws Exception {
+        var peticion = get("/error").requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 404)
+                .requestAttr(RequestDispatcher.ERROR_REQUEST_URI, direccion).accept(MediaType.TEXT_HTML);
+        if (idiomas != null) { peticion.header("Accept-Language", idiomas); }
+        return mvc.perform(peticion).andReturn().getResponse().getContentAsString();
+    }
+
+    @Test
+    void lasPaginasDeErrorSalenEnElIdiomaDelCliente() throws Exception {
+        assertThat(error404("/en/nada", "fr")).contains("<html lang=\"en\"", "Page not found", "href=\"/en\"");
+        assertThat(error404("/nada", "fr-CA,fr;q=0.9")).contains("<html lang=\"fr\"", "Page introuvable");
+        Locale previo = Locale.getDefault();
+        Locale.setDefault(Locale.ENGLISH);
+        try {
+            assertThat(error404("/nada", null)).contains("<html lang=\"es\"", "Página no encontrada");
+        } finally {
+            Locale.setDefault(previo);
+        }
     }
 
     @Test

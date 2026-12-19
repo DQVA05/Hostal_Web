@@ -39,6 +39,8 @@ The whole house is rented to one group at a time (2 or 3 rooms, up to 6 guests, 
 
 Java 21 · Spring Boot 4.2 (MVC, Security, Data JPA, Validation) · Thymeleaf · PostgreSQL · Flyway · vanilla HTML, CSS and JavaScript, with no external services.
 
+## Project structure
+
 ```text
 src/main/java/com/hostal/web/
   config/       security, time zone, rate limits, visit counter
@@ -60,13 +62,13 @@ Requirements: Java 21 and PostgreSQL 14 or newer.
 ```bash
 sudo -u postgres psql -c "create role hostal login password 'choose-one'" -c "create database costamar owner hostal"
 cp src/atad.env.ejemplo src/atad.env    # then fill in DB_PASSWORD and ADMIN_CLAVE
-./mvnw spring-boot:run
+./mvnw spring-boot:run                 # Windows: mvnw.cmd spring-boot:run
 ```
 
 - Public site: <http://localhost:8080>
 - Owner's panel: <http://localhost:8080/admin>
 
-Flyway creates the tables on first start. `src/atad.env` is ignored by Git: never commit it.
+Flyway creates the tables on first start. `src/atad.env` is ignored by Git: never commit it. Environment variables with the same names (`DB_URL`, `DB_USUARIO`, `DB_PASSWORD`, `ADMIN_CLAVE`) also work.
 
 ## Tests
 
@@ -77,6 +79,15 @@ Flyway creates the tables on first start. `src/atad.env` is ignored by Git: neve
 The tests need PostgreSQL. They run in a separate schema called `pruebas` inside the same database and refuse to run anywhere else.
 
 Production setup, backups and password recovery: [docs/instalacion.md](docs/instalacion.md) (Spanish).
+
+## Roadmap
+
+- [x] Spring Boot project with Thymeleaf, PostgreSQL and Flyway migrations
+- [x] Public site with availability, prices and booking requests
+- [x] Owner's panel with login: bookings, calendar, payments, ledger and reports
+- [x] Public site in Spanish, English and French; house rules and photos
+- [ ] Owner's content: domain, exact address, house story, remaining photos
+- [ ] Production deployment ([docs/instalacion.md](docs/instalacion.md))
 
 ## License
 

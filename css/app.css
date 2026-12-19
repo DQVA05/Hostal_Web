@@ -1,0 +1,2356 @@
+/* Casita de Tercera: hoja de estilos pública.
+   Mobile-first: los estilos base son para móvil (desde 360 px) y las
+   media queries del final amplían el diseño en pantallas más anchas.
+   Sin fuentes externas ni dependencias. */
+
+/* 1. Variables CSS: TODO color sale de aquí; ningún componente lleva colores fijos.
+      Paleta base (tabla de diseño) + colores propios del diseño existente, cada uno
+      con su equivalente oscuro. Contrastes comprobados (WCAG AA):
+      claro  — texto/fondo 14.4:1 · suave/fondo 7.0:1 · acento/fondo 5.7:1 · sobre-principal/principal 15.1:1 · error/superficie 7.5:1
+      oscuro — texto/fondo 15.0:1 · suave/superficie 7.9:1 · acento/superficie 7.7:1 · sobre-principal/principal 10.3:1 · error/superficie 8.0:1
+      Bordes de controles: 3.8:1 (claro) y 3.8:1 (oscuro) sobre la superficie. */
+:root {
+  color-scheme: light dark;
+
+  /* Paleta base */
+  --fondo: #F5F6F4;
+  --superficie: #FFFFFF;
+  --texto: #1F2428;
+  --principal: #14283A;
+  --sobre-principal: #FFFFFF;
+  --acento: #7A5C2E;               /* SOLO acciones principales: con texto blanco 6.2:1 */
+  --acento-hover: #5E4622;         /* con texto blanco 8.8:1 */
+  --borde: #7C858D;                /* borde de controles */
+  --error: #A12622;
+
+  /* Colores propios del diseño existente */
+  --texto-suave: #4D555B;
+  --principal-hover: #0B1824;
+  --sobre-acento: #FFFFFF;
+  --borde-suave: #D5D9D3;          /* separadores decorativos */
+  --rango: #E3E8EC;                /* días dentro de la estancia */
+  --rango-estancia: #CFDBE6;       /* relleno de la estancia en el calendario; el borde lo da --principal */
+  --desactivado: #8A9196;          /* días no disponibles */
+  --inactivo-fondo: #E6E8E4;       /* botones deshabilitados */
+  --inactivo-borde: #D0D4CE;
+  --inactivo-texto: #5F676C;
+  --marcador: #ECEEEA;             /* hueco de foto */
+  --esqueleto: #E4E7E2;
+  --esqueleto-brillo: #F3F4F1;
+  --velo: rgb(20 40 58 / 0.6);     /* fondo tras el diálogo */
+  --sombra: 0 1px 2px rgb(20 40 58 / 0.06);
+  --sombra-flotante: 0 2px 6px rgb(20 40 58 / 0.25);
+  --pie-fondo: #14283A;
+  --pie-texto: #C9D1D8;            /* 9.8:1 sobre el pie */
+  --pie-titulo: #FFFFFF;
+  --pie-foco: #A9C6DF;             /* 8.5:1 sobre el pie */
+  --foco: var(--principal);        /* anillo de foco: 13.9:1 sobre el fondo */
+
+  /* Una sola familia (la del sistema: no se descarga nada); la jerarquía va por tamaño y peso. */
+  --fuente-texto: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --radio: 3px;                    /* esquinas poco redondeadas (el mismo radio en todo) */
+  --tactil: 3rem;                  /* 48 px: tamaño mínimo de botones y enlaces (ley de Fitts) */
+  --alto-marca: 3rem;              /* fila de la marca en la cabecera móvil */
+  --alto-nav: 3rem;                /* fila de navegación que queda fija */
+
+  /* Escala única de espacios (rejilla de 4 px): 4 · 8 · 12 · 16 · 20 · 24 · 32 · 48 · 64 · 80 px */
+  --e-1: 0.25rem;
+  --e-2: 0.5rem;
+  --e-3: 0.75rem;
+  --e-4: 1rem;
+  --e-5: 1.25rem;
+  --e-6: 1.5rem;
+  --e-7: 2rem;
+  --e-8: 3rem;
+  --e-9: 4rem;
+  --e-10: 5rem;
+
+  /* Escala única de tipos: 16 · 18 · 20 · 24 · 32 px + títulos fluidos */
+  --t-1: 1rem;
+  --t-2: 1.125rem;
+  --t-3: 1.25rem;
+  --t-4: 1.5rem;
+  --t-5: 2rem;
+  --t-h2: clamp(1.75rem, 1.45rem + 1.4vw, 2.25rem);
+  --t-destacado: clamp(2rem, 1.55rem + 2vw, 2.75rem);
+  --t-h1: clamp(2.25rem, 1.6rem + 3vw, 3.5rem);
+}
+
+/* Tema oscuro: se aplica si el sistema lo pide y el visitante no eligió el claro,
+   o si eligió el oscuro con el botón. Los dos bloques tienen los mismos valores. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) {
+    --fondo: #11161B;
+    --superficie: #1A2229;
+    --texto: #E8EAE6;
+    --principal: #A9C6DF;
+    --sobre-principal: #11161B;
+    --acento: #D3AE74;
+    --acento-hover: #E2C595;
+    --borde: #6F7D89;
+    --error: #F2A29D;
+    --texto-suave: #AEB7BF;
+    --principal-hover: #C7DBEC;
+    --sobre-acento: #11161B;
+    --borde-suave: #2E3A44;
+    --rango: #2A3A48;
+    --rango-estancia: #33506A;
+    --desactivado: #6F7A84;
+    --inactivo-fondo: #252E36;
+    --inactivo-borde: #34404A;
+    --inactivo-texto: #9AA4AD;
+    --marcador: #222B33;
+    --esqueleto: #222B33;
+    --esqueleto-brillo: #2E3943;
+    --velo: rgb(0 0 0 / 0.7);
+    --sombra: none;
+    --sombra-flotante: 0 2px 6px rgb(0 0 0 / 0.5);
+    --pie-fondo: #0B1015;
+    --pie-texto: #B4BDC5;
+    --pie-titulo: #E8EAE6;
+    --pie-foco: #A9C6DF;
+  }
+}
+
+:root[data-tema="oscuro"] {
+  color-scheme: dark;
+  --fondo: #11161B;
+  --superficie: #1A2229;
+  --texto: #E8EAE6;
+  --principal: #A9C6DF;
+  --sobre-principal: #11161B;
+  --acento: #D3AE74;
+  --acento-hover: #E2C595;
+  --borde: #6F7D89;
+  --error: #F2A29D;
+  --texto-suave: #AEB7BF;
+  --principal-hover: #C7DBEC;
+  --sobre-acento: #11161B;
+  --borde-suave: #2E3A44;
+  --rango: #2A3A48;
+  --rango-estancia: #33506A;
+  --desactivado: #6F7A84;
+  --inactivo-fondo: #252E36;
+  --inactivo-borde: #34404A;
+  --inactivo-texto: #9AA4AD;
+  --marcador: #222B33;
+  --esqueleto: #222B33;
+  --esqueleto-brillo: #2E3943;
+  --velo: rgb(0 0 0 / 0.7);
+  --sombra: none;
+  --sombra-flotante: 0 2px 6px rgb(0 0 0 / 0.5);
+  --pie-fondo: #0B1015;
+  --pie-texto: #B4BDC5;
+  --pie-titulo: #E8EAE6;
+  --pie-foco: #A9C6DF;
+}
+
+:root[data-tema="claro"] {
+  color-scheme: light;
+}
+
+/* 2. Reset y modelo de caja. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+}
+
+[hidden] {
+  display: none !important;        /* que ningún display de componente lo anule */
+}
+
+html {
+  -webkit-text-size-adjust: 100%;  /* evita que iOS agrande el texto en horizontal */
+  text-size-adjust: 100%;
+  /* Al saltar a un ancla o enfocar un campo, deja sitio para la navegación fija. */
+  scroll-padding-top: calc(var(--alto-nav) + 1.5rem);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  font-family: var(--fuente-texto);
+  font-size: var(--t-2);           /* 18 px: texto base */
+  line-height: 1.6;
+  color: var(--texto);
+  background: var(--fondo);
+  /* «anywhere» y no «break-word»: una palabra larga tampoco ensancha rejillas ni columnas. Solo se
+     parte si no cabe en su línea (p. ej. con la letra del teléfono al 200 %). */
+  overflow-wrap: anywhere;
+}
+
+img {
+  display: block;
+  max-width: 100%;                 /* imágenes fluidas */
+  height: auto;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+address {
+  font-style: normal;
+}
+
+/* 3. Tipografía. */
+h1,
+h2,
+h3 {
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--principal);
+}
+
+h1 {
+  font-size: var(--t-h1);
+}
+
+h2 {
+  font-size: var(--t-h2);
+  margin-bottom: var(--e-4);
+}
+
+h3 {
+  font-size: var(--t-3);
+  margin-bottom: var(--e-3);
+}
+
+a {
+  color: var(--principal);
+  text-underline-offset: 0.2em;
+}
+
+a:active {
+  color: var(--principal-hover);
+}
+
+.entradilla {
+  max-width: 40rem;
+  color: var(--texto-suave);
+  font-size: var(--t-2);
+}
+
+.antetitulo {
+  color: var(--principal);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  margin-bottom: var(--e-2);
+}
+
+.nota {
+  color: var(--texto-suave);
+  font-style: italic;
+}
+
+.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 4. Foco visible para quien navega con teclado. */
+:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+/* Destinos de foco programático (main con tabindex="-1"): no son controles. */
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* Sugerencia de idioma (app.js): una fila que se parte en el móvil. */
+.barra-idioma {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e-1) var(--e-4);
+  padding: var(--e-1) var(--e-4);
+  background: var(--superficie);
+  border-bottom: 1px solid var(--borde-suave);
+  font-size: var(--t-1);
+}
+
+.barra-idioma p {
+  margin: 0;
+}
+
+.barra-idioma a,
+.barra-idioma button {
+  min-height: var(--tactil);
+  display: inline-flex;
+  align-items: center;
+}
+
+.barra-idioma button {
+  min-width: var(--tactil);
+  justify-content: center;
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  cursor: pointer;
+}
+
+.saltar {
+  position: absolute;
+  top: 0.5rem;
+  left: 1rem;
+  z-index: 100;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tactil);
+  padding: 0 var(--e-4);
+  background: var(--principal);
+  color: var(--sobre-principal);
+  border-radius: var(--radio);
+  transform: translateY(-200%);
+}
+
+.saltar:focus {
+  transform: none;
+}
+
+/* 5. Estructura general. */
+.contenedor {
+  width: 100%;
+  max-width: 68rem;
+  margin-inline: auto;
+  padding-inline: var(--e-4);
+}
+
+.contenedor-estrecho {
+  max-width: 46rem;
+}
+
+.seccion {
+  padding-block: var(--e-8);
+  border-top: 1px solid var(--borde-suave);
+}
+
+.aviso {
+  margin-top: var(--e-6);
+  padding: var(--e-4);
+  border: 1px solid var(--principal);
+  border-left-width: 4px;
+  border-radius: var(--radio);
+  background: var(--superficie);
+}
+
+/* 6. Cabecera y navegación.
+      Móvil: dos filas (marca + navegación). La cabecera es "sticky" con un
+      top negativo igual a la fila de la marca: al desplazarse, la marca sale
+      de la pantalla y solo queda fija la navegación, que ocupa poco. */
+.cabecera {
+  position: sticky;
+  top: calc(-1 * var(--alto-marca));
+  z-index: 10;
+  background: var(--fondo);
+  border-bottom: 1px solid var(--borde-suave);
+}
+
+.cabecera-marca {
+  display: flex;
+  flex-wrap: wrap;                 /* con la letra al 200 % del teléfono, el botón de tema baja de línea */
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--e-2);
+  min-height: var(--alto-marca);
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  min-height: var(--tactil);
+  font-weight: 700;
+  font-size: var(--t-2);
+  color: var(--principal);
+  text-decoration: none;
+}
+
+.navegacion ul {
+  display: grid;
+  grid-template-columns: repeat(4, auto);   /* auto: cada enlace, su ancho; con overflow-wrap: anywhere (body) solo se parte una palabra que no cabe */
+  align-items: center;
+  min-height: var(--alto-nav);
+}
+
+.navegacion a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tactil);
+  padding-inline: var(--e-1);
+  color: var(--texto);
+  font-size: var(--t-1);
+  font-weight: 500;
+  line-height: 1.15;
+  text-align: center;
+  text-decoration: none;
+  border-radius: var(--radio);
+  overflow-wrap: anywhere;         /* con letra muy grande, «nosotros» se parte antes que desbordar */
+}
+
+/* Página actual: color, grosor y una barra inferior (no depende solo del color). */
+.navegacion a[aria-current="page"] {
+  color: var(--principal);
+  font-weight: 700;
+  box-shadow: inset 0 -3px 0 var(--principal);
+}
+
+/* Botón de tema: solo existe con JavaScript (la clase .js la pone el <head>). */
+.boton-tema {
+  display: none;
+  align-items: center;
+  gap: var(--e-2);
+  min-height: var(--tactil);
+  min-width: var(--tactil);
+  padding: 0 var(--e-3);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radio);
+  color: var(--texto);
+  font-size: var(--t-1);
+  cursor: pointer;
+}
+
+.js .boton-tema {
+  display: inline-flex;
+}
+
+.boton-tema:active {
+  background: var(--rango);
+}
+
+.icono {
+  display: block;
+  flex: none;
+}
+
+/* El texto y el icono indican lo que hará el botón: en claro, "Modo oscuro"; en oscuro, "Modo claro". */
+.texto-a-claro,
+.icono-sol {
+  display: none;
+}
+
+:root[data-tema="oscuro"] .texto-a-oscuro,
+:root[data-tema="oscuro"] .icono-luna {
+  display: none;
+}
+
+:root[data-tema="oscuro"] .texto-a-claro {
+  display: inline;
+}
+
+:root[data-tema="oscuro"] .icono-sol {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) .texto-a-oscuro,
+  :root:not([data-tema="claro"]) .icono-luna {
+    display: none;
+  }
+
+  :root:not([data-tema="claro"]) .texto-a-claro {
+    display: inline;
+  }
+
+  :root:not([data-tema="claro"]) .icono-sol {
+    display: block;
+  }
+}
+
+/* 7. Botones. Todos miden al menos 44 × 44 px.
+      Estados: reposo, hover (sección 21), focus-visible (sección 4), activo,
+      seleccionado (aria-pressed) y deshabilitado. */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e-2);
+  min-height: var(--tactil);
+  min-width: var(--tactil);
+  padding: var(--e-3) var(--e-5);
+  border: 1px solid transparent;
+  border-radius: var(--radio);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* Acción principal: el único elemento con el color de acento (AA en claro y oscuro). */
+.boton-principal {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--sobre-acento);
+}
+
+.boton-principal:not(:disabled):active {
+  background: var(--acento-hover);
+  border-color: var(--acento-hover);
+  color: var(--sobre-acento);
+}
+
+.boton-secundario {
+  background: transparent;
+  border-color: var(--principal);
+  color: var(--principal);
+}
+
+.boton-secundario:not(:disabled):active {
+  background: var(--rango);
+  color: var(--principal);
+}
+
+.boton-texto {
+  background: transparent;
+  color: var(--principal);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.boton-texto:active {
+  color: var(--principal-hover);
+}
+
+.boton:disabled {
+  background: var(--inactivo-fondo);
+  border-color: var(--inactivo-borde);
+  color: var(--inactivo-texto);
+  cursor: not-allowed;
+}
+
+.acciones {
+  display: grid;
+  gap: var(--e-3);
+  margin-top: var(--e-7);
+}
+
+/* 8. Portada. */
+/* Idiomas: arriba a la derecha de la portada y en el pie. El actual, en negrita y sin subrayar. */
+.idiomas-portada {
+  margin-top: calc(-1 * var(--e-4));
+  margin-bottom: var(--e-2);
+}
+
+.idiomas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 var(--e-4);
+}
+
+.idiomas a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tactil);
+  font-size: var(--t-1);
+}
+
+.idiomas a[aria-current] {
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--texto);
+}
+
+.portada {
+  padding-block: var(--e-7) var(--e-8);
+}
+
+.portada-interior {
+  display: grid;
+  gap: var(--e-7);
+}
+
+.portada .entradilla {
+  margin-top: var(--e-4);
+}
+
+/* 9. Fotos y esqueletos de carga.
+      El marco tiene la proporción final (aspect-ratio), así que nada salta al cargar.
+      Sin foto: marcador estático. Cargando: brillo suave (solo con JS y sin movimiento
+      reducido). Si la foto falla, app.js la quita y deja un marcador estático. */
+.foto {
+  margin: 0;
+}
+
+.foto-marco {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background-color: var(--marcador);
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio);
+}
+
+.foto-marco img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.foto-marcador {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--e-4);
+  color: var(--texto-suave);
+  font-size: var(--t-1);
+  text-align: center;
+}
+
+.foto figcaption {
+  margin-top: var(--e-2);
+  color: var(--texto-suave);
+}
+
+.esqueleto {
+  display: block;
+  background-color: var(--esqueleto);
+  border-radius: var(--radio);
+}
+
+.js .foto-marco.cargando {
+  background-color: var(--esqueleto);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .esqueleto,
+  .js .foto-marco.cargando {
+    background-image: linear-gradient(90deg, transparent 0, var(--esqueleto-brillo) 50%, transparent 100%);
+    background-size: 200% 100%;
+    background-repeat: no-repeat;
+    animation: brillo 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes brillo {
+  from { background-position: 200% 0; }
+  to { background-position: -100% 0; }
+}
+
+/* 10. Beneficios: el bloque más destacado de la portada. */
+.beneficios {
+  background: var(--superficie);
+}
+
+.beneficios h2 {
+  font-size: var(--t-destacado);
+}
+
+.destacados {
+  display: grid;
+  gap: var(--e-4);
+  margin-top: var(--e-7);
+}
+
+.destacado {
+  display: grid;
+  gap: var(--e-1);
+  padding: var(--e-5) var(--e-5) var(--e-5) var(--e-6);
+  background: var(--fondo);
+  border-left: 4px solid var(--principal);
+  border-radius: var(--radio);
+}
+
+.destacado-titulo {
+  font-weight: 700;
+  font-size: var(--t-h2);
+  line-height: 1.15;
+  color: var(--principal);
+}
+
+.destacado-texto {
+  font-size: var(--t-2);
+  color: var(--texto-suave);
+}
+
+/* Lo incluido en el precio: rejilla de icono + texto, agrupada (fragments/incluido.html). */
+.incluido {
+  display: grid;
+  gap: var(--e-6);
+  margin-top: var(--e-7);
+}
+
+.incluido-grupo {
+  padding: var(--e-5);
+  background: var(--superficie);
+  border: 1px solid var(--borde-suave);
+  border-top: 3px solid var(--principal);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+}
+
+.incluido-grupo h3 {
+  font-size: var(--t-4);
+}
+
+.incluido-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr));
+  gap: var(--e-3) var(--e-5);
+}
+
+.incluido-lista li {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  min-height: var(--tactil);
+  line-height: 1.3;
+}
+
+.incluido-icono {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: var(--e-2);
+  background: var(--rango);
+  border-radius: var(--radio);
+  fill: none;
+  stroke: var(--principal);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.incluido-icono .relleno {
+  fill: var(--principal);
+  stroke: none;
+}
+
+/* 11. La casa. */
+.datos {
+  display: grid;
+  gap: var(--e-5);
+  margin-top: var(--e-7);
+}
+
+.dato {
+  padding-left: var(--e-4);
+  border-left: 2px solid var(--principal);
+}
+
+.dato dt {
+  font-weight: 600;
+  color: var(--principal);
+}
+
+.galeria {
+  display: grid;
+  gap: var(--e-6);
+  margin-top: var(--e-7);
+}
+
+/* 12. Precios. */
+.tarifas {
+  display: grid;
+  gap: var(--e-4);
+}
+
+.tarifa {
+  padding: var(--e-5);
+  background: var(--superficie);
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+}
+
+.tarifa-nombre {
+  font-weight: 700;
+  font-size: var(--t-5);
+  line-height: 1.2;
+  color: var(--principal);
+}
+
+.tarifa-precio {
+ color: var(--texto-suave);
+}
+
+.tarifa-nota {
+  color: var(--texto-suave);
+  font-size: var(--t-1);
+}
+
+.aparte {
+  margin-top: var(--e-7);
+  max-width: 40rem;
+}
+
+.aparte > p {
+  color: var(--texto-suave);
+  margin-bottom: var(--e-2);
+}
+
+.lista li {
+  padding-block: var(--e-2);
+  border-bottom: 1px solid var(--borde-suave);
+}
+
+/* 13. Llamada a reservar. */
+.llamada {
+  background: var(--superficie);
+}
+
+/* 14. Reglas: lista numerada con números grandes en serif. */
+.reglas {
+  counter-reset: regla;
+  margin-top: var(--e-4);
+}
+
+.reglas li {
+  counter-increment: regla;
+  position: relative;
+  padding: var(--e-3) 0 var(--e-3) var(--e-8);
+  border-bottom: 1px solid var(--borde-suave);
+}
+
+.reglas li::before {
+  content: counter(regla) ".";
+  position: absolute;
+  left: 0;
+  top: 0.75rem;
+  font-weight: 700;
+  font-size: var(--t-3);
+  color: var(--principal);
+}
+
+.reglas-texto .nota {
+  margin-top: var(--e-4);
+}
+
+/* 15. Página de reserva. */
+.pagina-reserva {
+  padding-block: var(--e-7) var(--e-9);
+}
+
+.contenedor-reserva {
+  max-width: 62rem;
+}
+
+.titulo-pagina {
+  margin-bottom: var(--e-3);
+}
+
+.bloque-reglas {
+  margin-top: var(--e-7);
+  padding: var(--e-5);
+  background: var(--superficie);
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+}
+
+.bloque-reglas h2 {
+  font-size: var(--t-4);
+  margin-bottom: var(--e-2);
+}
+
+/* Regulaciones plegadas: el calendario entra en la primera pantalla del móvil. */
+.reglas-plegables summary {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  min-height: var(--tactil);
+  margin-top: var(--e-2);
+  color: var(--principal);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+  list-style: none;                /* flecha propia (▸/▾): cada navegador pinta la suya distinta */
+}
+
+.reglas-plegables summary::-webkit-details-marker {
+  display: none;
+}
+
+.reglas-plegables summary::before {
+  content: "▸";
+  text-decoration: none;
+}
+
+.reglas-plegables[open] summary::before {
+  content: "▾";
+}
+
+/* Casilla de aceptación del diálogo, encima de «Confirmar reserva». */
+.casilla-aceptar {
+  margin-bottom: var(--e-2);
+  font-weight: 600;
+}
+
+.casilla-aceptar + .campo-error {
+  margin-bottom: var(--e-3);
+}
+
+.formulario {
+  display: grid;
+  gap: var(--e-8);
+  margin-top: var(--e-8);
+}
+
+/* Grupos con título (fieldset + legend). min-width: 0 evita que el fieldset
+   se ensanche con la tabla del calendario y provoque desplazamiento horizontal. */
+.grupo {
+  min-width: 0;
+  border: 0;
+}
+
+/* Solo la leyenda propia del grupo (>) flota: antes «.grupo legend» alcanzaba también las
+   leyendas de los tramos del transporte y, si el elemento siguiente estaba oculto, nada
+   limpiaba el flotado y el bloque de Día/Hora se iba a la derecha, fuera de la pantalla.
+   Por eso ahora limpian TODOS los hermanos siguientes (~), aunque alguno esté oculto. */
+.grupo > legend {
+  float: left;                     /* hace que la leyenda se comporte como un título normal */
+  width: 100%;
+}
+
+.grupo > legend ~ * {
+  clear: both;
+}
+
+.grupo > legend h2 {
+  margin-bottom: var(--e-1);
+}
+
+.grupo-ayuda {
+  color: var(--texto-suave);
+  margin-bottom: var(--e-4);
+}
+
+/* Calendario, leyenda y selección van juntos (12 px entre ellos). */
+.fechas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);   /* el calendario se ajusta al ancho; nunca lo ensancha */
+  gap: var(--e-3);
+}
+
+.calendario,
+.seleccion,
+.resumen {
+  background: var(--superficie);
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+}
+
+/* Sin JavaScript el calendario no funciona: se oculta y se muestra el <noscript>. */
+html:not(.js) .calendario,
+html:not(.js) .seleccion {
+  display: none;
+}
+
+/* Padding lateral pequeño en el móvil para que cada día mida más de 40 px de ancho. */
+.calendario {
+  padding: var(--e-3) var(--e-1);
+}
+
+.calendario.con-error {
+  border: 2px solid var(--error);
+}
+
+.calendario-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-2);
+  padding-inline: var(--e-1);
+  margin-bottom: var(--e-2);
+}
+
+.calendario-titulo {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+  font-size: var(--t-3);
+}
+
+.calendario-mes {
+  display: grid;
+  place-items: center;
+  width: var(--tactil);
+  height: var(--tactil);
+  flex: none;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  color: var(--principal);
+  font-size: var(--t-4);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.calendario-mes:not(:disabled):active {
+  background: var(--rango);
+}
+
+.calendario-mes:disabled {
+  border-color: var(--borde-suave);
+  color: var(--desactivado);
+  cursor: not-allowed;
+}
+
+.calendario-tabla {
+  width: 100%;
+  table-layout: fixed;             /* 7 columnas iguales que nunca desbordan */
+  border-collapse: collapse;
+}
+
+.calendario-tabla th {
+  padding-block: var(--e-1);
+  font-size: var(--t-1);
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+.calendario-tabla td {
+  padding: 1px 0;
+}
+
+/* El esqueleto mide lo mismo que un día (44 px de alto): el calendario no salta. */
+.esqueleto-dia {
+  height: var(--tactil);
+  margin-inline: 2px;
+}
+
+/* Días. Estados: reposo, hover, focus-visible, activo, seleccionado
+   (entrada/salida y estancia), hoy, deshabilitado. */
+.dia {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  line-height: 1.15;
+  min-height: var(--tactil);       /* 44 px de alto; el ancho es ≥ 40 px desde 360 px */
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radio);
+  color: var(--texto);
+  font-size: var(--t-1);
+  cursor: pointer;
+}
+
+.dia:not(:disabled):not([aria-disabled="true"]):active {
+  background: var(--rango);
+}
+
+.dia:disabled {
+  color: var(--desactivado);
+  cursor: not-allowed;
+}
+
+.dia.es-hoy {
+  border-color: var(--principal);
+  font-weight: 700;
+}
+
+/* Estancia: relleno + borde arriba y abajo con el color principal, como una banda que
+   une la entrada con la salida. El borde (15:1 claro, 10:1 oscuro sobre la superficie)
+   hace visible el periodo aunque el relleno sea suave. */
+.dia.en-rango {
+  background: var(--rango-estancia);
+  border-color: var(--principal) transparent;
+  border-width: 2px 0;
+  border-radius: 0;
+  font-weight: 600;
+}
+
+.dia.es-entrada,
+.dia.es-salida {
+  background: var(--principal);
+  border-color: var(--principal);
+  color: var(--sobre-principal);
+  font-weight: 700;
+}
+
+.dia:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline-offset: 1px;
+}
+
+/* Días futuros que no se pueden elegir. Siguen siendo enfocables (aria-disabled) para que,
+   al pulsarlos, la página explique por qué. Ocupado o cerrado: además, tachado. */
+.dia[aria-disabled="true"] {
+  color: var(--desactivado);
+  cursor: not-allowed;
+}
+
+.dia.no-disponible {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+/* Quedan menos habitaciones: número pequeño bajo el día ("2 hab"). */
+.dia-nota {
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--texto-suave);
+}
+
+.dia.es-entrada .dia-nota,
+.dia.es-salida .dia-nota {
+  color: inherit;
+}
+
+.leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2) var(--e-5);
+  padding: var(--e-3) var(--e-2) 0;
+  font-size: var(--t-1);
+  color: var(--texto-suave);
+}
+
+.leyenda li {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+}
+
+.muestra {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 2px;
+}
+
+.muestra-extremo {
+  background: var(--principal);
+}
+
+.muestra-rango {
+  background: var(--rango-estancia);
+  border-block: 2px solid var(--principal);
+}
+
+.muestra-hoy {
+  border: 1px solid var(--principal);
+}
+
+.muestra-no,
+.muestra-pocas {
+  display: grid;
+  place-items: center;
+  width: auto;
+  min-width: 1rem;
+  height: auto;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.muestra-no {
+  color: var(--desactivado);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.muestra-pocas {
+  color: var(--texto-suave);
+}
+
+.calendario-error {
+  margin: var(--e-3) var(--e-2) 0;
+}
+
+/* La ayuda de teclado solo se muestra en equipos con ratón/teclado. */
+.calendario-ayuda {
+  display: none;
+  padding: var(--e-2) var(--e-2) 0;
+  font-size: var(--t-1);
+  color: var(--texto-suave);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .calendario-ayuda {
+    display: block;
+  }
+}
+
+.seleccion {
+  display: grid;
+  gap: var(--e-3);
+  padding: var(--e-4) var(--e-5) var(--e-5);
+}
+
+.seleccion-datos > div,
+.resumen-datos > div {
+  padding-block: var(--e-2);
+  border-bottom: 1px solid var(--borde-suave);
+}
+
+.seleccion-datos dt,
+.resumen-datos dt {
+  font-size: var(--t-1);
+  color: var(--texto-suave);
+}
+
+.seleccion-datos dd,
+.resumen-datos dd {
+  font-weight: 600;
+}
+
+.estado {
+  color: var(--texto-suave);
+}
+
+.estado:empty {
+  display: none;
+}
+
+/* Campos. Ley de proximidad: etiqueta, ayuda, campo y error forman un bloque
+   (6 px por dentro) y los bloques se separan 22 px entre sí. */
+.campos {
+  display: grid;
+  gap: var(--e-6);
+}
+
+.campo {
+  display: grid;
+  align-content: start;            /* las filas no se estiran: el campo mide siempre lo mismo */
+  gap: var(--e-2);
+}
+
+.campo label {
+  font-weight: 600;
+}
+
+.campo-ayuda {
+  font-size: var(--t-1);
+  color: var(--texto-suave);
+}
+
+.campo input,
+.campo select,
+.campo textarea {
+  width: 100%;
+  min-height: var(--tactil);
+  padding: var(--e-2) var(--e-3);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  color: var(--texto);
+  font-size: var(--t-2);            /* ≥ 16 px: iOS no amplía la página al enfocar */
+}
+
+.campo textarea {
+  min-height: 9rem;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.campo input:focus-visible,
+.campo select:focus-visible,
+.campo textarea:focus-visible {
+  outline-offset: 1px;
+}
+
+.campo input:disabled {
+  background: var(--inactivo-fondo);
+  border-color: var(--inactivo-borde);
+  color: var(--inactivo-texto);
+  cursor: not-allowed;
+}
+
+/* Error: borde más grueso + icono + texto (el color no es la única señal). */
+.campo input[aria-invalid="true"],
+.campo select[aria-invalid="true"],
+.campo textarea[aria-invalid="true"] {
+  border: 2px solid var(--error);
+  padding: calc(var(--e-2) - 1px) calc(var(--e-3) - 1px);
+}
+
+.campo-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--e-2);
+  color: var(--error);
+  font-weight: 600;
+}
+
+.campo-error::before {
+  content: "!";
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.2em;
+  border-radius: 50%;
+  background: var(--error);
+  color: var(--superficie);
+  font-size: var(--t-1);
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Resumen de errores al enviar: arriba del formulario, con un enlace a cada campo.
+   El foco va aquí para que se lea antes que nada (también con lector de pantalla). */
+.resumen-errores {
+  padding: var(--e-4) var(--e-5);
+  background: var(--superficie);
+  border: 2px solid var(--error);
+  border-left-width: 6px;
+  border-radius: var(--radio);
+}
+
+.resumen-errores:focus {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.resumen-errores h2 {
+  font-size: var(--t-3);
+  color: var(--error);
+}
+
+.resumen-errores ul {
+  margin-top: var(--e-2);
+  padding-left: var(--e-5);
+}
+
+.resumen-errores li + li {
+  margin-top: var(--e-1);
+}
+
+.resumen-errores a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tactil);
+  color: var(--error);
+  font-weight: 600;
+}
+
+/* Sugerencia de correo («¿Quiso decir …@gmail.com?»): un botón de texto pegado al campo. */
+.sugerencia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-2);
+}
+
+.sugerencia:empty {
+  display: none;
+}
+
+/* Servicios que el dueño dejó de ofrecer. servicios.js marca <html data-pasadia="off"
+   data-transporte="off"> antes de pintar: lo que no se ofrece no aparece ni un instante, y
+   donde se enumeran los extras se lee «(no disponible por ahora)».
+   El aviso se marca con el atributo data-servicio-aviso y NO con una clase: la clase
+   «no-disponible» ya la usa el calendario de reserva.js para los días ocupados, y una regla
+   genérica con ella los ocultaba. */
+[data-servicio-aviso] {
+  display: none;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+html[data-pasadia="off"] [data-servicio="pasadia"],
+html[data-transporte="off"] [data-servicio="transporte"] {
+  display: none !important;
+}
+
+html[data-pasadia="off"] [data-servicio-aviso="pasadia"],
+html[data-transporte="off"] [data-servicio-aviso="transporte"] {
+  display: inline;
+}
+
+/* Casilla de ofertas, pegada a su aviso de uso de datos. */
+.consentimiento {
+  display: grid;
+  gap: var(--e-2);
+}
+
+.aviso-datos {
+  color: var(--texto-suave);
+}
+
+.casilla {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  min-height: var(--tactil);
+  cursor: pointer;
+}
+
+.casilla input {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  accent-color: var(--principal);
+  cursor: pointer;
+}
+
+/* Resumen: fechas, precio y botón juntos. */
+.resumen {
+  padding: var(--e-5);
+}
+
+.resumen h2 {
+  font-size: var(--t-4);
+  margin-bottom: var(--e-2);
+}
+
+.resumen-noches {
+  font-size: var(--t-4);
+  font-weight: 700;
+  color: var(--principal);
+}
+
+.precios {
+  width: 100%;
+  margin-top: var(--e-5);
+  border-collapse: collapse;
+}
+
+.precios caption {
+  padding-bottom: var(--e-1);
+  text-align: left;
+  font-weight: 600;
+  color: var(--principal);
+}
+
+.precios th,
+.precios td {
+  padding: var(--e-2) var(--e-1);
+  text-align: left;
+  border-bottom: 1px solid var(--borde-suave);
+}
+
+.precios thead th {
+  font-size: var(--t-1);
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+.precios thead th + th,
+.precios td {
+  text-align: right;
+}
+
+.precios td {
+  white-space: nowrap;             /* "100 USD" no se parte en dos líneas */
+}
+
+.precios tbody th {
+  font-weight: 400;
+}
+
+.precio-nota {
+  margin-top: var(--e-3);
+  color: var(--texto-suave);
+}
+
+.resumen-acciones {
+  display: grid;
+  gap: var(--e-2);
+  margin-top: var(--e-6);
+}
+
+.ayuda-boton {
+  color: var(--texto-suave);
+}
+
+.estado-formulario {
+  color: var(--error);
+  font-weight: 600;
+}
+
+/* 15a. Pasos de la reserva: tipo, habitaciones y transporte.
+        Tarjetas de elección (radio + título + detalle): toda la tarjeta se toca
+        (≥ 48 px), la elegida lleva borde grueso y fondo, y la que no se puede elegir
+        lleva borde discontinuo y dice por qué en su detalle. */
+.elecciones {
+  display: grid;
+  gap: var(--e-3);
+}
+
+.eleccion {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--e-3);
+  min-height: var(--tactil);
+  padding: var(--e-3) var(--e-4);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  cursor: pointer;
+}
+
+.eleccion input {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: 0.1rem;
+  accent-color: var(--principal);
+  cursor: inherit;
+}
+
+.eleccion-texto {
+  display: grid;
+  gap: 2px;
+}
+
+.eleccion-texto strong {
+  font-weight: 700;
+}
+
+.eleccion-texto > span {
+  font-size: var(--t-1);
+  color: var(--texto-suave);
+}
+
+.eleccion:has(input:checked) {
+  border: 2px solid var(--principal);
+  padding: calc(var(--e-3) - 1px) calc(var(--e-4) - 1px);
+  background: var(--rango);
+}
+
+.eleccion:has(input:focus-visible) {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.eleccion-inactiva {
+  background: var(--inactivo-fondo);
+  border-style: dashed;
+  border-color: var(--inactivo-borde);
+  color: var(--inactivo-texto);
+  cursor: not-allowed;
+}
+
+.eleccion-inactiva .eleccion-texto > span {
+  color: var(--inactivo-texto);
+}
+
+@media (min-width: 30rem) {
+  .elecciones-fila {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.grupo-habitaciones .campo-error,
+.grupo-transporte .campo-error {
+  margin-top: var(--e-2);
+}
+
+/* Transporte: el detalle aparece debajo, con una línea a la izquierda que lo une
+   a «Sí, lo necesito» (ley de proximidad). */
+.transporte-detalle {
+  display: grid;
+  gap: var(--e-6);
+  margin-top: var(--e-5);
+  padding-left: var(--e-4);
+  border-left: 3px solid var(--borde-suave);
+}
+
+.subgrupo {
+  min-width: 0;
+  border: 0;
+}
+
+.subgrupo > legend {
+  margin-bottom: var(--e-3);
+  font-weight: 700;
+  font-size: var(--t-2);
+  color: var(--principal);
+}
+
+.tramo-campos {
+  margin-top: var(--e-5);
+}
+
+.tramo-lugar + .tramo-campos {
+  margin-top: var(--e-5);
+}
+
+/* Día y hora: la pregunta encima y los dos campos justo debajo, alineados a la izquierda
+   con el resto. Uno encima del otro en el móvil; lado a lado desde 480 px.
+   minmax(0, 1fr): las columnas miden lo mismo aunque el campo de fecha del navegador sea
+   ancho por dentro (con «1fr» a secas la fecha empujaba a la hora fuera de la pantalla).
+   align-items: start: un error en una columna no estira la otra. */
+.cuando {
+  min-width: 0;
+  border: 0;
+}
+
+.cuando > legend {
+  margin-bottom: var(--e-3);
+  font-weight: 700;
+  color: var(--texto);
+}
+
+.cuando-campos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--e-5);
+}
+
+@media (min-width: 30rem) {
+  .cuando-campos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--e-4);
+  }
+}
+
+/* La fecha en palabras, bajo el campo: el formato del campo depende del idioma del teléfono. */
+.fecha-palabras {
+  font-weight: 600;
+  color: var(--texto);
+}
+
+.fecha-palabras:empty {
+  display: none;
+}
+
+/* Fecha nativa: mismo alto, borde y letra que los demás campos en todos los navegadores
+   (Safari en iOS la centraba y la encogía si estaba vacía). */
+.campo input[type="date"] {
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.campo input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
+}
+
+.campo input[type="date"]::-webkit-datetime-edit {
+  padding: 0;
+}
+
+.mismo-lugar {
+  margin-top: calc(var(--e-3) * -1);
+}
+
+.enlace-mapa {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tactil);
+  color: var(--principal);
+  font-weight: 600;
+}
+
+.transporte-precio {
+  font-weight: 600;
+  color: var(--principal);
+}
+
+.transporte-precio:empty {
+  display: none;
+}
+
+/* Desglose del precio en el resumen: concepto a la izquierda, importe a la derecha;
+   el total, más grande. */
+.desglose-titulo {
+  margin-top: var(--e-5);
+  margin-bottom: var(--e-1);
+  font-family: var(--fuente-texto);
+  font-size: var(--t-2);
+  font-weight: 600;
+  color: var(--principal);
+}
+
+.desglose dl > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--e-4);
+  padding-block: var(--e-2);
+  border-bottom: 1px solid var(--borde-suave);
+}
+
+/* Puede partirse («Elija las habitaciones» ensanchaba la página a 320 px); los importes no,
+   porque reserva.js une cifra y moneda con un espacio duro. */
+.desglose dd {
+  flex: 0 1 auto;
+  font-weight: 600;
+  text-align: right;
+}
+
+.desglose .desglose-total dt,
+.desglose .desglose-total dd {
+  font-weight: 700;
+  font-size: var(--t-3, 1.25rem);
+  color: var(--principal);
+}
+
+.desglose .desglose-anticipo {
+  border-bottom: 0;
+}
+
+.desglose-vacio {
+  color: var(--texto-suave);
+}
+
+.desglose-tarifas {
+  margin-top: var(--e-2);
+  padding-left: var(--e-5);
+  list-style: disc;
+  color: var(--texto-suave);
+}
+
+/* 15b. Llamadas a la acción: acción + beneficio real en una segunda línea (ley de Fitts:
+        al menos 48 px de alto y todo el ancho en el móvil, dentro de .acciones). */
+.boton-cta {
+  flex-direction: column;
+  gap: 0;
+  padding-block: var(--e-2);
+}
+
+.boton-subtexto {
+  font-size: var(--t-1);
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+/* Textos pendientes de los dueños: se ven como hueco, nunca como dato real. */
+.pendiente {
+  padding: 0 var(--e-1);
+  background: var(--marcador);
+  border: 1px dashed var(--borde);
+  border-radius: var(--radio);
+  color: var(--texto-suave);
+  font-style: italic;
+}
+
+.opcional {
+  font-weight: 400;
+  color: var(--texto-suave);
+}
+
+.cierre {
+  margin-top: var(--e-7);
+  font-weight: 700;
+  font-size: var(--t-3);
+  color: var(--principal);
+}
+
+/* 15c. Contacto (portada). */
+.formulario-contacto {
+  display: grid;
+  gap: var(--e-6);
+  margin-top: var(--e-6);
+}
+
+.formulario-contacto .acciones {
+  margin-top: 0;
+}
+
+.contador {
+  font-size: var(--t-1);
+  color: var(--texto-suave);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.contador.cerca-del-limite {
+  color: var(--texto);
+  font-weight: 700;
+}
+
+/* Campo trampa para robots: fuera de la vista y del orden de tabulación. */
+.campo-trampa {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.exito {
+  display: grid;
+  gap: var(--e-4);
+  justify-items: start;
+  margin-top: var(--e-6);
+  padding: var(--e-5);
+  background: var(--superficie);
+  border: 1px solid var(--borde-suave);
+  border-left: 4px solid var(--principal);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+}
+
+.exito h3 {
+  margin: 0;
+  font-size: var(--t-4);
+}
+
+/* 15d. Confirmación de la reserva: el final de la experiencia. */
+.confirmacion {
+  margin-top: var(--e-7);
+  padding: var(--e-5);
+  background: var(--superficie);
+  border: 1px solid var(--borde-suave);
+  border-top: 4px solid var(--principal);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+}
+
+.confirmacion h2 {
+  margin-bottom: var(--e-2);
+}
+
+.confirmacion h3 {
+  margin-top: var(--e-7);
+  font-size: var(--t-4);
+}
+
+.confirmacion-datos > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--e-4);
+}
+
+.confirmacion-datos dd {
+  font-weight: 600;
+  text-align: right;
+}
+
+.pasos {
+  counter-reset: paso;
+}
+
+.pasos li {
+  counter-increment: paso;
+  position: relative;
+  padding: var(--e-3) 0 var(--e-3) var(--e-8);
+  border-bottom: 1px solid var(--borde-suave);
+}
+
+.pasos li::before {
+  content: counter(paso);
+  position: absolute;
+  left: 0;
+  top: var(--e-3);
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--principal);
+  color: var(--sobre-principal);
+  font-weight: 700;
+}
+
+.contacto-lista li {
+  padding-block: var(--e-2);
+}
+
+.contacto-lista a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tactil);
+}
+
+/* 15e. Sobre nosotros. */
+.portada-sobre .entradilla {
+  margin-top: var(--e-4);
+}
+
+.datos-contacto dd a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tactil);
+}
+
+/* 15f. Barra fija «Reservar» (solo móvil): al alcance del pulgar. El pie reserva su
+        hueco, así que la barra nunca tapa el contenido; app.js la oculta cuando se ve
+        el pie, otra llamada equivalente o hay un campo enfocado. */
+.barra-reservar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 15;
+  padding: var(--e-2) var(--e-4) calc(var(--e-2) + env(safe-area-inset-bottom, 0px));
+  background: var(--fondo);
+  border-top: 1px solid var(--borde-suave);
+  box-shadow: var(--sombra-flotante);
+}
+
+.barra-reservar .boton {
+  width: 100%;
+}
+
+.barra-reservar.oculta {
+  visibility: hidden;
+  transform: translateY(100%);
+}
+
+.con-barra-reservar .pie {
+  padding-bottom: calc(var(--e-10) + var(--e-6) + env(safe-area-inset-bottom, 0px));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .barra-reservar {
+    transition: transform 0.2s ease, visibility 0.2s ease;
+  }
+}
+
+/* 16. Pie de página. Fondo oscuro, así que el foco usa un acento claro. */
+.pie {
+  --foco: var(--pie-foco);
+  padding-block: var(--e-7);
+  background: var(--pie-fondo);
+  color: var(--pie-texto);
+}
+
+/* En la reserva deja sitio para que el botón "Volver arriba" no tape el final. */
+.con-volver-arriba .pie {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+.pie-interior {
+  display: grid;
+  gap: var(--e-4);
+}
+
+.pie-marca {
+  font-weight: 700;
+  font-size: var(--t-3);
+  color: var(--pie-titulo);
+}
+
+.pie-telefono,
+.pie-enlace {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tactil);
+  color: var(--pie-titulo);
+  text-underline-offset: 0.2em;
+}
+
+.pie-enlaces {
+  display: grid;
+  gap: 0 var(--e-5);
+  justify-items: start;
+}
+
+.pie a:active {
+  color: var(--pie-foco);
+}
+
+.pie .idiomas {
+  justify-content: flex-start;
+}
+
+.pie .idiomas a {
+  color: var(--pie-titulo);
+}
+
+.pie .idiomas a[aria-current] {
+  color: var(--pie-texto);
+}
+
+/* «¿Quiere una web como esta?»: enlace centrado, sin recuadro ni color de acento (ese es solo para reservar). */
+.pie-idiomas,
+.pie-creador {
+  grid-column: 1 / -1;             /* a todo el ancho también cuando el pie tiene dos columnas */
+}
+
+.pie-creador {
+  padding-top: var(--e-4);
+  border-top: 1px solid currentColor;
+  text-align: center;
+}
+
+/* 17. Diálogo de reglas.
+       Se ajusta a la pantalla: la cabecera y los botones quedan siempre a la
+       vista y solo el cuerpo (fechas + reglas) se desplaza por dentro. */
+.dialogo {
+  width: min(40rem, calc(100% - 2rem));
+  max-width: calc(100% - 2rem);
+  max-height: calc(100vh - 2rem);   /* respaldo para navegadores sin dvh */
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  background: var(--superficie);
+  color: var(--texto);
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio);
+}
+
+.dialogo[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Respaldo para navegadores sin <dialog>: cerrado no se ve. */
+.dialogo:not([open]) {
+  display: none;
+}
+
+/* Los navegadores antiguos no pasan las variables a ::backdrop: el segundo valor de var() es el respaldo. */
+.dialogo::backdrop {
+  background: var(--velo, rgb(20 40 58 / 0.6));
+}
+
+.dialogo-cabecera {
+  flex: none;
+  padding: var(--e-4) var(--e-5) var(--e-3);
+  border-bottom: 1px solid var(--borde-suave);
+}
+
+.dialogo-cabecera h2 {
+  margin: 0;
+  font-size: var(--t-4);
+}
+
+.dialogo-cuerpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--e-4) var(--e-5);
+}
+
+.dialogo-cuerpo:focus-visible {
+  outline-offset: -3px;
+}
+
+.dialogo-fechas {
+  margin-bottom: var(--e-4);
+  padding: var(--e-3) var(--e-4);
+  background: var(--fondo);
+  border-radius: var(--radio);
+}
+
+.dialogo-fechas > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--e-2);
+}
+
+.dialogo-fechas dt {
+  font-weight: 600;
+}
+
+.dialogo-fechas dt::after {
+  content: ":";
+}
+
+.dialogo-cuerpo .reglas {
+  margin-top: var(--e-2);
+}
+
+.dialogo-pie {
+  flex: none;
+  padding: var(--e-3) var(--e-5) var(--e-4);
+  border-top: 1px solid var(--borde-suave);
+}
+
+.dialogo-mensaje {
+  margin-bottom: var(--e-3);
+  padding: var(--e-3) var(--e-4);
+  border-left: 3px solid var(--principal);
+  background: var(--fondo);
+}
+
+.dialogo-mensaje:empty {
+  display: none;
+}
+
+.dialogo-botones {
+  display: grid;
+  gap: var(--e-2);
+}
+
+/* 18. Volver arriba: fijo abajo a la derecha, respetando la zona segura del móvil.
+       reserva.js lo muestra (.es-visible) tras una pantalla de desplazamiento y lo
+       oculta si taparía un control, si hay un campo enfocado o con el diálogo abierto. */
+.volver-arriba {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right, 0px));
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  width: 3rem;                     /* 48 px */
+  height: 3rem;
+  background: var(--principal);
+  border: 2px solid var(--superficie);
+  border-radius: 50%;
+  box-shadow: var(--sombra-flotante);
+  color: var(--sobre-principal);
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.volver-arriba.es-visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+.volver-arriba:active {
+  background: var(--principal-hover);
+}
+
+/* 19. Páginas de error. */
+.pagina-error {
+  padding-block: var(--e-8) var(--e-9);
+}
+
+.pagina-error h1 {
+  margin-bottom: var(--e-4);
+}
+
+/* 20. Modo de alto contraste de Windows: la selección sigue siendo visible. */
+@media (forced-colors: active) {
+  .dia.es-entrada,
+  .dia.es-salida {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+
+  .dia.en-rango {
+    border-color: Highlight;
+  }
+}
+
+/* 21. Estados al pasar el ratón: solo decorativos y solo en equipos con ratón.
+       Ninguna función depende de ellos y los elementos deshabilitados no reaccionan. */
+@media (hover: hover) {
+  a:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  .navegacion a:hover,
+  .boton-texto:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+
+  .boton-principal:not(:disabled):hover {
+    background: var(--acento-hover);
+    border-color: var(--acento-hover);
+  }
+
+  .boton-secundario:not(:disabled):not([aria-pressed="true"]):hover,
+  .calendario-mes:not(:disabled):hover {
+    background: var(--rango);
+  }
+
+  .boton-tema:hover {
+    border-color: var(--borde);
+  }
+
+  .dia:not(:disabled):not([aria-disabled="true"]):not(.es-entrada):not(.es-salida):hover {
+    border-color: var(--borde);
+  }
+
+  .campo input:not(:disabled):not([aria-invalid="true"]):hover {
+    border-color: var(--texto-suave);
+  }
+
+  .casilla:hover span {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .volver-arriba:hover {
+    background: var(--principal-hover);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .boton,
+  .boton-tema,
+  .dia,
+  .calendario-mes,
+  .campo input {
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .volver-arriba {
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+  }
+}
+
+/* 22. Pantallas medianas (desde 40rem = 640 px): móviles en horizontal y tabletas. */
+@media (min-width: 40rem) {
+  html {
+    scroll-padding-top: 5rem;
+  }
+
+  /* Cabecera en una sola fila, fija entera. */
+  .cabecera {
+    top: 0;
+  }
+
+  .cabecera-interior {
+    display: flex;
+    flex-wrap: wrap;               /* con letra grande, el botón de tema baja de línea en vez de salirse */
+    align-items: center;
+    gap: 0 var(--e-4);
+    min-height: 3.5rem;
+  }
+
+  /* La marca va a la izquierda, la navegación en el centro-derecha y el botón de tema al final. */
+  .cabecera-marca {
+    display: contents;
+  }
+
+  .marca {
+    margin-right: auto;
+  }
+
+  .boton-tema {
+    order: 3;
+  }
+
+  .navegacion ul {
+    display: flex;
+    gap: var(--e-1);
+    height: auto;
+  }
+
+  .navegacion a {
+    padding-inline: var(--e-3);
+    font-size: var(--t-2);
+  }
+
+  /* «Reservar» de la cabecera: en el escritorio no hay barra fija, así que es la acción principal. */
+  .navegacion a.nav-reservar {
+    margin-left: var(--e-2);
+    background: var(--acento);
+    color: var(--sobre-acento);
+  }
+
+  .navegacion a.nav-reservar[aria-current="page"] {
+    box-shadow: inset 0 -4px 0 var(--sobre-acento);
+  }
+
+  /* La barra fija solo existe en el móvil. */
+  .barra-reservar {
+    display: none;
+  }
+
+  .con-barra-reservar .pie {
+    padding-bottom: var(--e-7);
+  }
+
+  .pie-enlaces {
+    grid-auto-flow: column;
+  }
+
+  .acciones {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .destacados,
+  .tarifas,
+  .galeria {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .calendario {
+    padding: var(--e-4);
+  }
+
+  .resumen-acciones,
+  .dialogo-botones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .resumen-acciones .estado,
+  .resumen-acciones .ayuda-boton {
+    flex-basis: 100%;
+  }
+
+  .dialogo-botones .boton-texto {
+    margin-left: auto;
+  }
+
+  .pie-interior {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+}
+
+/* 23. Pantallas grandes (desde 56rem = 896 px). */
+@media (min-width: 56rem) {
+  .contenedor {
+    padding-inline: var(--e-7);
+  }
+
+  .seccion {
+    padding-block: var(--e-10);
+  }
+
+  .portada {
+    padding-block: var(--e-9) var(--e-10);
+  }
+
+  .portada-interior {
+    grid-template-columns: 1.1fr 1fr;
+    align-items: center;
+    gap: var(--e-8);
+  }
+
+  /* Portada: 4:3 en el móvil y 16:9 en el escritorio. */
+  .foto-portada .foto-marco {
+    aspect-ratio: 16 / 9;
+  }
+
+  .datos,
+  .incluido,
+  .galeria,
+  .destacados {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .datos-contacto {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .fechas {
+    grid-template-columns: minmax(0, 28rem) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--e-5);
+  }
+
+  .resumen {
+    padding: var(--e-6) var(--e-7);
+  }
+}

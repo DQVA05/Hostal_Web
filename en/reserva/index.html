@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex"><script src="/Hostal_Web/demo.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  
+    <title>Book: available dates and price | Casita de Tercera</title>
+    <meta name="description" content="Choose your dates in the Casita de Tercera calendar, in Costamar, Havana: see the free days and the total price of your stay right away.">
+    
+      <link rel="canonical" href="https://dqva05.github.io/Hostal_Web/en/reserva">
+      <meta property="og:type" content="website">
+      <meta property="og:site_name" content="Casita de Tercera">
+      <meta property="og:title" content="Book: available dates and price | Casita de Tercera">
+      <meta property="og:description" content="Choose your dates in the Casita de Tercera calendar, in Costamar, Havana: see the free days and the total price of your stay right away.">
+      <meta property="og:url" content="https://dqva05.github.io/Hostal_Web/en/reserva">
+      <meta property="og:locale" content="en_US">
+      <meta property="og:image" content="https://dqva05.github.io/Hostal_Web/img/casa/casita-de-tercera-compartir.jpg">
+      <meta property="og:image:width" content="1200">
+      <meta property="og:image:height" content="630">
+      <meta property="og:image:alt" content="Patio of the house with sun umbrellas, a table, chairs and the outdoor kitchen">
+    
+  
+  
+    <link rel="alternate" hreflang="es" href="https://dqva05.github.io/Hostal_Web/reserva">
+    <link rel="alternate" hreflang="en" href="https://dqva05.github.io/Hostal_Web/en/reserva">
+    <link rel="alternate" hreflang="fr" href="https://dqva05.github.io/Hostal_Web/fr/reserva">
+    <link rel="alternate" hreflang="x-default" href="https://dqva05.github.io/Hostal_Web/reserva">
+  
+  
+    <meta name="color-scheme" content="light dark">
+    <!-- Se ejecuta antes de pintar: aplica el tema guardado (sin destello) y marca que hay JavaScript.
+         Si no hay elección guardada, la hoja de estilos sigue prefers-color-scheme. -->
+    <script>
+      (function () {
+        var raiz = document.documentElement;
+        raiz.classList.add('js');
+        try {
+          var tema = window.localStorage.getItem('tema');
+          if (tema === 'claro' || tema === 'oscuro') {
+            raiz.setAttribute('data-tema', tema);
+          }
+        } catch (e) { /* almacenamiento no disponible: se usa el tema del sistema */ }
+      })();
+    </script>
+    <!-- Servicios que se ofrecen (pasadía, transporte). SIN defer a propósito: marca
+         <html data-pasadia="off" data-transporte="off"> antes de pintar, así lo que el dueño
+         dejó de ofrecer no aparece ni un instante. Es pequeño. Las páginas de error no traen el
+         estado (pueden salir con la base de datos caída). -->
+    <script>window.CASITA_SERVICIOS = {"pasadia":{"activo":true,"desde":null,"hasta":null,"actualizado":null,"reactivado":null},"transporte":{"activo":true,"desde":null,"hasta":null,"actualizado":null,"reactivado":null}};</script>
+    <script src="/Hostal_Web/js/servicios.js"></script>
+    <link rel="stylesheet" href="/Hostal_Web/css/app.css">
+    <script src="/Hostal_Web/js/api.js" defer></script>
+    <script src="/Hostal_Web/js/app.js" defer></script>
+  
+  <!-- Fechas libres, precios y servicios de este momento. Van dentro de la página para no hacer otro
+       viaje al servidor; reserva.js los renueva con GET /api/disponibilidad. -->
+  <script>window.DISPONIBILIDAD = {"config":{"horaCambio":"10:00","habitacionesTotales":3,"maxHuespedes":6,"precioPorBloque":{"1":null,"2":100.00,"3":150.00},"porcentajeDeposito":50,"pasadia":{"precio":null,"horario":null,"maxPersonas":null},"transporte":{"vehiculo":"auto de 7 plazas con chofer","plazas":7,"precioAeropuerto":null,"preciosPorProvincia":{"Pinar del Río":null,"Artemisa":null,"La Habana":null,"Mayabeque":null,"Matanzas":null,"Cienfuegos":null,"Villa Clara":null,"Sancti Spíritus":null,"Ciego de Ávila":null,"Camagüey":null,"Las Tunas":null,"Holguín":null,"Granma":null,"Santiago de Cuba":null,"Guantánamo":null,"Isla de la Juventud":null},"provincias":["Pinar del Río","Artemisa","La Habana","Mayabeque","Matanzas","Cienfuegos","Villa Clara","Sancti Spíritus","Ciego de Ávila","Camagüey","Las Tunas","Holguín","Granma","Santiago de Cuba","Guantánamo","Isla de la Juventud"]},"whatsapp":null},"agenda":[],"cerrados":[],"habitaciones":{},"pasadiaDias":[],"servicios":{"pasadia":{"activo":true,"desde":null,"hasta":null,"actualizado":null,"reactivado":null},"transporte":{"activo":true,"desde":null,"hasta":null,"actualizado":null,"reactivado":null}}};</script>
+  <script src="/Hostal_Web/js/reserva.js" defer></script>
+</head>
+
+<body class="con-volver-arriba">
+  
+    <a class="saltar" href="#contenido">Skip to content</a>
+    <header class="cabecera">
+      <div class="contenedor cabecera-interior">
+        <div class="cabecera-marca">
+          <a class="marca" href="/Hostal_Web/en">Casita de Tercera</a>
+          <!-- Solo se muestra con JavaScript (clase .js). El texto visible indica lo que hará al pulsarlo. -->
+          <button type="button" class="boton-tema" data-boton-tema>
+            <svg class="icono icono-luna" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+              <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            </svg>
+            <svg class="icono icono-sol" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/>
+              <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <span class="texto-a-oscuro">Dark mode</span>
+            <span class="texto-a-claro">Light mode</span>
+          </button>
+        </div>
+        <nav class="navegacion" aria-label="Main">
+          <ul>
+            <li><a href="/Hostal_Web/en#la-casa">The house</a></li>
+            <li><a href="/Hostal_Web/en#precios">Prices</a></li>
+            <li><a href="/Hostal_Web/en/sobre-nosotros">About us</a></li>
+            <li><a class="nav-reservar" href="/Hostal_Web/en/reserva" aria-current="page">Book</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+  
+
+  <main id="contenido" class="pagina-reserva" tabindex="-1">
+    <div class="contenedor contenedor-reserva">
+      <h1 class="titulo-pagina">Book: choose your dates and see the price</h1>
+      <p class="entradilla">Each stay lasts 24 hours, from 10:00 a.m. to 10:00 a.m.</p>
+
+      <!-- 1. Regulaciones de la casa: se avisan antes del calendario, pero plegadas para que el
+           calendario entre en la primera pantalla del móvil. El diálogo las muestra enteras antes
+           de confirmar. El texto vive en fragments/reglas.html. -->
+      <section id="reglas" class="bloque-reglas" aria-labelledby="titulo-reglas">
+        <h2 id="titulo-reglas">House rules</h2>
+        <details class="reglas-plegables">
+          <summary>You must accept them to book: read them</summary>
+          <div class="reglas-texto">
+    <ol class="reglas">
+      <li>The care and safety of children in all areas is the responsibility of their parents or of whoever brings them. Children who cannot touch the bottom of the pool must swim with floats and under the supervision of those adults, who are responsible for anything that may happen.</li>
+      <li>Illegal psychotropic, hallucinogenic or stimulant substances may not be brought onto the premises. If a guest is found with any, the service ends and they must leave the house immediately, with no refund of the rental price.</li>
+      <li>Guests must follow the instructions of the house staff. These may include, among others, leaving the pool when the weather worsens, or asking people who are not physically fit to do so.</li>
+      <li>People whose stay was not agreed in the booking may not enter the house. If a visitor arrives and asks to contact a guest, the staff will call that guest and they will meet outside the rental.</li>
+      <li>During their stay, guests are responsible for their belongings and clothing; there is an area to store them safely. The person who made the booking must stay from start to finish; if they leave, they must agree with the house on who will represent them. The service may be ended if that person is not fit to do so or later asks to be replaced. The representative must sign these rules.</li>
+      <li>For any damage or loss, the guest will compensate the house with a payment or by replacing the damaged item, as both parties agree. The house keeps a price list of the items provided for the service. At the start and end of the stay, the equipment and supplies are handed over to, and received back from, the person who made the booking.</li>
+      <li>Products and other items whose entry is allowed (food, drinks, audio equipment and others) must be kept in the area the house staff indicate, always under the guest’s care.</li>
+      <li>Moving the equipment or furniture of the house requires our staff’s approval; they may only be used for their intended purpose.</li>
+      <li>The areas for activities are the bedrooms (if rented), the back patio of the house, except the pump room and the storeroom, and the left side passage, which is the guests’ way in and out.</li>
+      <!-- El papel dice 50 %; aquí sale el porcentaje de los ajustes, el mismo que en «Precios». -->
+      <li>To secure the booking, the person who books pays 50 % of the price before the date. If they do not show up, for whatever reason, there is no refund, except in case of force majeure (hurricane or fire) or if the house is not able to provide the service; in those cases 100 % of the deposit is refunded.</li>
+      <li>Relations between guests and house staff will be based on respect and on the rules of conduct expected for this kind of event. The person who made the booking is fully responsible. In case of disorder or behaviour that prevents the rental from continuing in a good atmosphere, the rental will be ended or those people will be asked to leave the house, with no refund of the booking or of other services provided.</li>
+    </ol>
+    <!-- La versión que vale es la española (a confirmar con el dueño). -->
+    <p class="nota">If there are differences, the Spanish text prevails.</p>
+  </div>
+        </details>
+      </section>
+
+      <noscript>
+        <p class="aviso">To choose your dates and book, please turn on JavaScript in your browser. The house rules and prices can be read without it.</p>
+      </noscript>
+
+      <!-- Lo envía reserva.js a POST /api/reservas; el servidor repite todas las validaciones. -->
+      <form id="formulario-reserva" class="formulario" method="post" novalidate>
+
+        <!-- Resumen de errores al pulsar «Reservar»: un enlace por cada dato que falta o está mal.
+             reserva.js lo rellena y le pasa el foco. -->
+        <div class="resumen-errores" id="resumen-errores" tabindex="-1" aria-labelledby="resumen-errores-titulo" hidden>
+          <h2 id="resumen-errores-titulo">Please check these details</h2>
+          <ul id="resumen-errores-lista"></ul>
+        </div>
+
+        <!-- 2. Tipo de reserva. Solo aparece si el dueño acepta pasadías (reserva.js lo muestra). -->
+        <fieldset class="grupo grupo-tipo" id="grupo-tipo" data-servicio="pasadia" hidden>
+          <legend><h2>What would you like to book?</h2></legend>
+          <div class="elecciones elecciones-fila">
+            <label class="eleccion">
+              <input type="radio" name="tipo" value="estancia" checked>
+              <span class="eleccion-texto"><strong>Stay</strong><span>24-hour blocks, from 10:00 to 10:00</span></span>
+            </label>
+            <label class="eleccion">
+              <input type="radio" name="tipo" value="pasadia">
+              <span class="eleccion-texto"><strong>Pool day pass</strong><span>The house for one day, without staying overnight</span></span>
+            </label>
+          </div>
+        </fieldset>
+
+        <!-- 3. Fechas: calendario con la leyenda y la selección pegadas a él. -->
+        <fieldset class="grupo grupo-fechas">
+          <legend><h2 id="fechas-titulo">Dates</h2></legend>
+          <p class="grupo-ayuda" id="fechas-ayuda">The earliest check-in is tomorrow. Check-out must be after check-in.</p>
+
+          <div class="fechas">
+            <div class="calendario" id="calendario" aria-busy="true">
+              <div class="calendario-cabecera">
+                <button type="button" class="calendario-mes" id="mes-anterior" aria-label="Previous month" disabled>
+                  <span aria-hidden="true">&lsaquo;</span>
+                </button>
+                <h3 class="calendario-titulo" id="calendario-titulo" aria-live="polite">Calendar</h3>
+                <button type="button" class="calendario-mes" id="mes-siguiente" aria-label="Next month" disabled>
+                  <span aria-hidden="true">&rsaquo;</span>
+                </button>
+              </div>
+
+              <table class="calendario-tabla" aria-labelledby="calendario-titulo">
+                <thead>
+                  <tr>
+                    <th scope="col"><span aria-hidden="true">M</span><span class="solo-lectores">Monday</span></th>
+                    <th scope="col"><span aria-hidden="true">T</span><span class="solo-lectores">Tuesday</span></th>
+                    <th scope="col"><span aria-hidden="true">W</span><span class="solo-lectores">Wednesday</span></th>
+                    <th scope="col"><span aria-hidden="true">T</span><span class="solo-lectores">Thursday</span></th>
+                    <th scope="col"><span aria-hidden="true">F</span><span class="solo-lectores">Friday</span></th>
+                    <th scope="col"><span aria-hidden="true">S</span><span class="solo-lectores">Saturday</span></th>
+                    <th scope="col"><span aria-hidden="true">S</span><span class="solo-lectores">Sunday</span></th>
+                  </tr>
+                </thead>
+                <!-- Esqueleto de carga: 6 semanas con el mismo alto que los días reales. reserva.js lo sustituye. -->
+                <tbody id="calendario-dias">
+                  <tr>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                  </tr>
+                  <tr>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                  </tr>
+                  <tr>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                  </tr>
+                  <tr>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                  </tr>
+                  <tr>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                  </tr>
+                  <tr>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                    <td><span class="esqueleto esqueleto-dia"></span></td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <ul class="leyenda" aria-hidden="true">
+                <li><span class="muestra muestra-extremo"></span><span id="leyenda-extremo">Check-in and check-out</span></li>
+                <li id="leyenda-rango"><span class="muestra muestra-rango"></span>Stay</li>
+                <li><span class="muestra muestra-hoy"></span>Today (not available)</li>
+                <li><span class="muestra muestra-no">8</span>Booked or closed</li>
+                <li id="leyenda-pocas"><span class="muestra muestra-pocas">2</span>Fewer bedrooms left</li>
+              </ul>
+              <p class="campo-error calendario-error" id="calendario-error" role="alert" hidden></p>
+              <p class="calendario-ayuda">With the keyboard: arrow keys to change the day; Page Up and Page Down to change the month.</p>
+            </div>
+
+            <div class="seleccion">
+              <dl class="seleccion-datos">
+                <div>
+                  <dt id="seleccion-entrada-etiqueta">Check-in</dt>
+                  <dd id="seleccion-entrada">Not selected</dd>
+                </div>
+                <div id="seleccion-salida-fila">
+                  <dt>Check-out</dt>
+                  <dd id="seleccion-salida">Not selected</dd>
+                </div>
+              </dl>
+              <p class="estado" id="estado-fechas" role="status">Select your check-in day.</p>
+              <button type="button" class="boton boton-secundario" id="boton-borrar" disabled>Clear dates</button>
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- 4. Personas: cuántas son (máximo de la casa: 6). Sirve también para proponer los
+             pasajeros del transporte. -->
+        <fieldset class="grupo grupo-personas" id="grupo-personas">
+          <legend><h2>Guests</h2></legend>
+          <div class="campo">
+            <label for="personas">How many guests?</label>
+            <p class="campo-ayuda" id="personas-ayuda">The house sleeps up to 6 guests.</p>
+            <select id="personas" name="personas" aria-describedby="personas-ayuda"></select>
+            <p class="campo-error" id="personas-error" hidden></p>
+          </div>
+        </fieldset>
+
+        <!-- 5. Habitaciones: solo las disponibles en TODAS las noches elegidas y con precio fijado
+             (reserva.js actualiza las opciones). Oculto en la pasadía. -->
+        <fieldset class="grupo grupo-habitaciones" id="grupo-habitaciones" aria-describedby="habitaciones-ayuda">
+          <legend><h2>Bedrooms</h2></legend>
+          <p class="grupo-ayuda" id="habitaciones-ayuda">Choose your dates first. Then you will see how many bedrooms are free and the price of each option.</p>
+          <div class="elecciones" id="habitaciones-opciones"></div>
+          <p class="campo-error" id="habitaciones-error" hidden></p>
+        </fieldset>
+
+        <!-- 6. Transporte (opcional): se despliega paso a paso, solo con lo que hace falta.
+             Si el dueño lo deja de ofrecer para las fechas elegidas, desaparece entero y sus datos
+             se borran (no se envían). -->
+        <fieldset class="grupo grupo-transporte" id="grupo-transporte" data-servicio="transporte" hidden>
+          <legend><h2>Transport <span class="opcional">(optional)</span></h2></legend>
+          <p class="grupo-ayuda" id="transporte-ayuda">We pick you up and take you back, with a driver. Charged separately.</p>
+          <div class="elecciones elecciones-fila">
+            <label class="eleccion">
+              <input type="radio" name="transporte" value="no" checked>
+              <span class="eleccion-texto"><strong>No, thanks</strong><span>I will get there on my own</span></span>
+            </label>
+            <label class="eleccion">
+              <input type="radio" name="transporte" value="si">
+              <span class="eleccion-texto"><strong>Yes, I need it</strong><span>Pick-up and/or return</span></span>
+            </label>
+          </div>
+
+          <div class="transporte-detalle" id="transporte-detalle" hidden>
+            <fieldset class="subgrupo">
+              <legend>Which trip do you need?</legend>
+              <div class="elecciones">
+                <label class="eleccion">
+                  <input type="radio" name="trayecto" value="ambos" checked>
+                  <span class="eleccion-texto"><strong>Arrival and return</strong><span>We pick you up and take you back at the end</span></span>
+                </label>
+                <label class="eleccion">
+                  <input type="radio" name="trayecto" value="ida">
+                  <span class="eleccion-texto"><strong>Arrival only</strong><span>We pick you up and bring you to the house</span></span>
+                </label>
+                <label class="eleccion">
+                  <input type="radio" name="trayecto" value="vuelta">
+                  <span class="eleccion-texto"><strong>Return only</strong><span>We take you from the house</span></span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div id="tramo-ida"></div>
+            <label class="casilla mismo-lugar" id="mismo-lugar-casilla">
+              <input type="checkbox" id="mismo-lugar" checked>
+              <span>For the return, take me back to where I am picked up</span>
+            </label>
+            <div id="tramo-vuelta"></div>
+
+            <div class="campo">
+              <label for="transporte-pasajeros">Passengers</label>
+              <p class="campo-ayuda" id="transporte-pasajeros-ayuda">The car has 7 seats.</p>
+              <select id="transporte-pasajeros" aria-describedby="transporte-pasajeros-ayuda"></select>
+              <p class="campo-error" id="transporte-pasajeros-error" hidden></p>
+            </div>
+            <p class="transporte-precio" id="transporte-precio" aria-live="polite"></p>
+          </div>
+        </fieldset>
+
+        <!-- Plantilla de un tramo del transporte (llegada o regreso). reserva.js la copia y
+             cambia TRAMO por "ida" o "vuelta" en ids, nombres y referencias. -->
+        <template id="plantilla-tramo">
+          <fieldset class="subgrupo tramo" data-tramo="TRAMO">
+            <legend class="tramo-titulo"></legend>
+            <div class="tramo-lugar">
+              <div class="elecciones">
+                <label class="eleccion">
+                  <input type="radio" name="TRAMO-lugar" value="aeropuerto">
+                  <span class="eleccion-texto"><strong>José Martí Airport</strong><span>Havana</span></span>
+                </label>
+                <label class="eleccion">
+                  <input type="radio" name="TRAMO-lugar" value="direccion">
+                  <span class="eleccion-texto"><strong>An exact address</strong><span>House, hotel or other place</span></span>
+                </label>
+                <label class="eleccion">
+                  <input type="radio" name="TRAMO-lugar" value="provincia">
+                  <span class="eleccion-texto"><strong>Province only</strong><span>We agree on the exact address by WhatsApp</span></span>
+                </label>
+              </div>
+              <p class="campo-error" id="TRAMO-lugar-error" hidden></p>
+            </div>
+            <div class="campos tramo-campos">
+              <div class="campo" data-si="aeropuerto">
+                <label for="TRAMO-vuelo">Flight number <span class="opcional">(optional)</span></label>
+                <p class="campo-ayuda" id="TRAMO-vuelo-ayuda">It helps us wait for you if the flight is late.</p>
+                <input type="text" id="TRAMO-vuelo" maxlength="12" autocomplete="off" spellcheck="false" aria-describedby="TRAMO-vuelo-ayuda">
+              </div>
+              <div class="campo" data-si="direccion provincia">
+                <label for="TRAMO-provincia">Province</label>
+                <p class="campo-ayuda" id="TRAMO-provincia-ayuda">The price depends on the province.</p>
+                <select id="TRAMO-provincia" aria-describedby="TRAMO-provincia-ayuda"></select>
+                <p class="campo-error" id="TRAMO-provincia-error" hidden></p>
+              </div>
+              <div class="campo" data-si="direccion provincia">
+                <label for="TRAMO-municipio" id="TRAMO-municipio-etiqueta">Municipality</label>
+                <p class="campo-ayuda" id="TRAMO-municipio-ayuda">For example: Plaza de la Revolución, Varadero, Viñales…</p>
+                <input type="text" id="TRAMO-municipio" maxlength="60" autocomplete="off" aria-describedby="TRAMO-municipio-ayuda">
+                <p class="campo-error" id="TRAMO-municipio-error" hidden></p>
+              </div>
+              <div class="campo" data-si="direccion">
+                <label for="TRAMO-direccion">Street and number</label>
+                <p class="campo-ayuda" id="TRAMO-direccion-ayuda">For example: Calle 23 No. 456, apartment 3.</p>
+                <input type="text" id="TRAMO-direccion" maxlength="120" autocomplete="off" aria-describedby="TRAMO-direccion-ayuda">
+                <p class="campo-error" id="TRAMO-direccion-error" hidden></p>
+              </div>
+              <div class="campo" data-si="direccion">
+                <label for="TRAMO-entre">Cross streets <span class="opcional">(optional)</span></label>
+                <input type="text" id="TRAMO-entre" maxlength="80" autocomplete="off">
+              </div>
+              <div class="campo" data-si="direccion">
+                <label for="TRAMO-referencia">Landmark <span class="opcional">(optional)</span></label>
+                <p class="campo-ayuda" id="TRAMO-referencia-ayuda">Something you can see from the street: a park, a shop, the colour of the house…</p>
+                <input type="text" id="TRAMO-referencia" maxlength="120" autocomplete="off" aria-describedby="TRAMO-referencia-ayuda">
+              </div>
+              <div class="campo" data-si="direccion">
+                <label for="TRAMO-mapa">Map link <span class="opcional">(optional)</span></label>
+                <p class="campo-ayuda" id="TRAMO-mapa-ayuda">If you have it, paste the link from Google Maps or another map app.</p>
+                <input type="url" id="TRAMO-mapa" maxlength="300" autocomplete="off" spellcheck="false" inputmode="url" aria-describedby="TRAMO-mapa-ayuda">
+                <p class="campo-error" id="TRAMO-mapa-error" hidden></p>
+                <a class="enlace-mapa" id="TRAMO-ver-mapa" href="#" target="_blank" rel="noopener noreferrer" hidden>Check the address on the map <span class="solo-lectores">(opens in a new tab)</span></a>
+              </div>
+              <!-- Día y hora: la pregunta encima y los dos campos debajo, alineados con el resto.
+                   La fecha se repite en palabras (el formato del campo depende del idioma del
+                   teléfono). La hora es una lista de medias horas: nunca queda vacía ni mal escrita. -->
+              <fieldset class="cuando">
+                <legend class="cuando-pregunta"></legend>
+                <div class="cuando-campos">
+                  <div class="campo">
+                    <label for="TRAMO-fecha">Day</label>
+                    <input type="date" id="TRAMO-fecha" aria-describedby="TRAMO-fecha-palabras">
+                    <p class="campo-ayuda fecha-palabras" id="TRAMO-fecha-palabras"></p>
+                    <p class="campo-error" id="TRAMO-fecha-error" hidden></p>
+                  </div>
+                  <div class="campo">
+                    <label for="TRAMO-hora">Time</label>
+                    <select id="TRAMO-hora"></select>
+                    <p class="campo-error" id="TRAMO-hora-error" hidden></p>
+                  </div>
+                </div>
+              </fieldset>
+            </div>
+          </fieldset>
+        </template>
+
+        <!-- 7. Datos del cliente. Etiqueta, ayuda, campo y error forman un bloque. -->
+        <fieldset class="grupo grupo-datos">
+          <legend><h2>Your details</h2></legend>
+          <p class="grupo-ayuda">All three fields are required.</p>
+
+          <div class="campos">
+            <div class="campo">
+              <label for="nombre">Full name</label>
+              <p class="campo-ayuda" id="nombre-ayuda">Between 2 and 80 characters.</p>
+              <input type="text" id="nombre" name="nombre" autocomplete="name" required
+                     minlength="2" maxlength="80" aria-describedby="nombre-ayuda">
+              <p class="campo-error" id="nombre-error" hidden></p>
+            </div>
+
+            <div class="campo">
+              <label for="correo">Email</label>
+              <p class="campo-ayuda" id="correo-ayuda">For example: name@domain.com</p>
+              <input type="email" id="correo" name="correo" autocomplete="email" required
+                     maxlength="254" spellcheck="false" aria-describedby="correo-ayuda">
+              <!-- «¿Quiso decir …@gmail.com?» si parece un error de escritura en el dominio. -->
+              <p class="campo-ayuda sugerencia" id="correo-sugerencia" aria-live="polite"></p>
+              <p class="campo-error" id="correo-error" hidden></p>
+            </div>
+
+            <div class="campo">
+              <label for="telefono">Phone</label>
+              <p class="campo-ayuda" id="telefono-ayuda">8 to 15 digits, with your + country code if you like.</p>
+              <input type="tel" id="telefono" name="telefono" autocomplete="tel" required
+                     aria-describedby="telefono-ayuda">
+              <p class="campo-error" id="telefono-error" hidden></p>
+            </div>
+
+            <!-- La casilla de ofertas va junto a su aviso de uso de datos. -->
+            <div class="consentimiento">
+              <p class="aviso-datos" id="aviso-datos">Your details will be used to manage the booking and, only if you allow it, to send you offers.</p>
+              <label class="casilla" for="ofertas">
+                <input type="checkbox" id="ofertas" name="ofertas" value="si" aria-describedby="aviso-datos">
+                <span>I would like to receive future offers</span>
+              </label>
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- 8. Resumen y precio total, junto al botón. -->
+        <section class="resumen" aria-labelledby="titulo-resumen">
+          <h2 id="titulo-resumen">Summary</h2>
+          <dl class="resumen-datos">
+            <div>
+              <dt id="resumen-entrada-etiqueta">Check-in</dt>
+              <dd id="resumen-entrada">Not selected</dd>
+            </div>
+            <div id="resumen-salida-fila">
+              <dt>Check-out</dt>
+              <dd id="resumen-salida">Not selected</dd>
+            </div>
+            <div id="resumen-noches-fila">
+              <dt>Number of nights</dt>
+              <dd id="resumen-noches" class="resumen-noches">&mdash;</dd>
+            </div>
+            <div>
+              <dt>Guests</dt>
+              <dd id="resumen-personas">Not chosen</dd>
+            </div>
+            <div id="resumen-habitaciones-fila">
+              <dt>Bedrooms</dt>
+              <dd id="resumen-habitaciones">Not chosen</dd>
+            </div>
+            <div id="resumen-transporte-fila" hidden>
+              <dt>Transport</dt>
+              <dd id="resumen-transporte"></dd>
+            </div>
+          </dl>
+
+          <!-- Desglose del precio: lo calcula reserva.js con los precios que fijó el dueño
+               (nunca inventa uno: lo que no tiene precio fijado aparece «a confirmar»). -->
+          <h3 class="desglose-titulo">Price</h3>
+          <div id="desglose" class="desglose" aria-live="polite"></div>
+          <p class="precio-nota">Payment in USD or EUR; occasionally in CUP at the current exchange rate.</p>
+          <p class="precio-nota">Meals are charged separately.</p>
+
+          <div class="resumen-acciones">
+            <!-- Siempre activo: si falta algo (también las fechas), el resumen de errores lo dice. -->
+            <button type="submit" class="boton boton-principal boton-reservar boton-cta" id="boton-reservar"
+                    aria-describedby="reservar-ayuda">
+              <span>Book</span>
+              <span class="boton-subtexto">No payment now</span>
+            </button>
+            <p class="ayuda-boton" id="reservar-ayuda">To continue, choose your dates.</p>
+            <p class="estado estado-formulario" id="estado-formulario" role="status"></p>
+          </div>
+        </section>
+      </form>
+
+      <!-- 5. Confirmación: el final de la reserva (ley del pico y el final). La muestra reserva.js
+           cuando el servidor ya guardó la solicitud. Resumen claro, próximos pasos, contacto y agradecimiento. -->
+      <section id="confirmacion" class="confirmacion" aria-labelledby="confirmacion-titulo" hidden>
+        <p class="antetitulo">Request received</p>
+        <h2 id="confirmacion-titulo" tabindex="-1">Thank you!</h2>
+        <p class="entradilla">We have your request and are holding your dates. Your code is
+          <strong id="confirmacion-codigo"></strong>: take a screenshot so you do not lose it.</p>
+        <!-- Solo si el dueño puso su número: abre WhatsApp con el mensaje ya escrito (lo prepara reserva.js). -->
+        
+
+        <h3>Summary</h3>
+        <dl class="resumen-datos confirmacion-datos">
+          <div><dt>Name</dt><dd id="confirmacion-nombre"></dd></div>
+          <div><dt>Email</dt><dd id="confirmacion-correo"></dd></div>
+          <div><dt>Phone</dt><dd id="confirmacion-telefono"></dd></div>
+          <div><dt>Type</dt><dd id="confirmacion-tipo"></dd></div>
+          <div><dt id="confirmacion-entrada-etiqueta">Check-in</dt><dd id="confirmacion-entrada"></dd></div>
+          <div id="confirmacion-salida-fila"><dt>Check-out</dt><dd id="confirmacion-salida"></dd></div>
+          <div id="confirmacion-noches-fila"><dt>Number of nights</dt><dd id="confirmacion-noches"></dd></div>
+          <div><dt>Guests</dt><dd id="confirmacion-personas"></dd></div>
+          <div id="confirmacion-habitaciones-fila"><dt>Bedrooms</dt><dd id="confirmacion-habitaciones"></dd></div>
+          <div id="confirmacion-transporte-fila"><dt>Transport</dt><dd id="confirmacion-transporte"></dd></div>
+          <div><dt>Price</dt><dd id="confirmacion-precio"></dd></div>
+          <div><dt>Future offers</dt><dd id="confirmacion-ofertas"></dd></div>
+        </dl>
+
+        <h3>Next steps</h3>
+        <ol class="pasos">
+          <li>We review your request and reply by phone, WhatsApp or email. The booking is firm once we confirm it.</li>
+          <li>We confirm anything marked “to be confirmed” (for example, the transport price) and agree on the 50 % deposit (negotiable). Payment in USD or EUR; occasionally in CUP at the current exchange rate.</li>
+          <li id="paso-llegada">On check-in day, the house is yours from 10:00 until 10:00 on check-out day.</li>
+        </ol>
+
+        <h3>Questions? Talk to us</h3>
+        <ul class="contacto-lista">
+          
+          <li>Phone: <a href="tel:+5354698462">+53 54698462</a></li>
+        </ul>
+
+        <p>Need to change something? Tell us your code and we will sort it out.</p>
+        <p class="cierre">Thank you for choosing Casita de Tercera. See you in Costamar!</p>
+        <div class="acciones">
+          <a class="boton boton-secundario" href="/Hostal_Web/en">Back to home</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor pie-interior">
+      <address>
+        <p class="pie-marca">Casita de Tercera</p>
+        <p>Costamar, Havana</p>
+        <p>Address:</p>
+        <p>Avenida 3era # 16224 / 162 y 162D Zona 1 Alamar Habana del Este.</p>
+        <p>Contact: <a class="pie-telefono" href="tel:+5354698462">+53 54698462</a></p>
+      </address>
+      <ul class="pie-enlaces">
+        <!-- ruta.prefijo: '' en español, '/en' o '/fr'; el enlace sigue en el idioma de la página. -->
+        <li><a class="pie-enlace" href="/Hostal_Web/en/sobre-nosotros">About us</a></li>
+        <li><a class="pie-enlace" href="/Hostal_Web/en/reserva">Book</a></li>
+        <li><a class="pie-enlace" href="/Hostal_Web/en">Home</a></li>
+      </ul>
+      <div class="pie-idiomas"><ul class="idiomas">
+    <li><a href="/Hostal_Web/reserva" hreflang="es" lang="es">Español</a></li>
+    <li><a href="/Hostal_Web/en/reserva" hreflang="en" lang="en" aria-current="true">English</a></li>
+    <li><a href="/Hostal_Web/fr/reserva" hreflang="fr" lang="fr">Français</a></li>
+  </ul></div>
+      <!-- Para quien quiera una web parecida: discreto, al final, para no competir con «Reservar».
+           La dirección se pone en CREADOR_URL (src/atad.env); mientras falte, el enlace no lleva a
+           ninguna parte. El utm_ permite contar en las estadísticas cuántos llegan desde aquí. -->
+      <p class="pie-creador">
+        <a class="pie-enlace" target="_blank" rel="noopener"
+           href="#">
+          Want a website like this?
+          <span class="solo-lectores">(opens in a new tab)</span>
+        </a>
+      </p>
+    </div>
+  </footer>
+
+  <!-- Diálogo de aceptación: incluye el mismo fragmento de las regulaciones que la página. -->
+  <dialog id="dialogo-reglas" class="dialogo" aria-labelledby="dialogo-titulo">
+    <div class="dialogo-cabecera">
+      <h2 id="dialogo-titulo">House rules for the service</h2>
+    </div>
+    <div class="dialogo-cuerpo" tabindex="0" role="region" aria-label="Dates and house rules" autofocus>
+      <dl class="dialogo-fechas">
+        <div>
+          <dt id="dialogo-entrada-etiqueta">Check-in</dt>
+          <dd id="dialogo-entrada"></dd>
+        </div>
+        <div id="dialogo-salida-fila">
+          <dt>Check-out</dt>
+          <dd id="dialogo-salida"></dd>
+        </div>
+        <div id="dialogo-noches-fila">
+          <dt>Number of nights</dt>
+          <dd id="dialogo-noches"></dd>
+        </div>
+        <div>
+          <dt>Guests</dt>
+          <dd id="dialogo-personas"></dd>
+        </div>
+        <div id="dialogo-habitaciones-fila">
+          <dt>Bedrooms</dt>
+          <dd id="dialogo-habitaciones"></dd>
+        </div>
+        <div id="dialogo-transporte-fila">
+          <dt>Transport</dt>
+          <dd id="dialogo-transporte"></dd>
+        </div>
+        <div>
+          <dt>Price</dt>
+          <dd id="dialogo-precio"></dd>
+        </div>
+      </dl>
+      <p>Read the house rules before confirming your request:</p>
+      <div class="reglas-texto">
+    <ol class="reglas">
+      <li>The care and safety of children in all areas is the responsibility of their parents or of whoever brings them. Children who cannot touch the bottom of the pool must swim with floats and under the supervision of those adults, who are responsible for anything that may happen.</li>
+      <li>Illegal psychotropic, hallucinogenic or stimulant substances may not be brought onto the premises. If a guest is found with any, the service ends and they must leave the house immediately, with no refund of the rental price.</li>
+      <li>Guests must follow the instructions of the house staff. These may include, among others, leaving the pool when the weather worsens, or asking people who are not physically fit to do so.</li>
+      <li>People whose stay was not agreed in the booking may not enter the house. If a visitor arrives and asks to contact a guest, the staff will call that guest and they will meet outside the rental.</li>
+      <li>During their stay, guests are responsible for their belongings and clothing; there is an area to store them safely. The person who made the booking must stay from start to finish; if they leave, they must agree with the house on who will represent them. The service may be ended if that person is not fit to do so or later asks to be replaced. The representative must sign these rules.</li>
+      <li>For any damage or loss, the guest will compensate the house with a payment or by replacing the damaged item, as both parties agree. The house keeps a price list of the items provided for the service. At the start and end of the stay, the equipment and supplies are handed over to, and received back from, the person who made the booking.</li>
+      <li>Products and other items whose entry is allowed (food, drinks, audio equipment and others) must be kept in the area the house staff indicate, always under the guest’s care.</li>
+      <li>Moving the equipment or furniture of the house requires our staff’s approval; they may only be used for their intended purpose.</li>
+      <li>The areas for activities are the bedrooms (if rented), the back patio of the house, except the pump room and the storeroom, and the left side passage, which is the guests’ way in and out.</li>
+      <!-- El papel dice 50 %; aquí sale el porcentaje de los ajustes, el mismo que en «Precios». -->
+      <li>To secure the booking, the person who books pays 50 % of the price before the date. If they do not show up, for whatever reason, there is no refund, except in case of force majeure (hurricane or fire) or if the house is not able to provide the service; in those cases 100 % of the deposit is refunded.</li>
+      <li>Relations between guests and house staff will be based on respect and on the rules of conduct expected for this kind of event. The person who made the booking is fully responsible. In case of disorder or behaviour that prevents the rental from continuing in a good atmosphere, the rental will be ended or those people will be asked to leave the house, with no refund of the booking or of other services provided.</li>
+    </ol>
+    <!-- La versión que vale es la española (a confirmar con el dueño). -->
+    <p class="nota">If there are differences, the Spanish text prevails.</p>
+  </div>
+    </div>
+    <div class="dialogo-pie">
+      <!-- Casilla nativa (no un botón-interruptor) y «Confirmar» siempre activo: si falta la casilla,
+           el error sale junto a ella en vez de un botón apagado sin explicación. -->
+      <label class="casilla casilla-aceptar" for="acepto-reglas">
+        <input type="checkbox" id="acepto-reglas">
+        <span>I have read and accept the house rules</span>
+      </label>
+      <p class="campo-error" id="acepto-reglas-error" hidden></p>
+      <p class="dialogo-mensaje" id="dialogo-mensaje" role="status"></p>
+      <div class="dialogo-botones">
+        <button type="button" class="boton boton-principal" id="boton-confirmar">Confirm booking</button>
+        <button type="button" class="boton boton-texto" id="boton-cancelar">Cancel</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Volver arriba: lo muestra reserva.js tras desplazar aproximadamente una pantalla. -->
+  <button type="button" class="volver-arriba" id="volver-arriba" aria-label="Back to top" hidden>
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+      <path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+</body>
+
+</html>

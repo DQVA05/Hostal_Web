@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<!-- Página de error 404. La estructura común está en fragments/error.html. -->
+<html lang="es">
+<head><meta name="robots" content="noindex"><script src="/Hostal_Web/demo.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Página no encontrada | Casita de Tercera</title>
+  
+    <meta name="color-scheme" content="light dark">
+    <!-- Se ejecuta antes de pintar: aplica el tema guardado (sin destello) y marca que hay JavaScript.
+         Si no hay elección guardada, la hoja de estilos sigue prefers-color-scheme. -->
+    <script>
+      (function () {
+        var raiz = document.documentElement;
+        raiz.classList.add('js');
+        try {
+          var tema = window.localStorage.getItem('tema');
+          if (tema === 'claro' || tema === 'oscuro') {
+            raiz.setAttribute('data-tema', tema);
+          }
+        } catch (e) { /* almacenamiento no disponible: se usa el tema del sistema */ }
+      })();
+    </script>
+    <!-- Servicios que se ofrecen (pasadía, transporte). SIN defer a propósito: marca
+         <html data-pasadia="off" data-transporte="off"> antes de pintar, así lo que el dueño
+         dejó de ofrecer no aparece ni un instante. Es pequeño. Las páginas de error no traen el
+         estado (pueden salir con la base de datos caída). -->
+    
+    <script src="/Hostal_Web/js/servicios.js"></script>
+    <link rel="stylesheet" href="/Hostal_Web/css/app.css">
+    <script src="/Hostal_Web/js/api.js" defer></script>
+    <script src="/Hostal_Web/js/app.js" defer></script>
+  
+</head>
+<body>
+  
+    <a class="saltar" href="#contenido">Saltar al contenido</a>
+    <header class="cabecera">
+      <div class="contenedor cabecera-interior">
+        <div class="cabecera-marca">
+          <a class="marca" href="/Hostal_Web/">Casita de Tercera</a>
+          <!-- Solo se muestra con JavaScript (clase .js). El texto visible indica lo que hará al pulsarlo. -->
+          <button type="button" class="boton-tema" data-boton-tema>
+            <svg class="icono icono-luna" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+              <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            </svg>
+            <svg class="icono icono-sol" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/>
+              <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <span class="texto-a-oscuro">Modo oscuro</span>
+            <span class="texto-a-claro">Modo claro</span>
+          </button>
+        </div>
+        <nav class="navegacion" aria-label="Principal">
+          <ul>
+            <li><a href="/Hostal_Web/#la-casa">La casa</a></li>
+            <li><a href="/Hostal_Web/#precios">Precios</a></li>
+            <li><a href="/Hostal_Web/sobre-nosotros">Sobre nosotros</a></li>
+            <li><a class="nav-reservar" href="/Hostal_Web/reserva">Reservar</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+  
+
+  <main id="contenido" class="pagina-error" tabindex="-1">
+    <div class="contenedor contenedor-estrecho">
+      <p class="antetitulo">Error 404</p>
+      <h1>Página no encontrada</h1>
+      <p class="entradilla">La dirección que ha escrito no existe o ha cambiado.</p>
+      <div class="acciones">
+        <a class="boton boton-principal" href="/Hostal_Web/">Ir a la página de inicio</a>
+        <a class="boton boton-secundario" href="/Hostal_Web/reserva">Ir a la reserva</a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor pie-interior">
+      <address>
+        <p class="pie-marca">Casita de Tercera</p>
+        <p>Costamar, La Habana</p>
+        <p>Dirección:</p>
+        <p>Avenida 3era # 16224 / 162 y 162D Zona 1 Alamar Habana del Este.</p>
+        <p>Contacto: <a class="pie-telefono" href="tel:+5354698462">+53 54698462</a></p>
+      </address>
+      <ul class="pie-enlaces">
+        <!-- ruta.prefijo: '' en español, '/en' o '/fr'; el enlace sigue en el idioma de la página. -->
+        <li><a class="pie-enlace" href="/Hostal_Web/sobre-nosotros">Sobre nosotros</a></li>
+        <li><a class="pie-enlace" href="/Hostal_Web/reserva">Reservar</a></li>
+        <li><a class="pie-enlace" href="/Hostal_Web/">Volver al inicio</a></li>
+      </ul>
+      <div class="pie-idiomas"><ul class="idiomas">
+    <li><a href="/Hostal_Web/" hreflang="es" lang="es" aria-current="true">Español</a></li>
+    <li><a href="/Hostal_Web/en" hreflang="en" lang="en">English</a></li>
+    <li><a href="/Hostal_Web/fr" hreflang="fr" lang="fr">Français</a></li>
+  </ul></div>
+      <!-- Para quien quiera una web parecida: discreto, al final, para no competir con «Reservar».
+           La dirección se pone en CREADOR_URL (src/atad.env); mientras falte, el enlace no lleva a
+           ninguna parte. El utm_ permite contar en las estadísticas cuántos llegan desde aquí. -->
+      <p class="pie-creador">
+        <a class="pie-enlace" target="_blank" rel="noopener"
+           href="#">
+          ¿Quiere una web como esta?
+          <span class="solo-lectores">(se abre en otra pestaña)</span>
+        </a>
+      </p>
+    </div>
+  </footer>
+</body>
+</html>

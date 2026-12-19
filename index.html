@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta name="robots" content="noindex"><script src="/Hostal_Web/demo.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1"> <!-- Imprescindible para que la página se vea bien en móviles -->
+  <!-- Portada en tres idiomas: / (español), /en y /fr. Los textos están en messages*.properties;
+       el idioma lo decide la ruta (config/WebConfig.java). Palabras clave por idioma: ver
+       docs/auditoria-ux-v6.md. [PENDIENTE: zona que buscan los clientes]: no añadir otra zona
+       (p. ej. Playas del Este) hasta que el dueño la confirme. -->
+  
+    <title>Hostal con piscina en La Habana | Casita de Tercera</title>
+    <meta name="description" content="Renta de casa particular con piscina en Costamar, Habana del Este, para un solo grupo: hasta 6 personas, climatización, energía solar, WiFi y parqueo.">
+    
+      <link rel="canonical" href="https://dqva05.github.io/Hostal_Web/">
+      <meta property="og:type" content="website">
+      <meta property="og:site_name" content="Casita de Tercera">
+      <meta property="og:title" content="Hostal con piscina en La Habana | Casita de Tercera">
+      <meta property="og:description" content="Renta de casa particular con piscina en Costamar, Habana del Este, para un solo grupo: hasta 6 personas, climatización, energía solar, WiFi y parqueo.">
+      <meta property="og:url" content="https://dqva05.github.io/Hostal_Web/">
+      <meta property="og:locale" content="es_ES">
+      <meta property="og:image" content="https://dqva05.github.io/Hostal_Web/img/casa/casita-de-tercera-compartir.jpg">
+      <meta property="og:image:width" content="1200">
+      <meta property="og:image:height" content="630">
+      <meta property="og:image:alt" content="Patio de la casa con sombrillas, mesa, sillas y la cocina exterior">
+    
+  
+  
+    <link rel="alternate" hreflang="es" href="https://dqva05.github.io/Hostal_Web/">
+    <link rel="alternate" hreflang="en" href="https://dqva05.github.io/Hostal_Web/en">
+    <link rel="alternate" hreflang="fr" href="https://dqva05.github.io/Hostal_Web/fr">
+    <link rel="alternate" hreflang="x-default" href="https://dqva05.github.io/Hostal_Web/">
+  
+  
+    <meta name="color-scheme" content="light dark">
+    <!-- Se ejecuta antes de pintar: aplica el tema guardado (sin destello) y marca que hay JavaScript.
+         Si no hay elección guardada, la hoja de estilos sigue prefers-color-scheme. -->
+    <script>
+      (function () {
+        var raiz = document.documentElement;
+        raiz.classList.add('js');
+        try {
+          var tema = window.localStorage.getItem('tema');
+          if (tema === 'claro' || tema === 'oscuro') {
+            raiz.setAttribute('data-tema', tema);
+          }
+        } catch (e) { /* almacenamiento no disponible: se usa el tema del sistema */ }
+      })();
+    </script>
+    <!-- Servicios que se ofrecen (pasadía, transporte). SIN defer a propósito: marca
+         <html data-pasadia="off" data-transporte="off"> antes de pintar, así lo que el dueño
+         dejó de ofrecer no aparece ni un instante. Es pequeño. Las páginas de error no traen el
+         estado (pueden salir con la base de datos caída). -->
+    <script>window.CASITA_SERVICIOS = {"pasadia":{"activo":true,"desde":null,"hasta":null,"actualizado":null,"reactivado":null},"transporte":{"activo":true,"desde":null,"hasta":null,"actualizado":null,"reactivado":null}};</script>
+    <script src="/Hostal_Web/js/servicios.js"></script>
+    <link rel="stylesheet" href="/Hostal_Web/css/app.css">
+    <script src="/Hostal_Web/js/api.js" defer></script>
+    <script src="/Hostal_Web/js/app.js" defer></script>
+  
+  <script src="/Hostal_Web/js/contacto.js" defer></script>
+  <!-- Datos estructurados: SOLO lo que se sabe seguro. Faltan a propósito (no se inventan ni se
+       ponen marcadores): dirección exacta, teléfono confirmado, coordenadas, fotos y dominio. -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "LodgingBusiness",
+    "name": "Casita de Tercera",
+    "description": "Casa particular con piscina en Costamar, La Habana, que se alquila completa a un solo grupo de hasta 6 personas, con 2 o 3 habitaciones, en estancias de 24 horas de 10:00 a 10:00.",
+    "checkinTime": "10:00",
+    "checkoutTime": "10:00",
+    "priceRange": "100–150 USD por 24 horas",
+    "amenityFeature": [
+      { "@type": "LocationFeatureSpecification", "name": "Climatización", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "Agua caliente y fría", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "Ropa de cama y toallas", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "Paneles solares", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "Piscina", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "Sombrillas", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "Tumbonas", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "Parqueo para autos y motos", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "TV", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "Música", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "Minibar", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "Caja de seguridad", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "WiFi", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "Juegos de mesa (dominó, cubiletes y otros)", "value": true }
+    ]
+  }
+  </script>
+</head>
+
+<body class="con-barra-reservar">
+  
+    <a class="saltar" href="#contenido">Saltar al contenido</a>
+    <header class="cabecera">
+      <div class="contenedor cabecera-interior">
+        <div class="cabecera-marca">
+          <a class="marca" href="/Hostal_Web/">Casita de Tercera</a>
+          <!-- Solo se muestra con JavaScript (clase .js). El texto visible indica lo que hará al pulsarlo. -->
+          <button type="button" class="boton-tema" data-boton-tema>
+            <svg class="icono icono-luna" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+              <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            </svg>
+            <svg class="icono icono-sol" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/>
+              <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <span class="texto-a-oscuro">Modo oscuro</span>
+            <span class="texto-a-claro">Modo claro</span>
+          </button>
+        </div>
+        <nav class="navegacion" aria-label="Principal">
+          <ul>
+            <li><a href="/Hostal_Web/#la-casa">La casa</a></li>
+            <li><a href="/Hostal_Web/#precios">Precios</a></li>
+            <li><a href="/Hostal_Web/sobre-nosotros">Sobre nosotros</a></li>
+            <li><a class="nav-reservar" href="/Hostal_Web/reserva">Reservar</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+  
+
+  <main id="contenido" tabindex="-1">
+
+    <!-- Portada -->
+    <section id="inicio" class="portada" aria-labelledby="titulo-portada">
+      <!-- Idioma: arriba a la derecha, donde se busca. -->
+      <nav class="contenedor idiomas-portada" aria-label="Idiomas">
+        <ul class="idiomas">
+    <li><a href="/Hostal_Web/" hreflang="es" lang="es" aria-current="true">Español</a></li>
+    <li><a href="/Hostal_Web/en" hreflang="en" lang="en">English</a></li>
+    <li><a href="/Hostal_Web/fr" hreflang="fr" lang="fr">Français</a></li>
+  </ul>
+      </nav>
+      <div class="contenedor portada-interior">
+        <div class="portada-texto">
+          <p class="antetitulo">Casita de Tercera · Costamar, Habana del Este</p>
+          <h1 id="titulo-portada">Hostal con piscina en La Habana: la casa entera para su grupo</h1>
+          <p class="entradilla">Casa particular para hasta 6 personas en 2 o 3 habitaciones, con piscina, climatización, energía solar, WiFi y parqueo. Cada estancia es de 24 horas, de 10:00 a 10:00.</p>
+          <!-- Llamada principal: la misma etiqueta en toda la portada. data-ocultar-barra: mientras se ve
+               en la mitad baja de la pantalla, la barra fija «Reservar» del móvil no aparece. -->
+          <div class="acciones" data-ocultar-barra>
+            <a class="boton boton-principal boton-cta" href="/Hostal_Web/reserva">
+              <span>Ver fechas y reservar</span>
+              <span class="boton-subtexto">Sin pagar nada ahora</span>
+            </a>
+            <a class="boton boton-secundario" href="#beneficios">Conocer la casa</a>
+          </div>
+        </div>
+
+        <!-- Foto de portada: está en la primera pantalla, así que NO lleva carga diferida. -->
+        <figure class="foto foto-portada">
+          <div class="foto-marco">
+            <img src="/Hostal_Web/img/casa/casita-de-tercera-portada-1280.webp"
+                 srcset="/Hostal_Web/img/casa/casita-de-tercera-portada-640.webp 640w, /Hostal_Web/img/casa/casita-de-tercera-portada-1280.webp 1280w"
+                 sizes="(min-width: 56rem) 45vw, 100vw"
+                 width="1280" height="960" fetchpriority="high" decoding="async"
+                 alt="Patio de la casa con sombrillas, mesa, sillas y la cocina exterior">
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 1. Beneficios: lo más destacado de la página, antes que el precio. -->
+    <section id="beneficios" class="seccion beneficios" aria-labelledby="titulo-beneficios">
+      <div class="contenedor">
+        <h2 id="titulo-beneficios">Lo que ofrece la casa</h2>
+        <p class="entradilla">Todo lo que sigue está incluido en el precio.</p>
+
+        <ul class="destacados">
+          <li class="destacado">
+            <span class="destacado-titulo">Casa completa</span>
+            <span class="destacado-texto">para un solo grupo</span>
+          </li>
+          <li class="destacado">
+            <span class="destacado-titulo">Hasta 6 personas</span>
+            <span class="destacado-texto">en 2 o 3 habitaciones</span>
+          </li>
+          <li class="destacado">
+            <span class="destacado-titulo">Piscina</span>
+            <span class="destacado-texto">solo para su grupo</span>
+          </li>
+        </ul>
+
+        <!-- Lista de lo incluido: fragments/incluido.html (la misma que en «Sobre nosotros»). -->
+        <div class="incluido">
+    <section class="incluido-grupo" aria-labelledby="incluido-confort">
+      <h3 id="incluido-confort">Confort</h3>
+      <ul class="incluido-lista">
+        <li>
+          <svg class="incluido-icono" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M12 2v20M4.2 7l15.6 10M19.8 7 4.2 17M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5"/></svg>
+          <span>Climatización</span>
+        </li>
+        <li>
+          <svg class="incluido-icono" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/></svg>
+          <span>Agua caliente y fría</span>
+        </li>
+        <li>
+          <svg class="incluido-icono" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M3 18v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6M3 15h18M6 10V7h5v3M3 18v2M21 18v2"/></svg>
+          <span>Ropa de cama y toallas</span>
+        </li>
+        <li>
+          <svg class="incluido-icono" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          <span>Paneles solares</span>
+        </li>
+      </ul>
+    </section>
+
+    <section class="incluido-grupo" aria-labelledby="incluido-exterior">
+      <h3 id="incluido-exterior">Exterior</h3>
+      <ul class="incluido-lista">
+        <li>
+          <svg class="incluido-icono" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M2 17c2 0 2 1.5 4 1.5S8 17 10 17s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5M8 14V6a2 2 0 0 1 4 0M16 14V6a2 2 0 0 0-4 0M8 10h8"/></svg>
+          <span>Piscina</span>
+        </li>
+        <li>
+          <svg class="incluido-icono" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9ZM12 12v7a2 2 0 0 1-4 0"/></svg>
+          <span>Sombrillas</span>
+        </li>
+        <li>
+          <svg class="incluido-icono" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M3 16h12l6-7M6 16l1.5-4H14l1.5 4M5 20l1-4M16 20l-1-4"/></svg>
+          <span>Tumbonas</span>
+        </li>
+        <li>
+          <svg class="incluido-icono" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M5 15v-4l2-5h10l2 5v4M3 15h18v3H3ZM6 18v2M18 18v2M5 11h14"/></svg>
+          <span>Parqueo para autos y motos</span>
+        </li>
+      </ul>
+    </section>
+
+    <section class="incluido-grupo" aria-labelledby="incluido-comodidades">
+      <h3 id="incluido-comodidades">Comodidades</h3>
+      <ul class="incluido-lista">
+        <li>
+          <svg class="incluido-icono" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          <span>TV</span>
+        </li>
+        <li>
+          <svg class="incluido-icono" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>
+          <span>Música</span>
+        </li>
+        <li>
+          <svg class="incluido-icono" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M6 9h12M9 5v2M9 12v3"/></svg>
+          <span>Minibar</span>
+        </li>
+        <li>
+          <svg class="incluido-icono" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="15" rx="2"/><circle cx="12" cy="11.5" r="3"/><path d="M12 8.5v1M15 11.5h-1M7 19v2M17 19v2"/></svg>
+          <span>Caja de seguridad</span>
+        </li>
+        <li>
+          <svg class="incluido-icono" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1" class="relleno"/></svg>
+          <span>WiFi</span>
+        </li>
+        <li>
+          <svg class="incluido-icono" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.2" class="relleno"/><circle cx="16" cy="8" r="1.2" class="relleno"/><circle cx="12" cy="12" r="1.2" class="relleno"/><circle cx="8" cy="16" r="1.2" class="relleno"/><circle cx="16" cy="16" r="1.2" class="relleno"/></svg>
+          <span>Juegos de mesa (dominó, cubiletes y otros)</span>
+        </li>
+      </ul>
+    </section>
+  </div>
+
+        <div class="acciones" data-ocultar-barra>
+          <a class="boton boton-principal boton-cta" href="/Hostal_Web/reserva">
+            <span>Ver fechas y reservar</span>
+            <span class="boton-subtexto">Sin pagar nada ahora</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. La casa: qué es, cuándo y DÓNDE (antes la ubicación solo estaba en «Sobre nosotros»). -->
+    <section id="la-casa" class="seccion" aria-labelledby="titulo-casa">
+      <div class="contenedor">
+        <h2 id="titulo-casa">La casa</h2>
+        <p class="entradilla">Se alquila la casa completa a un único grupo: 2 o 3 habitaciones, hasta 6 personas. Usted dispone de la casa por 24 horas, de 10:00 a 10:00.</p>
+
+        <dl class="datos">
+          <div class="dato">
+            <dt>Capacidad</dt>
+            <dd>Hasta 6 personas, en 2 o 3 habitaciones.</dd>
+          </div>
+          <div class="dato">
+            <dt>Entrada y salida</dt>
+            <dd>A las 10:00 (estancias de 24 horas).</dd>
+          </div>
+          <div class="dato">
+            <dt>Ubicación</dt>
+            <dd>
+              Costamar, Alamar, Habana del Este (La Habana).
+              <a href="/Hostal_Web/sobre-nosotros#como-llegar">Cómo llegar</a>
+            </dd>
+          </div>
+        </dl>
+
+        <!-- Fotos de la casa: fuera de la primera pantalla, todas con carga diferida.
+             Archivos en static/img/casa/README.md. El alt (foto.*) describe lo que se ve;
+             el pie reutiliza el nombre de «Incluido» cuando lo hay. -->
+        <div class="galeria">
+          <figure class="foto">
+            <div class="foto-marco">
+              <img src="/Hostal_Web/img/casa/casita-de-tercera-piscina-800.webp"
+                   srcset="/Hostal_Web/img/casa/casita-de-tercera-piscina-400.webp 400w, /Hostal_Web/img/casa/casita-de-tercera-piscina-800.webp 800w"
+                   sizes="(min-width: 56rem) 30vw, (min-width: 30rem) 50vw, 100vw"
+                   width="800" height="600" loading="lazy" decoding="async"
+                   alt="Piscina iluminada de noche">
+            </div>
+            <figcaption>Piscina</figcaption>
+          </figure>
+          <figure class="foto">
+            <div class="foto-marco">
+              <img src="/Hostal_Web/img/casa/casita-de-tercera-patio-800.webp"
+                   srcset="/Hostal_Web/img/casa/casita-de-tercera-patio-400.webp 400w, /Hostal_Web/img/casa/casita-de-tercera-patio-800.webp 800w"
+                   sizes="(min-width: 56rem) 30vw, (min-width: 30rem) 50vw, 100vw"
+                   width="800" height="600" loading="lazy" decoding="async"
+                   alt="Mesa servida en el patio, junto a la cocina exterior">
+            </div>
+            <figcaption>Comedor del patio</figcaption>
+          </figure>
+          <figure class="foto">
+            <div class="foto-marco">
+              <img src="/Hostal_Web/img/casa/casita-de-tercera-habitacion-1-800.webp"
+                   srcset="/Hostal_Web/img/casa/casita-de-tercera-habitacion-1-400.webp 400w, /Hostal_Web/img/casa/casita-de-tercera-habitacion-1-800.webp 800w"
+                   sizes="(min-width: 56rem) 30vw, (min-width: 30rem) 50vw, 100vw"
+                   width="800" height="600" loading="lazy" decoding="async"
+                   alt="Habitación con cama de matrimonio, mesita de noche y armario de madera">
+            </div>
+            <figcaption>Habitación 1</figcaption>
+          </figure>
+          <figure class="foto">
+            <div class="foto-marco">
+              <img src="/Hostal_Web/img/casa/casita-de-tercera-habitacion-2-800.webp"
+                   srcset="/Hostal_Web/img/casa/casita-de-tercera-habitacion-2-400.webp 400w, /Hostal_Web/img/casa/casita-de-tercera-habitacion-2-800.webp 800w"
+                   sizes="(min-width: 56rem) 30vw, (min-width: 30rem) 50vw, 100vw"
+                   width="800" height="600" loading="lazy" decoding="async"
+                   alt="Habitación con cama de matrimonio y ventanas">
+            </div>
+            <figcaption>Habitación 2</figcaption>
+          </figure>
+          <figure class="foto">
+            <div class="foto-marco">
+              <img src="/Hostal_Web/img/casa/casita-de-tercera-tv-800.webp"
+                   srcset="/Hostal_Web/img/casa/casita-de-tercera-tv-400.webp 400w, /Hostal_Web/img/casa/casita-de-tercera-tv-800.webp 800w"
+                   sizes="(min-width: 56rem) 30vw, (min-width: 30rem) 50vw, 100vw"
+                   width="800" height="600" loading="lazy" decoding="async"
+                   alt="Televisor en la pared y armario de madera con espejo">
+            </div>
+            <figcaption>TV</figcaption>
+          </figure>
+          <figure class="foto">
+            <div class="foto-marco">
+              <img src="/Hostal_Web/img/casa/casita-de-tercera-caja-de-seguridad-800.webp"
+                   srcset="/Hostal_Web/img/casa/casita-de-tercera-caja-de-seguridad-400.webp 400w, /Hostal_Web/img/casa/casita-de-tercera-caja-de-seguridad-800.webp 800w"
+                   sizes="(min-width: 56rem) 30vw, (min-width: 30rem) 50vw, 100vw"
+                   width="800" height="600" loading="lazy" decoding="async"
+                   alt="Caja de seguridad electrónica fijada a la pared">
+            </div>
+            <figcaption>Caja de seguridad</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Precios: después de los beneficios, claros y visibles. -->
+    <section id="precios" class="seccion" aria-labelledby="titulo-precios">
+      <div class="contenedor">
+        <h2 id="titulo-precios">Precios</h2>
+
+        <!-- Los fija el dueño en «Servicios y precios». Solo salen las opciones con precio. -->
+        <div class="tarifas">
+          <div class="tarifa">
+            <p class="tarifa-nombre">2 habitaciones</p>
+            <p class="tarifa-precio">100 USD</p>
+            <p class="tarifa-nota">por cada 24 horas</p>
+          </div>
+          <div class="tarifa">
+            <p class="tarifa-nombre">3 habitaciones</p>
+            <p class="tarifa-precio">150 USD</p>
+            <p class="tarifa-nota">por cada 24 horas</p>
+          </div>
+        </div>
+        
+
+        <dl class="datos">
+          <div class="dato">
+            <dt>Pago</dt>
+            <dd>Anticipo del 50 %, negociable. Pago en USD o EUR; en CUP de forma puntual, a la tasa de cambio vigente.</dd>
+          </div>
+        </dl>
+
+        <div class="aparte">
+          <h3>Servicios extra</h3>
+          <p>Se pagan aparte; no están incluidos en el precio de la casa.</p>
+          <!-- Si el dueño deja de ofrecer un servicio («Servicios y precios» del panel), aquí se lee
+               «(no disponible por ahora)» en vez de prometerlo (lo marca servicios.js antes de pintar). -->
+          <ul class="lista">
+            <li>Gastronomía</li>
+            <li>Transporte de 7 plazas con chofer <span data-servicio-aviso="transporte">(no disponible por ahora)</span></li>
+            <li>Pasadía con piscina: la casa para un solo día, sin dormir <span data-servicio-aviso="pasadia">(no disponible por ahora)</span></li>
+          </ul>
+        </div>
+
+        <div class="acciones" data-ocultar-barra>
+          <a class="boton boton-principal boton-cta" href="/Hostal_Web/reserva">
+            <span>Ver fechas y reservar</span>
+            <span class="boton-subtexto">Sin pagar nada ahora</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Contacto: justo antes del pie. Formulario en los tres idiomas, con el teléfono (y WhatsApp)
+         encima; contacto.js lo envía a POST /api/contacto y el dueño lo lee en «Mensajes». -->
+    <section id="contacto" class="seccion contacto" aria-labelledby="titulo-contacto" data-ocultar-barra>
+      <div class="contenedor contenedor-estrecho">
+        <h2 id="titulo-contacto">¿Tiene preguntas? Escríbanos</h2>
+        <p class="entradilla">Pregúntenos lo que necesite antes de reservar, o cuéntenos qué podemos mejorar.
+          Si es urgente, llámenos al <a href="tel:+5354698462">+53 54698462</a>.</p>
+
+        <form id="formulario-contacto" class="formulario-contacto" method="post" action="/Hostal_Web/api/contacto" novalidate><input type="hidden" name="_csrf" value="nanbSj9ljOlmCwzj6lRtTkAoefctMxiuwOw6FXbJ4_TNY7Wcrcjje1lctdpLPz_V2HlZKnhKVJVOUCCD89teIkb_1sOvW4Wt"/>
+          <div class="campos">
+            <div class="campo">
+              <label for="contacto-nombre">Nombre <span class="opcional">(opcional)</span></label>
+              <input type="text" id="contacto-nombre" name="nombre" autocomplete="name" maxlength="80">
+            </div>
+
+            <div class="campo">
+              <label for="contacto-correo">Correo electrónico</label>
+              <p class="campo-ayuda" id="contacto-correo-ayuda">Para poder responderle. Por ejemplo: nombre@dominio.com</p>
+              <input type="email" id="contacto-correo" name="correo" autocomplete="email" required
+                     maxlength="254" spellcheck="false" aria-describedby="contacto-correo-ayuda">
+              <p class="campo-error" id="contacto-correo-error" hidden></p>
+            </div>
+
+            <div class="campo">
+              <label for="contacto-mensaje">Mensaje</label>
+              <p class="campo-ayuda" id="contacto-mensaje-ayuda">Entre 10 y 1000 caracteres.</p>
+              <textarea id="contacto-mensaje" name="mensaje" rows="6" required minlength="10" maxlength="1000"
+                        aria-describedby="contacto-mensaje-ayuda contacto-contador"></textarea>
+              <p class="contador" id="contacto-contador">0 de 1000 caracteres</p>
+              <p class="solo-lectores" id="contacto-contador-anuncio" aria-live="polite"></p>
+              <p class="campo-error" id="contacto-mensaje-error" hidden></p>
+            </div>
+
+            <!-- Casilla de ofertas: aparte, sin marcar, junto a su aviso de uso de datos. -->
+            <div class="consentimiento">
+              <p class="aviso-datos" id="contacto-aviso-datos">Usaremos su correo para responderle y, solo si lo autoriza, para enviarle ofertas.</p>
+              <label class="casilla" for="contacto-ofertas">
+                <input type="checkbox" id="contacto-ofertas" name="ofertas" value="si" aria-describedby="contacto-aviso-datos">
+                <span>Deseo recibir ofertas futuras</span>
+              </label>
+            </div>
+
+            <!-- Campo trampa para robots: oculto a la vista, a los lectores de pantalla y al tabulador. -->
+            <div class="campo-trampa" aria-hidden="true">
+              <label for="contacto-web">No rellene este campo</label>
+              <input type="text" id="contacto-web" name="web" tabindex="-1" autocomplete="off">
+            </div>
+          </div>
+
+          <div class="acciones">
+            <button type="submit" class="boton boton-principal boton-cta">
+              <span>Enviar mensaje</span>
+              <span class="boton-subtexto">Solo usaremos su correo para responderle</span>
+            </button>
+          </div>
+          <p class="estado estado-formulario" id="contacto-estado" role="status"></p>
+        </form>
+
+        <!-- Estado de éxito: lo muestra contacto.js. -->
+        <div class="exito" id="contacto-exito" hidden>
+          <h3 id="contacto-exito-titulo" tabindex="-1">¡Gracias por escribirnos!</h3>
+          <p id="contacto-exito-texto">Le responderemos lo antes posible.</p>
+          <p>Si es urgente, llámenos al <a href="tel:+5354698462">+53 54698462</a>.</p>
+          <button type="button" class="boton boton-secundario" id="contacto-otro">Escribir otro mensaje</button>
+        </div>
+
+        <p class="cierre">Gracias por escribirnos. ¡Le esperamos en Costamar!</p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor pie-interior">
+      <address>
+        <p class="pie-marca">Casita de Tercera</p>
+        <p>Costamar, La Habana</p>
+        <p>Dirección:</p>
+        <p>Avenida 3era # 16224 / 162 y 162D Zona 1 Alamar Habana del Este.</p>
+        <p>Contacto: <a class="pie-telefono" href="tel:+5354698462">+53 54698462</a></p>
+      </address>
+      <ul class="pie-enlaces">
+        <!-- ruta.prefijo: '' en español, '/en' o '/fr'; el enlace sigue en el idioma de la página. -->
+        <li><a class="pie-enlace" href="/Hostal_Web/sobre-nosotros">Sobre nosotros</a></li>
+        <li><a class="pie-enlace" href="/Hostal_Web/reserva">Reservar</a></li>
+        <li><a class="pie-enlace" href="/Hostal_Web/">Volver al inicio</a></li>
+      </ul>
+      <div class="pie-idiomas"><ul class="idiomas">
+    <li><a href="/Hostal_Web/" hreflang="es" lang="es" aria-current="true">Español</a></li>
+    <li><a href="/Hostal_Web/en" hreflang="en" lang="en">English</a></li>
+    <li><a href="/Hostal_Web/fr" hreflang="fr" lang="fr">Français</a></li>
+  </ul></div>
+      <!-- Para quien quiera una web parecida: discreto, al final, para no competir con «Reservar».
+           La dirección se pone en CREADOR_URL (src/atad.env); mientras falte, el enlace no lleva a
+           ninguna parte. El utm_ permite contar en las estadísticas cuántos llegan desde aquí. -->
+      <p class="pie-creador">
+        <a class="pie-enlace" target="_blank" rel="noopener"
+           href="#">
+          ¿Quiere una web como esta?
+          <span class="solo-lectores">(se abre en otra pestaña)</span>
+        </a>
+      </p>
+    </div>
+  </footer>
+  <div class="barra-reservar" data-barra-reservar>
+    <a class="boton boton-principal boton-cta" href="/Hostal_Web/reserva">
+      <span>Ver fechas y reservar</span>
+      <span class="boton-subtexto">Sin pagar nada ahora</span>
+    </a>
+  </div>
+</body>
+
+</html>

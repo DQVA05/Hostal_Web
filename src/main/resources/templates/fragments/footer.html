@@ -1,1 +1,48 @@
 <!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <!-- Pie común. Los datos de dirección y contacto son los que ya figuraban en la portada. -->
+  <footer class="pie" th:fragment="pie">
+    <div class="contenedor pie-interior">
+      <address>
+        <p class="pie-marca">Casita de Tercera</p>
+        <p th:text="#{sobre.zona.valor}">Costamar, La Habana</p>
+        <p th:text="#{pie.direccion}">Dirección:</p>
+        <p th:insert="~{fragments/footer :: direccion}">Dirección</p>
+        <p><th:block th:text="#{pie.contacto}">Contacto:</th:block> <a class="pie-telefono" href="tel:+5354698462">+53 54698462</a></p>
+      </address>
+      <ul class="pie-enlaces">
+        <!-- ruta.prefijo: '' en español, '/en' o '/fr'; el enlace sigue en el idioma de la página. -->
+        <li><a class="pie-enlace" th:href="@{|#{ruta.prefijo}/sobre-nosotros|}" th:text="#{pie.sobre}">Sobre nosotros</a></li>
+        <li><a class="pie-enlace" th:href="@{|#{ruta.prefijo}/reserva|}" th:text="#{pie.reservar}">Reservar</a></li>
+        <li><a class="pie-enlace" th:href="@{${#messages.msg('portada.ruta')}}" th:text="#{pie.inicio}">Volver al inicio</a></li>
+      </ul>
+      <div class="pie-idiomas" th:insert="~{fragments/header :: idiomas}"></div>
+      <!-- Para quien quiera una web parecida: discreto, al final, para no competir con «Reservar».
+           La dirección se pone en CREADOR_URL (src/atad.env); mientras falte, el enlace no lleva a
+           ninguna parte. El utm_ permite contar en las estadísticas cuántos llegan desde aquí. -->
+      <p class="pie-creador" th:with="creador=${@environment.getProperty('casita.creador', '')}">
+        <a class="pie-enlace" target="_blank" rel="noopener"
+           th:href="${#strings.isEmpty(creador)} ? '#' : ${creador + (#strings.contains(creador, '?') ? '&' : '?') + 'utm_source=casitadetercera&utm_medium=pie'}">
+          <th:block th:text="#{pie.creador}">¿Desea una web como esta?</th:block>
+          <span class="solo-lectores" th:text="#{pie.nuevaPestana}">(se abre en otra pestaña)</span>
+        </a>
+      </p>
+    </div>
+  </footer>
+
+  <!-- Dirección: un solo sitio para el pie y «Sobre nosotros».
+       TODO: confirmar que es la dirección exacta (y el enlace de mapas de «Sobre nosotros»). -->
+  <th:block th:fragment="direccion">Avenida 3era # 16224 / 162 y 162D Zona 1 Alamar Habana del Este.</th:block>
+
+  <!-- Barra fija «Reservar» (solo en el móvil), al alcance del pulgar. Se incluye en las portadas y
+       en «Sobre nosotros», nunca en la página de reserva. app.js la oculta cuando se ve el pie,
+       otra llamada a la acción en la mitad baja de la pantalla o un campo enfocado (teclado abierto). -->
+  <div class="barra-reservar" th:fragment="barra-reservar" data-barra-reservar>
+    <a class="boton boton-principal boton-cta" th:href="@{|#{ruta.prefijo}/reserva|}">
+      <span th:text="#{cta.reservar}">Ver fechas y reservar</span>
+      <span class="boton-subtexto" th:text="#{cta.subtexto}">Sin pagar nada ahora</span>
+    </a>
+  </div>
+</body>
+</html>

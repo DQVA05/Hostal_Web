@@ -1,29 +1,331 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" th:lang="${#locale.language}" th:with="base=''" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8">
- <meta name="viewport" content="width=device-width, initial-scale=1">  <!--  Esto asegura que la página se vea bien en dispositivos móviles -->
-    <title th:text="'Casita de Tercera ' ">Casita de Tercera "Costamar"</title>
-  <link rel="stylesheet" th:href="@{/css/app.css}"> <!-- Esto enlaza el archivo CSS para estilos personalizados -->
+  <meta name="viewport" content="width=device-width, initial-scale=1"> <!-- Imprescindible para que la página se vea bien en móviles -->
+  <!-- Portada en tres idiomas: / (español), /en y /fr. Los textos están en messages*.properties;
+       el idioma lo decide la ruta (config/WebConfig.java). Palabras clave por idioma: ver
+       docs/auditoria-ux-v6.md. [PENDIENTE: zona que buscan los clientes]: no añadir otra zona
+       (p. ej. Playas del Este) hasta que el dueño la confirme. -->
+  <th:block th:replace="~{fragments/head :: seo(#{portada.titulo}, #{portada.descripcion}, #{portada.ruta})}"></th:block>
+  <th:block th:replace="~{fragments/head :: alternativas}"></th:block>
+  <th:block th:replace="~{fragments/head :: recursos}"></th:block>
+  <script th:src="@{/js/contacto.js}" defer></script>
+  <!-- Datos estructurados: SOLO lo que se sabe seguro. Faltan a propósito (no se inventan ni se
+       ponen marcadores): dirección exacta, teléfono confirmado, coordenadas, fotos y dominio. -->
+  <script type="application/ld+json" th:inline="text">
+  {
+    "@context": "https://schema.org",
+    "@type": "LodgingBusiness",
+    "name": "Casita de Tercera",
+    "description": "[(#{ld.descripcion})]",
+    "checkinTime": "10:00",
+    "checkoutTime": "10:00",
+    [# th:if="${rangoPrecios}"]"priceRange": "[(${rangoPrecios})]",[/]
+    "amenityFeature": [
+      { "@type": "LocationFeatureSpecification", "name": "[(#{incluido.climatizacion})]", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "[(#{incluido.agua})]", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "[(#{incluido.ropa})]", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "[(#{incluido.solar})]", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "[(#{incluido.piscina})]", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "[(#{incluido.sombrillas})]", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "[(#{incluido.tumbonas})]", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "[(#{incluido.parqueo})]", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "[(#{incluido.tv})]", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "[(#{incluido.musica})]", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "[(#{incluido.minibar})]", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "[(#{incluido.caja})]", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "[(#{incluido.wifi})]", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "[(#{incluido.juegos})]", "value": true }
+    ]
+  }
+  </script>
 </head>
 
-<body>
-      <header class="cabecera">
-    <p class="marca">Hostal Casamar</p>
-    <h1 th:text="'Hola, '+${nombre}">Hola, invitado</h1>
-  </header>
-  
-  <h2 th:text="'Bienvenido a la Casita de Tercera '">Bienvenido a la Casita de Tercera</h2>
-  <p th:text="'Hoy es ' + ${fecha}">Hoy es [fecha]</p>
-    <p th:text="'El clima actual es ' + ${clima}">El clima actual es [clima]</p> <!-- luego se sacará dicha información de un API de clima. -->
-  <p th:text="'La temperatura es ' + ${temperatura} + '°C'">La temperatura es [temperatura]°C</p> <!--comentario de arriba. -->
-  <p th:text="'La capacidad máxima es: de ' + ${capacidadMaxima} + ' personas '">La capacidad máxima es: de [capacidadMaxima] personas</p>
-   <main class="contenido">
-    <h1 th:text="'Hola, ' + ${nombre}">Hola, invitado</h1>
-    <p>Esta página la genera Spring Boot con Thymeleaf. El estilo viene de un
-       archivo CSS servido desde la carpeta static.</p>
-    <a class="boton" href="#">Empezar</a>
+<body class="con-barra-reservar">
+  <th:block th:replace="~{fragments/header :: cabecera('inicio')}"></th:block>
+
+  <main id="contenido" tabindex="-1">
+
+    <!-- Portada -->
+    <section id="inicio" class="portada" aria-labelledby="titulo-portada">
+      <!-- Idioma: arriba a la derecha, donde se busca. -->
+      <nav class="contenedor idiomas-portada" th:aria-label="#{idiomas.etiqueta}">
+        <ul th:replace="~{fragments/header :: idiomas}"></ul>
+      </nav>
+      <div class="contenedor portada-interior">
+        <div class="portada-texto">
+          <p class="antetitulo" th:text="#{portada.antetitulo}">Casita de Tercera · Costamar, Habana del Este</p>
+          <h1 id="titulo-portada" th:text="#{portada.h1}">Hostal con piscina en La Habana</h1>
+          <p class="entradilla" th:text="#{portada.entradilla}">Hasta 6 personas en 2 o 3 habitaciones…</p>
+          <!-- Llamada principal: la misma etiqueta en toda la portada. data-ocultar-barra: mientras se ve
+               en la mitad baja de la pantalla, la barra fija «Reservar» del móvil no aparece. -->
+          <div class="acciones" data-ocultar-barra>
+            <a class="boton boton-principal boton-cta" th:href="@{|#{ruta.prefijo}/reserva|}">
+              <span th:text="#{cta.reservar}">Ver fechas y reservar</span>
+              <span class="boton-subtexto" th:text="#{cta.subtexto}">Sin pagar nada ahora</span>
+            </a>
+            <a class="boton boton-secundario" href="#beneficios" th:text="#{portada.conocer}">Conocer la casa</a>
+          </div>
+        </div>
+
+        <!-- Foto de portada: está en la primera pantalla, así que NO lleva carga diferida. -->
+        <figure class="foto foto-portada">
+          <div class="foto-marco">
+            <img th:src="@{/img/casa/casita-de-tercera-portada-1280.webp}"
+                 th:srcset="@{/img/casa/casita-de-tercera-portada-640.webp} + ' 640w, ' + @{/img/casa/casita-de-tercera-portada-1280.webp} + ' 1280w'"
+                 sizes="(min-width: 56rem) 45vw, 100vw"
+                 width="1280" height="960" fetchpriority="high" decoding="async"
+                 th:alt="#{foto.portada}">
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 1. Beneficios: lo más destacado de la página, antes que el precio. -->
+    <section id="beneficios" class="seccion beneficios" aria-labelledby="titulo-beneficios">
+      <div class="contenedor">
+        <h2 id="titulo-beneficios" th:text="#{beneficios.titulo}">Lo que ofrece la casa</h2>
+        <p class="entradilla" th:text="#{beneficios.entradilla}">Todo lo que sigue está incluido en el precio.</p>
+
+        <ul class="destacados">
+          <li class="destacado">
+            <span class="destacado-titulo" th:text="#{destacado.casa.titulo}">Casa completa</span>
+            <span class="destacado-texto" th:text="#{destacado.casa.texto}">para un solo grupo</span>
+          </li>
+          <li class="destacado">
+            <span class="destacado-titulo" th:text="#{destacado.personas.titulo}">Hasta 6 personas</span>
+            <span class="destacado-texto" th:text="#{destacado.personas.texto}">en 2 o 3 habitaciones</span>
+          </li>
+          <li class="destacado">
+            <span class="destacado-titulo" th:text="#{destacado.piscina.titulo}">Piscina</span>
+            <span class="destacado-texto" th:text="#{destacado.piscina.texto}">solo para su grupo</span>
+          </li>
+        </ul>
+
+        <!-- Lista de lo incluido: fragments/incluido.html (la misma que en «Sobre nosotros»). -->
+        <div th:replace="~{fragments/incluido :: incluido}"></div>
+
+        <div class="acciones" data-ocultar-barra>
+          <a class="boton boton-principal boton-cta" th:href="@{|#{ruta.prefijo}/reserva|}">
+            <span th:text="#{cta.reservar}">Ver fechas y reservar</span>
+            <span class="boton-subtexto" th:text="#{cta.subtexto}">Sin pagar nada ahora</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. La casa: qué es, cuándo y DÓNDE (antes la ubicación solo estaba en «Sobre nosotros»). -->
+    <section id="la-casa" class="seccion" aria-labelledby="titulo-casa">
+      <div class="contenedor">
+        <h2 id="titulo-casa" th:text="#{casa.titulo}">La casa</h2>
+        <p class="entradilla" th:text="#{casa.entradilla}">Se alquila la casa completa a un único grupo…</p>
+
+        <dl class="datos">
+          <div class="dato">
+            <dt th:text="#{dato.capacidad}">Capacidad</dt>
+            <dd th:text="#{dato.capacidad.valor}">Hasta 6 personas, en 2 o 3 habitaciones.</dd>
+          </div>
+          <div class="dato">
+            <dt th:text="#{dato.horario}">Entrada y salida</dt>
+            <dd th:text="#{dato.horario.valor}">A las 10:00 (estancias de 24 horas).</dd>
+          </div>
+          <div class="dato">
+            <dt th:text="#{dato.ubicacion}">Ubicación</dt>
+            <dd>
+              <th:block th:text="#{dato.ubicacion.valor}">Costamar, Alamar, Habana del Este (La Habana).</th:block>
+              <a th:href="@{${#messages.msg('dato.ubicacion.ruta')}}" th:text="#{dato.ubicacion.enlace}">Cómo llegar</a>
+            </dd>
+          </div>
+        </dl>
+
+        <!-- Fotos de la casa: fuera de la primera pantalla, todas con carga diferida.
+             Archivos en static/img/casa/README.md. El alt (foto.*) describe lo que se ve;
+             el pie reutiliza el nombre de «Incluido» cuando lo hay. -->
+        <div class="galeria">
+          <figure class="foto">
+            <div class="foto-marco">
+              <img th:src="@{/img/casa/casita-de-tercera-piscina-800.webp}"
+                   th:srcset="@{/img/casa/casita-de-tercera-piscina-400.webp} + ' 400w, ' + @{/img/casa/casita-de-tercera-piscina-800.webp} + ' 800w'"
+                   sizes="(min-width: 56rem) 30vw, (min-width: 30rem) 50vw, 100vw"
+                   width="800" height="600" loading="lazy" decoding="async"
+                   th:alt="#{foto.piscina}">
+            </div>
+            <figcaption th:text="#{incluido.piscina}">Piscina</figcaption>
+          </figure>
+          <figure class="foto">
+            <div class="foto-marco">
+              <img th:src="@{/img/casa/casita-de-tercera-patio-800.webp}"
+                   th:srcset="@{/img/casa/casita-de-tercera-patio-400.webp} + ' 400w, ' + @{/img/casa/casita-de-tercera-patio-800.webp} + ' 800w'"
+                   sizes="(min-width: 56rem) 30vw, (min-width: 30rem) 50vw, 100vw"
+                   width="800" height="600" loading="lazy" decoding="async"
+                   th:alt="#{foto.patio}">
+            </div>
+            <figcaption th:text="#{galeria.patio}">Comedor del patio</figcaption>
+          </figure>
+          <figure class="foto">
+            <div class="foto-marco">
+              <img th:src="@{/img/casa/casita-de-tercera-habitacion-1-800.webp}"
+                   th:srcset="@{/img/casa/casita-de-tercera-habitacion-1-400.webp} + ' 400w, ' + @{/img/casa/casita-de-tercera-habitacion-1-800.webp} + ' 800w'"
+                   sizes="(min-width: 56rem) 30vw, (min-width: 30rem) 50vw, 100vw"
+                   width="800" height="600" loading="lazy" decoding="async"
+                   th:alt="#{foto.hab1}">
+            </div>
+            <figcaption th:text="#{galeria.hab1}">Habitación 1</figcaption>
+          </figure>
+          <figure class="foto">
+            <div class="foto-marco">
+              <img th:src="@{/img/casa/casita-de-tercera-habitacion-2-800.webp}"
+                   th:srcset="@{/img/casa/casita-de-tercera-habitacion-2-400.webp} + ' 400w, ' + @{/img/casa/casita-de-tercera-habitacion-2-800.webp} + ' 800w'"
+                   sizes="(min-width: 56rem) 30vw, (min-width: 30rem) 50vw, 100vw"
+                   width="800" height="600" loading="lazy" decoding="async"
+                   th:alt="#{foto.hab2}">
+            </div>
+            <figcaption th:text="#{galeria.hab2}">Habitación 2</figcaption>
+          </figure>
+          <figure class="foto">
+            <div class="foto-marco">
+              <img th:src="@{/img/casa/casita-de-tercera-tv-800.webp}"
+                   th:srcset="@{/img/casa/casita-de-tercera-tv-400.webp} + ' 400w, ' + @{/img/casa/casita-de-tercera-tv-800.webp} + ' 800w'"
+                   sizes="(min-width: 56rem) 30vw, (min-width: 30rem) 50vw, 100vw"
+                   width="800" height="600" loading="lazy" decoding="async"
+                   th:alt="#{foto.tv}">
+            </div>
+            <figcaption th:text="#{incluido.tv}">TV</figcaption>
+          </figure>
+          <figure class="foto">
+            <div class="foto-marco">
+              <img th:src="@{/img/casa/casita-de-tercera-caja-de-seguridad-800.webp}"
+                   th:srcset="@{/img/casa/casita-de-tercera-caja-de-seguridad-400.webp} + ' 400w, ' + @{/img/casa/casita-de-tercera-caja-de-seguridad-800.webp} + ' 800w'"
+                   sizes="(min-width: 56rem) 30vw, (min-width: 30rem) 50vw, 100vw"
+                   width="800" height="600" loading="lazy" decoding="async"
+                   th:alt="#{foto.caja}">
+            </div>
+            <figcaption th:text="#{incluido.caja}">Caja de seguridad</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Precios: después de los beneficios, claros y visibles. -->
+    <section id="precios" class="seccion" aria-labelledby="titulo-precios">
+      <div class="contenedor">
+        <h2 id="titulo-precios" th:text="#{precios.titulo}">Precios</h2>
+
+        <!-- Los fija el dueño en «Servicios y precios». Solo salen las opciones con precio. -->
+        <div class="tarifas">
+          <div class="tarifa" th:each="tarifa : ${tarifas}">
+            <p class="tarifa-nombre" th:text="${tarifa.habitaciones()} + ' ' + (${tarifa.habitaciones()} == 1 ? #{tarifa.habitacion} : #{tarifa.habitaciones})">2 habitaciones</p>
+            <p class="tarifa-precio" th:text="${tarifa.precio()} + ' USD'">100 USD</p>
+            <p class="tarifa-nota" th:text="#{tarifa.nota}">por cada 24 horas</p>
+          </div>
+        </div>
+        <p th:if="${tarifas.isEmpty()}" th:text="#{precios.vacio}">Precios a confirmar: escríbanos o llámenos.</p>
+
+        <dl class="datos">
+          <div class="dato">
+            <dt th:text="#{precios.pago}">Pago</dt>
+            <dd th:text="#{precios.pago.valor(${config.porcentajeDeposito()})}">Anticipo del 50 %, negociable.</dd>
+          </div>
+        </dl>
+
+        <div class="aparte">
+          <h3 th:text="#{extras.titulo}">Servicios extra</h3>
+          <p th:text="#{extras.texto}">Se pagan aparte; no están incluidos en el precio de la casa.</p>
+          <!-- Si el dueño deja de ofrecer un servicio («Servicios y precios» del panel), aquí se lee
+               «(no disponible por ahora)» en vez de prometerlo (lo marca servicios.js antes de pintar). -->
+          <ul class="lista">
+            <li th:text="#{extras.gastronomia}">Gastronomía</li>
+            <li><th:block th:text="#{extras.transporte}">Transporte de 7 plazas con chofer</th:block> <span data-servicio-aviso="transporte" th:text="#{extras.noDisponible}">(no disponible por ahora)</span></li>
+            <li><th:block th:text="#{extras.pasadia}">Pasadía con piscina</th:block> <span data-servicio-aviso="pasadia" th:text="#{extras.noDisponible}">(no disponible por ahora)</span></li>
+          </ul>
+        </div>
+
+        <div class="acciones" data-ocultar-barra>
+          <a class="boton boton-principal boton-cta" th:href="@{|#{ruta.prefijo}/reserva|}">
+            <span th:text="#{cta.reservar}">Ver fechas y reservar</span>
+            <span class="boton-subtexto" th:text="#{cta.subtexto}">Sin pagar nada ahora</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Contacto: justo antes del pie. Formulario en los tres idiomas, con el teléfono (y WhatsApp)
+         encima; contacto.js lo envía a POST /api/contacto y el dueño lo lee en «Mensajes». -->
+    <section id="contacto" class="seccion contacto" aria-labelledby="titulo-contacto" data-ocultar-barra>
+      <div class="contenedor contenedor-estrecho">
+        <h2 id="titulo-contacto" th:text="#{contacto.titulo}">¿Tiene preguntas? Escríbanos</h2>
+        <p class="entradilla"><th:block th:text="#{contacto.entradilla}">Pregúntenos lo que necesite antes de reservar, o cuéntenos qué podemos mejorar.</th:block>
+          <th:block th:text="#{contacto.urgente}">Si es urgente, llámenos al</th:block> <a href="tel:+5354698462">+53 54698462</a><th:block th:if="${config.whatsapp()}">
+          <th:block th:text="#{contacto.oWhatsapp}">o escríbanos por</th:block>
+          <a rel="noopener" target="_blank" th:href="|https://wa.me/${config.whatsapp()}|">WhatsApp</a></th:block>.</p>
+
+        <form id="formulario-contacto" class="formulario-contacto" method="post" th:action="@{/api/contacto}" novalidate>
+          <div class="campos">
+            <div class="campo">
+              <label for="contacto-nombre"><th:block th:text="#{contacto.nombre}">Nombre</th:block> <span class="opcional" th:text="#{reserva.opcional}">(opcional)</span></label>
+              <input type="text" id="contacto-nombre" name="nombre" autocomplete="name" maxlength="80">
+            </div>
+
+            <div class="campo">
+              <label for="contacto-correo" th:text="#{reserva.correo}">Correo electrónico</label>
+              <p class="campo-ayuda" id="contacto-correo-ayuda" th:text="#{contacto.correo.ayuda}">Para poder responderle. Por ejemplo: nombre@dominio.com</p>
+              <input type="email" id="contacto-correo" name="correo" autocomplete="email" required
+                     maxlength="254" spellcheck="false" aria-describedby="contacto-correo-ayuda">
+              <p class="campo-error" id="contacto-correo-error" hidden></p>
+            </div>
+
+            <div class="campo">
+              <label for="contacto-mensaje" th:text="#{contacto.mensaje}">Mensaje</label>
+              <p class="campo-ayuda" id="contacto-mensaje-ayuda" th:text="#{contacto.mensaje.ayuda}">Entre 10 y 1000 caracteres.</p>
+              <textarea id="contacto-mensaje" name="mensaje" rows="6" required minlength="10" maxlength="1000"
+                        aria-describedby="contacto-mensaje-ayuda contacto-contador"></textarea>
+              <p class="contador" id="contacto-contador" th:text="#{contacto.contador}">0 de 1000 caracteres</p>
+              <p class="solo-lectores" id="contacto-contador-anuncio" aria-live="polite"></p>
+              <p class="campo-error" id="contacto-mensaje-error" hidden></p>
+            </div>
+
+            <!-- Casilla de ofertas: aparte, sin marcar, junto a su aviso de uso de datos. -->
+            <div class="consentimiento">
+              <p class="aviso-datos" id="contacto-aviso-datos" th:text="#{contacto.avisoDatos}">Usaremos su correo para responderle y, solo si lo autoriza, para enviarle ofertas.</p>
+              <label class="casilla" for="contacto-ofertas">
+                <input type="checkbox" id="contacto-ofertas" name="ofertas" value="si" aria-describedby="contacto-aviso-datos">
+                <span th:text="#{reserva.ofertas}">Deseo recibir ofertas futuras</span>
+              </label>
+            </div>
+
+            <!-- Campo trampa para robots: oculto a la vista, a los lectores de pantalla y al tabulador. -->
+            <div class="campo-trampa" aria-hidden="true">
+              <label for="contacto-web" th:text="#{contacto.trampa}">No rellene este campo</label>
+              <input type="text" id="contacto-web" name="web" tabindex="-1" autocomplete="off">
+            </div>
+          </div>
+
+          <div class="acciones">
+            <button type="submit" class="boton boton-principal boton-cta">
+              <span th:text="#{contacto.enviar}">Enviar mensaje</span>
+              <span class="boton-subtexto" th:text="#{contacto.enviar.subtexto}">Solo usaremos su correo para responderle</span>
+            </button>
+          </div>
+          <p class="estado estado-formulario" id="contacto-estado" role="status"></p>
+        </form>
+
+        <!-- Estado de éxito: lo muestra contacto.js. -->
+        <div class="exito" id="contacto-exito" hidden>
+          <h3 id="contacto-exito-titulo" tabindex="-1" th:text="#{contacto.gracias}">¡Gracias por escribirnos!</h3>
+          <p id="contacto-exito-texto" th:text="#{contacto.respondemos}">Le responderemos lo antes posible.</p>
+          <p><th:block th:text="#{contacto.urgente}">Si es urgente, llámenos al</th:block> <a href="tel:+5354698462">+53 54698462</a>.</p>
+          <button type="button" class="boton boton-secundario" id="contacto-otro" th:text="#{contacto.otro}">Escribir otro mensaje</button>
+        </div>
+
+        <p class="cierre" th:text="#{contacto.cierre}">Gracias por escribirnos. ¡Le esperamos en Costamar!</p>
+      </div>
+    </section>
+
   </main>
+
+  <th:block th:replace="~{fragments/footer :: pie}"></th:block>
+  <div th:replace="~{fragments/footer :: barra-reservar}"></div>
 </body>
 
 </html>

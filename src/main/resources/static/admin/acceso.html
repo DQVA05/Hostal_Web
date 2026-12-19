@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="light dark">
+  <title>Entrar · Administración · Casita de Tercera</title>
+  <!-- Aplica el tema guardado antes de pintar (sin destello). localStorage: solo el tema. -->
+  <script>
+    (function () {
+      try {
+        var t = window.localStorage.getItem('tema');
+        if (t === 'claro' || t === 'oscuro') { document.documentElement.setAttribute('data-tema', t); }
+      } catch (e) { /* sin almacenamiento: se sigue el tema del sistema */ }
+    })();
+  </script>
+  <link rel="stylesheet" href="admin.css">
+  <script src="../js/api.js" defer></script>
+  <script src="../js/servicios.js" defer></script>
+  <script src="comun.js" defer></script>
+  <script src="acceso.js" defer></script>
+</head>
+<body class="sin-nav">
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <header class="cabecera">
+    <div class="marca">
+      <span class="marca-nombre">Casita de Tercera</span>
+      <span class="marca-sub">Administración</span>
+    </div>
+    <button type="button" class="boton-tema" data-boton-tema>
+      <span class="icono i-luna" aria-hidden="true"></span><span class="icono i-sol" aria-hidden="true"></span>
+      <span class="texto-a-oscuro">Modo oscuro</span><span class="texto-a-claro">Modo claro</span>
+    </button>
+  </header>
+
+  <main id="contenido" class="acceso" tabindex="-1">
+    <h1>Entrar</h1>
+    <p class="ayuda">Panel para llevar las reservas y el dinero de la casa.</p>
+    <noscript><p class="nota nota-error">Este panel necesita JavaScript activado.</p></noscript>
+
+    <form class="formulario seccion" id="form-acceso" novalidate style="margin-top: 1.5rem">
+      <div class="campo">
+        <label for="usuario">Usuario</label>
+        <input type="text" id="usuario" name="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="usuario-error">
+        <p class="error-campo" id="usuario-error"></p>
+      </div>
+      <div class="campo">
+        <label for="clave">Contraseña</label>
+        <div class="campo-con-boton">
+          <input type="password" id="clave" name="clave" autocomplete="current-password" aria-describedby="clave-error">
+          <button type="button" class="boton boton-secundario" id="ver-clave" aria-controls="clave" aria-pressed="false">
+            <span class="icono i-ojo" aria-hidden="true"></span><span>Mostrar</span>
+          </button>
+        </div>
+        <p class="error-campo" id="clave-error"></p>
+      </div>
+      <p class="error-campo" id="acceso-error" role="alert"></p>
+      <button type="submit" class="boton boton-principal boton-grande">
+        <span class="icono i-entrar" aria-hidden="true"></span><span>Entrar</span>
+      </button>
+    </form>
+  </main>
+</body>
+</html>

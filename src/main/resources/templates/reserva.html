@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="es" th:lang="${#locale.language}" th:with="base='/reserva'" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <th:block th:replace="~{fragments/head :: seo(#{reserva.titulo}, #{reserva.descripcion}, ${#messages.msg('ruta.prefijo') + base})}"></th:block>
+  <th:block th:replace="~{fragments/head :: alternativas}"></th:block>
+  <th:block th:replace="~{fragments/head :: recursos}"></th:block>
+  <!-- Fechas libres, precios y servicios de este momento. Van dentro de la página para no hacer otro
+       viaje al servidor; reserva.js los renueva con GET /api/disponibilidad. -->
+  <script th:utext="|window.DISPONIBILIDAD = ${disponibilidadJson};|"></script>
+  <script th:src="@{/js/reserva.js}" defer></script>
+</head>
+
+<body class="con-volver-arriba">
+  <th:block th:replace="~{fragments/header :: cabecera('reserva')}"></th:block>
+
+  <main id="contenido" class="pagina-reserva" tabindex="-1">
+    <div class="contenedor contenedor-reserva">
+      <h1 class="titulo-pagina" th:text="#{reserva.h1}">Reservar: elija sus fechas y vea el precio</h1>
+      <p class="entradilla" th:text="#{reserva.entradilla}">Cada estancia es de 24 horas, de 10:00 a. m. a 10:00 a. m.</p>
+
+      <!-- 1. Regulaciones de la casa: se avisan antes del calendario, pero plegadas para que el
+           calendario entre en la primera pantalla del móvil. El diálogo las muestra enteras antes
+           de confirmar. El texto vive en fragments/reglas.html. -->
+      <section id="reglas" class="bloque-reglas" aria-labelledby="titulo-reglas">
+        <h2 id="titulo-reglas" th:text="#{reserva.reglas.titulo}">Regulaciones de la casa</h2>
+        <details class="reglas-plegables">
+          <summary th:text="#{reserva.reglas.leer}">Hay que aceptarlas para reservar: leerlas</summary>
+          <div th:replace="~{fragments/reglas :: reglas}"></div>
+        </details>
+      </section>
+
+      <noscript>
+        <p class="aviso" th:text="#{reserva.noscript}">Para elegir las fechas y reservar es necesario activar JavaScript en su navegador.
+          Las regulaciones de la casa y los precios se pueden leer sin activarlo.</p>
+      </noscript>
+
+      <!-- Lo envía reserva.js a POST /api/reservas; el servidor repite todas las validaciones. -->
+      <form id="formulario-reserva" class="formulario" method="post" novalidate>
+
+        <!-- Resumen de errores al pulsar «Reservar»: un enlace por cada dato que falta o está mal.
+             reserva.js lo rellena y le pasa el foco. -->
+        <div class="resumen-errores" id="resumen-errores" tabindex="-1" aria-labelledby="resumen-errores-titulo" hidden>
+          <h2 id="resumen-errores-titulo" th:text="#{reserva.errores.titulo}">Revise estos datos</h2>
+          <ul id="resumen-errores-lista"></ul>
+        </div>
+
+        <!-- 2. Tipo de reserva. Solo aparece si el dueño acepta pasadías (reserva.js lo muestra). -->
+        <fieldset class="grupo grupo-tipo" id="grupo-tipo" data-servicio="pasadia" hidden>
+          <legend><h2 th:text="#{reserva.tipo.pregunta}">¿Qué desea reservar?</h2></legend>
+          <div class="elecciones elecciones-fila">
+            <label class="eleccion">
+              <input type="radio" name="tipo" value="estancia" checked>
+              <span class="eleccion-texto"><strong th:text="#{reserva.tipo.estancia}">Estancia</strong><span th:text="#{reserva.tipo.estancia.texto}">Bloques de 24 horas, de 10:00 a 10:00</span></span>
+            </label>
+            <label class="eleccion">
+              <input type="radio" name="tipo" value="pasadia">
+              <span class="eleccion-texto"><strong th:text="#{reserva.tipo.pasadia}">Pasadía</strong><span th:text="#{reserva.tipo.pasadia.texto}">La casa para un solo día, sin dormir</span></span>
+            </label>
+          </div>
+        </fieldset>
+
+        <!-- 3. Fechas: calendario con la leyenda y la selección pegadas a él. -->
+        <fieldset class="grupo grupo-fechas">
+          <legend><h2 id="fechas-titulo" th:text="#{reserva.fechas}">Fechas</h2></legend>
+          <p class="grupo-ayuda" id="fechas-ayuda" th:text="#{reserva.fechas.ayuda}">La entrada más temprana es mañana. La salida debe ser posterior a la entrada.</p>
+
+          <div class="fechas">
+            <div class="calendario" id="calendario" aria-busy="true">
+              <div class="calendario-cabecera">
+                <button type="button" class="calendario-mes" id="mes-anterior" th:aria-label="#{reserva.mes.anterior}" disabled>
+                  <span aria-hidden="true">&lsaquo;</span>
+                </button>
+                <h3 class="calendario-titulo" id="calendario-titulo" aria-live="polite" th:text="#{reserva.calendario}">Calendario</h3>
+                <button type="button" class="calendario-mes" id="mes-siguiente" th:aria-label="#{reserva.mes.siguiente}" disabled>
+                  <span aria-hidden="true">&rsaquo;</span>
+                </button>
+              </div>
+
+              <table class="calendario-tabla" aria-labelledby="calendario-titulo">
+                <thead>
+                  <tr>
+                    <th scope="col"><span aria-hidden="true" th:text="#{reserva.dia.1.letra}">L</span><span class="solo-lectores" th:text="#{reserva.dia.1.nombre}">lunes</span></th>
+                    <th scope="col"><span aria-hidden="true" th:text="#{reserva.dia.2.letra}">M</span><span class="solo-lectores" th:text="#{reserva.dia.2.nombre}">martes</span></th>
+                    <th scope="col"><span aria-hidden="true" th:text="#{reserva.dia.3.letra}">X</span><span class="solo-lectores" th:text="#{reserva.dia.3.nombre}">miércoles</span></th>
+                    <th scope="col"><span aria-hidden="true" th:text="#{reserva.dia.4.letra}">J</span><span class="solo-lectores" th:text="#{reserva.dia.4.nombre}">jueves</span></th>
+                    <th scope="col"><span aria-hidden="true" th:text="#{reserva.dia.5.letra}">V</span><span class="solo-lectores" th:text="#{reserva.dia.5.nombre}">viernes</span></th>
+                    <th scope="col"><span aria-hidden="true" th:text="#{reserva.dia.6.letra}">S</span><span class="solo-lectores" th:text="#{reserva.dia.6.nombre}">sábado</span></th>
+                    <th scope="col"><span aria-hidden="true" th:text="#{reserva.dia.7.letra}">D</span><span class="solo-lectores" th:text="#{reserva.dia.7.nombre}">domingo</span></th>
+                  </tr>
+                </thead>
+                <!-- Esqueleto de carga: 6 semanas con el mismo alto que los días reales. reserva.js lo sustituye. -->
+                <tbody id="calendario-dias">
+                  <tr th:each="semana : ${#numbers.sequence(1, 6)}">
+                    <td th:each="dia : ${#numbers.sequence(1, 7)}"><span class="esqueleto esqueleto-dia"></span></td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <ul class="leyenda" aria-hidden="true">
+                <li><span class="muestra muestra-extremo"></span><span id="leyenda-extremo" th:text="#{reserva.leyenda.extremo}">Entrada y salida</span></li>
+                <li id="leyenda-rango"><span class="muestra muestra-rango"></span><th:block th:text="#{reserva.tipo.estancia}">Estancia</th:block></li>
+                <li><span class="muestra muestra-hoy"></span><th:block th:text="#{reserva.leyenda.hoy}">Hoy (no disponible)</th:block></li>
+                <li><span class="muestra muestra-no">8</span><th:block th:text="#{reserva.leyenda.no}">Ocupado o cerrado</th:block></li>
+                <li id="leyenda-pocas"><span class="muestra muestra-pocas">2</span><th:block th:text="#{reserva.leyenda.pocas}">Quedan menos habitaciones</th:block></li>
+              </ul>
+              <p class="campo-error calendario-error" id="calendario-error" role="alert" hidden></p>
+              <p class="calendario-ayuda" th:text="#{reserva.calendario.teclado}">Con el teclado: flechas para cambiar de día; Re&nbsp;Pág y Av&nbsp;Pág para cambiar de mes.</p>
+            </div>
+
+            <div class="seleccion">
+              <dl class="seleccion-datos">
+                <div>
+                  <dt id="seleccion-entrada-etiqueta" th:text="#{reserva.entrada}">Entrada</dt>
+                  <dd id="seleccion-entrada" th:text="#{reserva.sinSeleccionar}">Sin seleccionar</dd>
+                </div>
+                <div id="seleccion-salida-fila">
+                  <dt th:text="#{reserva.salida}">Salida</dt>
+                  <dd id="seleccion-salida" th:text="#{reserva.sinSeleccionar}">Sin seleccionar</dd>
+                </div>
+              </dl>
+              <p class="estado" id="estado-fechas" role="status" th:text="#{reserva.estado.fechas}">Seleccione el día de entrada.</p>
+              <button type="button" class="boton boton-secundario" id="boton-borrar" disabled th:text="#{reserva.borrar}">Borrar fechas</button>
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- 4. Personas: cuántas son (máximo de la casa: 6). Sirve también para proponer los
+             pasajeros del transporte. -->
+        <fieldset class="grupo grupo-personas" id="grupo-personas">
+          <legend><h2 th:text="#{reserva.personas}">Personas</h2></legend>
+          <div class="campo">
+            <label for="personas" th:text="#{reserva.personas.pregunta}">¿Cuántas personas son?</label>
+            <p class="campo-ayuda" id="personas-ayuda" th:text="#{reserva.personas.ayuda}">La casa admite hasta 6 personas.</p>
+            <select id="personas" name="personas" aria-describedby="personas-ayuda"></select>
+            <p class="campo-error" id="personas-error" hidden></p>
+          </div>
+        </fieldset>
+
+        <!-- 5. Habitaciones: solo las disponibles en TODAS las noches elegidas y con precio fijado
+             (reserva.js actualiza las opciones). Oculto en la pasadía. -->
+        <fieldset class="grupo grupo-habitaciones" id="grupo-habitaciones" aria-describedby="habitaciones-ayuda">
+          <legend><h2 th:text="#{reserva.habitaciones}">Habitaciones</h2></legend>
+          <p class="grupo-ayuda" id="habitaciones-ayuda" th:text="#{reserva.habitaciones.ayuda}">Elija primero las fechas. Después verá cuántas habitaciones hay libres y el precio de cada opción.</p>
+          <div class="elecciones" id="habitaciones-opciones"></div>
+          <p class="campo-error" id="habitaciones-error" hidden></p>
+        </fieldset>
+
+        <!-- 6. Transporte (opcional): se despliega paso a paso, solo con lo que hace falta.
+             Si el dueño lo deja de ofrecer para las fechas elegidas, desaparece entero y sus datos
+             se borran (no se envían). -->
+        <fieldset class="grupo grupo-transporte" id="grupo-transporte" data-servicio="transporte" hidden>
+          <legend><h2><th:block th:text="#{reserva.transporte}">Transporte</th:block> <span class="opcional" th:text="#{reserva.opcional}">(opcional)</span></h2></legend>
+          <p class="grupo-ayuda" id="transporte-ayuda" th:text="#{reserva.transporte.ayuda}">Le recogemos y le llevamos con chofer. Se cobra aparte.</p>
+          <div class="elecciones elecciones-fila">
+            <label class="eleccion">
+              <input type="radio" name="transporte" value="no" checked>
+              <span class="eleccion-texto"><strong th:text="#{reserva.transporte.no}">No, gracias</strong><span th:text="#{reserva.transporte.no.texto}">Llego por mi cuenta</span></span>
+            </label>
+            <label class="eleccion">
+              <input type="radio" name="transporte" value="si">
+              <span class="eleccion-texto"><strong th:text="#{reserva.transporte.si}">Sí, lo necesito</strong><span th:text="#{reserva.transporte.si.texto}">Recogida y/o regreso</span></span>
+            </label>
+          </div>
+
+          <div class="transporte-detalle" id="transporte-detalle" hidden>
+            <fieldset class="subgrupo">
+              <legend th:text="#{reserva.trayecto.pregunta}">¿Qué trayecto necesita?</legend>
+              <div class="elecciones">
+                <label class="eleccion">
+                  <input type="radio" name="trayecto" value="ambos" checked>
+                  <span class="eleccion-texto"><strong th:text="#{reserva.trayecto.ambos}">Llegada y regreso</strong><span th:text="#{reserva.trayecto.ambos.texto}">Le recogemos y, al terminar, le llevamos</span></span>
+                </label>
+                <label class="eleccion">
+                  <input type="radio" name="trayecto" value="ida">
+                  <span class="eleccion-texto"><strong th:text="#{reserva.trayecto.ida}">Solo la llegada</strong><span th:text="#{reserva.trayecto.ida.texto}">Le recogemos y le traemos a la casa</span></span>
+                </label>
+                <label class="eleccion">
+                  <input type="radio" name="trayecto" value="vuelta">
+                  <span class="eleccion-texto"><strong th:text="#{reserva.trayecto.vuelta}">Solo el regreso</strong><span th:text="#{reserva.trayecto.vuelta.texto}">Le llevamos desde la casa</span></span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div id="tramo-ida"></div>
+            <label class="casilla mismo-lugar" id="mismo-lugar-casilla">
+              <input type="checkbox" id="mismo-lugar" checked>
+              <span th:text="#{reserva.mismoLugar}">Para el regreso, llevarme al mismo lugar donde me recogen</span>
+            </label>
+            <div id="tramo-vuelta"></div>
+
+            <div class="campo">
+              <label for="transporte-pasajeros" th:text="#{reserva.pasajeros}">Pasajeros</label>
+              <p class="campo-ayuda" id="transporte-pasajeros-ayuda" th:text="#{reserva.pasajeros.ayuda}">El auto tiene 7 plazas.</p>
+              <select id="transporte-pasajeros" aria-describedby="transporte-pasajeros-ayuda"></select>
+              <p class="campo-error" id="transporte-pasajeros-error" hidden></p>
+            </div>
+            <p class="transporte-precio" id="transporte-precio" aria-live="polite"></p>
+          </div>
+        </fieldset>
+
+        <!-- Plantilla de un tramo del transporte (llegada o regreso). reserva.js la copia y
+             cambia TRAMO por "ida" o "vuelta" en ids, nombres y referencias. -->
+        <template id="plantilla-tramo">
+          <fieldset class="subgrupo tramo" data-tramo="TRAMO">
+            <legend class="tramo-titulo"></legend>
+            <div class="tramo-lugar">
+              <div class="elecciones">
+                <label class="eleccion">
+                  <input type="radio" name="TRAMO-lugar" value="aeropuerto">
+                  <span class="eleccion-texto"><strong th:text="#{reserva.lugar.aeropuerto}">Aeropuerto José Martí</strong><span th:text="#{reserva.lugar.aeropuerto.texto}">La Habana</span></span>
+                </label>
+                <label class="eleccion">
+                  <input type="radio" name="TRAMO-lugar" value="direccion">
+                  <span class="eleccion-texto"><strong th:text="#{reserva.lugar.direccion}">Una dirección exacta</strong><span th:text="#{reserva.lugar.direccion.texto}">Casa, hotel u otro lugar</span></span>
+                </label>
+                <label class="eleccion">
+                  <input type="radio" name="TRAMO-lugar" value="provincia">
+                  <span class="eleccion-texto"><strong th:text="#{reserva.lugar.provincia}">Solo la provincia</strong><span th:text="#{reserva.lugar.provincia.texto}">La dirección exacta la acordamos por WhatsApp</span></span>
+                </label>
+              </div>
+              <p class="campo-error" id="TRAMO-lugar-error" hidden></p>
+            </div>
+            <div class="campos tramo-campos">
+              <div class="campo" data-si="aeropuerto">
+                <label for="TRAMO-vuelo"><th:block th:text="#{reserva.vuelo}">Número de vuelo</th:block> <span class="opcional" th:text="#{reserva.opcional}">(opcional)</span></label>
+                <p class="campo-ayuda" id="TRAMO-vuelo-ayuda" th:text="#{reserva.vuelo.ayuda}">Nos ayuda a esperarle si el vuelo se retrasa.</p>
+                <input type="text" id="TRAMO-vuelo" maxlength="12" autocomplete="off" spellcheck="false" aria-describedby="TRAMO-vuelo-ayuda">
+              </div>
+              <div class="campo" data-si="direccion provincia">
+                <label for="TRAMO-provincia" th:text="#{reserva.provincia}">Provincia</label>
+                <p class="campo-ayuda" id="TRAMO-provincia-ayuda" th:text="#{reserva.provincia.ayuda}">El precio depende de la provincia.</p>
+                <select id="TRAMO-provincia" aria-describedby="TRAMO-provincia-ayuda"></select>
+                <p class="campo-error" id="TRAMO-provincia-error" hidden></p>
+              </div>
+              <div class="campo" data-si="direccion provincia">
+                <label for="TRAMO-municipio" id="TRAMO-municipio-etiqueta" th:text="#{reserva.municipio}">Municipio</label>
+                <p class="campo-ayuda" id="TRAMO-municipio-ayuda" th:text="#{reserva.municipio.ayuda}">Por ejemplo: Plaza de la Revolución, Varadero, Viñales…</p>
+                <input type="text" id="TRAMO-municipio" maxlength="60" autocomplete="off" aria-describedby="TRAMO-municipio-ayuda">
+                <p class="campo-error" id="TRAMO-municipio-error" hidden></p>
+              </div>
+              <div class="campo" data-si="direccion">
+                <label for="TRAMO-direccion" th:text="#{reserva.direccion}">Calle y número</label>
+                <p class="campo-ayuda" id="TRAMO-direccion-ayuda" th:text="#{reserva.direccion.ayuda}">Por ejemplo: Calle 23 n.º 456, apartamento 3.</p>
+                <input type="text" id="TRAMO-direccion" maxlength="120" autocomplete="off" aria-describedby="TRAMO-direccion-ayuda">
+                <p class="campo-error" id="TRAMO-direccion-error" hidden></p>
+              </div>
+              <div class="campo" data-si="direccion">
+                <label for="TRAMO-entre"><th:block th:text="#{reserva.entre}">Entre calles</th:block> <span class="opcional" th:text="#{reserva.opcional}">(opcional)</span></label>
+                <input type="text" id="TRAMO-entre" maxlength="80" autocomplete="off">
+              </div>
+              <div class="campo" data-si="direccion">
+                <label for="TRAMO-referencia"><th:block th:text="#{reserva.referencia}">Punto de referencia</th:block> <span class="opcional" th:text="#{reserva.opcional}">(opcional)</span></label>
+                <p class="campo-ayuda" id="TRAMO-referencia-ayuda" th:text="#{reserva.referencia.ayuda}">Algo que se vea desde la calle: un parque, una tienda, el color de la casa…</p>
+                <input type="text" id="TRAMO-referencia" maxlength="120" autocomplete="off" aria-describedby="TRAMO-referencia-ayuda">
+              </div>
+              <div class="campo" data-si="direccion">
+                <label for="TRAMO-mapa"><th:block th:text="#{reserva.mapa}">Enlace del mapa</th:block> <span class="opcional" th:text="#{reserva.opcional}">(opcional)</span></label>
+                <p class="campo-ayuda" id="TRAMO-mapa-ayuda" th:text="#{reserva.mapa.ayuda}">Si lo tiene, pegue el enlace de Google Maps u otra aplicación de mapas.</p>
+                <input type="url" id="TRAMO-mapa" maxlength="300" autocomplete="off" spellcheck="false" inputmode="url" aria-describedby="TRAMO-mapa-ayuda">
+                <p class="campo-error" id="TRAMO-mapa-error" hidden></p>
+                <a class="enlace-mapa" id="TRAMO-ver-mapa" href="#" target="_blank" rel="noopener noreferrer" hidden><th:block th:text="#{reserva.mapa.comprobar}">Comprobar la dirección en el mapa</th:block> <span class="solo-lectores" th:text="#{pie.nuevaPestana}">(se abre en otra pestaña)</span></a>
+              </div>
+              <!-- Día y hora: la pregunta encima y los dos campos debajo, alineados con el resto.
+                   La fecha se repite en palabras (el formato del campo depende del idioma del
+                   teléfono). La hora es una lista de medias horas: nunca queda vacía ni mal escrita. -->
+              <fieldset class="cuando">
+                <legend class="cuando-pregunta"></legend>
+                <div class="cuando-campos">
+                  <div class="campo">
+                    <label for="TRAMO-fecha" th:text="#{reserva.dia}">Día</label>
+                    <input type="date" id="TRAMO-fecha" aria-describedby="TRAMO-fecha-palabras">
+                    <p class="campo-ayuda fecha-palabras" id="TRAMO-fecha-palabras"></p>
+                    <p class="campo-error" id="TRAMO-fecha-error" hidden></p>
+                  </div>
+                  <div class="campo">
+                    <label for="TRAMO-hora" th:text="#{reserva.hora}">Hora</label>
+                    <select id="TRAMO-hora"></select>
+                    <p class="campo-error" id="TRAMO-hora-error" hidden></p>
+                  </div>
+                </div>
+              </fieldset>
+            </div>
+          </fieldset>
+        </template>
+
+        <!-- 7. Datos del cliente. Etiqueta, ayuda, campo y error forman un bloque. -->
+        <fieldset class="grupo grupo-datos">
+          <legend><h2 th:text="#{reserva.datos}">Sus datos</h2></legend>
+          <p class="grupo-ayuda" th:text="#{reserva.datos.ayuda}">Los tres campos son obligatorios.</p>
+
+          <div class="campos">
+            <div class="campo">
+              <label for="nombre" th:text="#{reserva.nombre}">Nombre y apellidos</label>
+              <p class="campo-ayuda" id="nombre-ayuda" th:text="#{reserva.nombre.ayuda}">Entre 2 y 80 caracteres.</p>
+              <input type="text" id="nombre" name="nombre" autocomplete="name" required
+                     minlength="2" maxlength="80" aria-describedby="nombre-ayuda">
+              <p class="campo-error" id="nombre-error" hidden></p>
+            </div>
+
+            <div class="campo">
+              <label for="correo" th:text="#{reserva.correo}">Correo electrónico</label>
+              <p class="campo-ayuda" id="correo-ayuda" th:text="#{reserva.correo.ayuda}">Por ejemplo: nombre@dominio.com</p>
+              <input type="email" id="correo" name="correo" autocomplete="email" required
+                     maxlength="254" spellcheck="false" aria-describedby="correo-ayuda">
+              <!-- «¿Quiso decir …@gmail.com?» si parece un error de escritura en el dominio. -->
+              <p class="campo-ayuda sugerencia" id="correo-sugerencia" aria-live="polite"></p>
+              <p class="campo-error" id="correo-error" hidden></p>
+            </div>
+
+            <div class="campo">
+              <label for="telefono" th:text="#{reserva.telefono}">Teléfono</label>
+              <p class="campo-ayuda" id="telefono-ayuda" th:text="#{reserva.telefono.ayuda}">De 8 a 15 dígitos, con el prefijo + del país si lo desea.</p>
+              <input type="tel" id="telefono" name="telefono" autocomplete="tel" required
+                     aria-describedby="telefono-ayuda">
+              <p class="campo-error" id="telefono-error" hidden></p>
+            </div>
+
+            <!-- La casilla de ofertas va junto a su aviso de uso de datos. -->
+            <div class="consentimiento">
+              <p class="aviso-datos" id="aviso-datos" th:text="#{reserva.avisoDatos}">Sus datos se usarán para gestionar la reserva y, solo si lo autoriza, para enviarle ofertas.</p>
+              <label class="casilla" for="ofertas">
+                <input type="checkbox" id="ofertas" name="ofertas" value="si" aria-describedby="aviso-datos">
+                <span th:text="#{reserva.ofertas}">Deseo recibir ofertas futuras</span>
+              </label>
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- 8. Resumen y precio total, junto al botón. -->
+        <section class="resumen" aria-labelledby="titulo-resumen">
+          <h2 id="titulo-resumen" th:text="#{reserva.resumen}">Resumen</h2>
+          <dl class="resumen-datos">
+            <div>
+              <dt id="resumen-entrada-etiqueta" th:text="#{reserva.entrada}">Entrada</dt>
+              <dd id="resumen-entrada" th:text="#{reserva.sinSeleccionar}">Sin seleccionar</dd>
+            </div>
+            <div id="resumen-salida-fila">
+              <dt th:text="#{reserva.salida}">Salida</dt>
+              <dd id="resumen-salida" th:text="#{reserva.sinSeleccionar}">Sin seleccionar</dd>
+            </div>
+            <div id="resumen-noches-fila">
+              <dt th:text="#{reserva.noches}">Cantidad de noches</dt>
+              <dd id="resumen-noches" class="resumen-noches">&mdash;</dd>
+            </div>
+            <div>
+              <dt th:text="#{reserva.personas}">Personas</dt>
+              <dd id="resumen-personas" th:text="#{reserva.sinElegir}">Sin elegir</dd>
+            </div>
+            <div id="resumen-habitaciones-fila">
+              <dt th:text="#{reserva.habitaciones}">Habitaciones</dt>
+              <dd id="resumen-habitaciones" th:text="#{reserva.sinElegir}">Sin elegir</dd>
+            </div>
+            <div id="resumen-transporte-fila" hidden>
+              <dt th:text="#{reserva.transporte}">Transporte</dt>
+              <dd id="resumen-transporte"></dd>
+            </div>
+          </dl>
+
+          <!-- Desglose del precio: lo calcula reserva.js con los precios que fijó el dueño
+               (nunca inventa uno: lo que no tiene precio fijado aparece «a confirmar»). -->
+          <h3 class="desglose-titulo" th:text="#{reserva.precio}">Precio</h3>
+          <div id="desglose" class="desglose" aria-live="polite"></div>
+          <p class="precio-nota" th:text="#{reserva.pago}">Pago en USD o EUR; en CUP de forma puntual, a la tasa de cambio vigente.</p>
+          <p class="precio-nota" th:text="#{reserva.gastronomia}">La gastronomía se cobra aparte.</p>
+
+          <div class="resumen-acciones">
+            <!-- Siempre activo: si falta algo (también las fechas), el resumen de errores lo dice. -->
+            <button type="submit" class="boton boton-principal boton-reservar boton-cta" id="boton-reservar"
+                    aria-describedby="reservar-ayuda">
+              <span th:text="#{nav.reservar}">Reservar</span>
+              <span class="boton-subtexto" th:text="#{cta.subtexto}">Sin pagar nada ahora</span>
+            </button>
+            <p class="ayuda-boton" id="reservar-ayuda" th:text="#{reserva.ayudaBoton}">Para continuar, elija las fechas.</p>
+            <p class="estado estado-formulario" id="estado-formulario" role="status"></p>
+          </div>
+        </section>
+      </form>
+
+      <!-- 5. Confirmación: el final de la reserva (ley del pico y el final). La muestra reserva.js
+           cuando el servidor ya guardó la solicitud. Resumen claro, próximos pasos, contacto y agradecimiento. -->
+      <section id="confirmacion" class="confirmacion" aria-labelledby="confirmacion-titulo" hidden>
+        <p class="antetitulo" th:text="#{reserva.conf.antetitulo}">Solicitud recibida</p>
+        <h2 id="confirmacion-titulo" tabindex="-1" th:text="#{reserva.conf.gracias}">¡Gracias!</h2>
+        <p class="entradilla"><th:block th:text="#{reserva.conf.texto1}">Ya tenemos su solicitud y guardamos sus fechas. Su código es</th:block>
+          <strong id="confirmacion-codigo"></strong><th:block th:text="#{reserva.conf.texto2}">: haga una captura de pantalla para no perderlo.</th:block></p>
+        <!-- Solo si el dueño puso su número: abre WhatsApp con el mensaje ya escrito (lo prepara reserva.js). -->
+        <div class="acciones" th:if="${config.whatsapp()}">
+          <a class="boton boton-principal boton-cta" id="confirmacion-whatsapp" rel="noopener" target="_blank" th:href="|https://wa.me/${config.whatsapp()}|">
+            <span th:text="#{reserva.conf.whatsapp}">Avisarnos por WhatsApp</span>
+            <span class="boton-subtexto" th:text="#{reserva.conf.whatsapp.texto}">El mensaje ya va escrito con su código</span>
+          </a>
+        </div>
+
+        <h3 th:text="#{reserva.resumen}">Resumen</h3>
+        <dl class="resumen-datos confirmacion-datos">
+          <div><dt th:text="#{reserva.conf.nombre}">A nombre de</dt><dd id="confirmacion-nombre"></dd></div>
+          <div><dt th:text="#{reserva.correo}">Correo electrónico</dt><dd id="confirmacion-correo"></dd></div>
+          <div><dt th:text="#{reserva.telefono}">Teléfono</dt><dd id="confirmacion-telefono"></dd></div>
+          <div><dt th:text="#{reserva.conf.tipo}">Tipo</dt><dd id="confirmacion-tipo"></dd></div>
+          <div><dt id="confirmacion-entrada-etiqueta" th:text="#{reserva.entrada}">Entrada</dt><dd id="confirmacion-entrada"></dd></div>
+          <div id="confirmacion-salida-fila"><dt th:text="#{reserva.salida}">Salida</dt><dd id="confirmacion-salida"></dd></div>
+          <div id="confirmacion-noches-fila"><dt th:text="#{reserva.noches}">Cantidad de noches</dt><dd id="confirmacion-noches"></dd></div>
+          <div><dt th:text="#{reserva.personas}">Personas</dt><dd id="confirmacion-personas"></dd></div>
+          <div id="confirmacion-habitaciones-fila"><dt th:text="#{reserva.habitaciones}">Habitaciones</dt><dd id="confirmacion-habitaciones"></dd></div>
+          <div id="confirmacion-transporte-fila"><dt th:text="#{reserva.transporte}">Transporte</dt><dd id="confirmacion-transporte"></dd></div>
+          <div><dt th:text="#{reserva.precio}">Precio</dt><dd id="confirmacion-precio"></dd></div>
+          <div><dt th:text="#{reserva.conf.ofertas}">Ofertas futuras</dt><dd id="confirmacion-ofertas"></dd></div>
+        </dl>
+
+        <h3 th:text="#{reserva.conf.pasos}">Próximos pasos</h3>
+        <ol class="pasos">
+          <li th:text="#{reserva.conf.paso1}">Revisamos su solicitud y le contestamos por teléfono, WhatsApp o correo. La reserva queda en firme cuando se la confirmemos.</li>
+          <li th:text="#{reserva.conf.paso2(${config.porcentajeDeposito()})}">Le confirmamos lo que aparece «a confirmar» (por ejemplo, el precio del transporte) y acordamos el anticipo del 50 % (negociable). Pago en USD o EUR; en CUP de forma puntual, a la tasa de cambio vigente.</li>
+          <li id="paso-llegada" th:text="#{reserva.conf.paso3}">El día de entrada, la casa es suya desde las 10:00 hasta las 10:00 del día de salida.</li>
+        </ol>
+
+        <h3 th:text="#{reserva.conf.dudas}">¿Tiene dudas? Hable con nosotros</h3>
+        <ul class="contacto-lista">
+          <li th:if="${config.whatsapp()}"><th:block th:text="#{reserva.whatsapp.etiqueta}">WhatsApp:</th:block> <a rel="noopener" target="_blank" th:href="|https://wa.me/${config.whatsapp()}|" th:text="|+${config.whatsapp()}|">WhatsApp</a></li>
+          <li><th:block th:text="#{reserva.telefono.etiqueta}">Teléfono:</th:block> <a href="tel:+5354698462">+53 54698462</a></li>
+        </ul>
+
+        <p th:text="#{reserva.conf.cambiar}">¿Necesita cambiar algo? Díganos su código y lo arreglamos.</p>
+        <p class="cierre" th:text="#{reserva.conf.cierre}">Gracias por elegir la Casita de Tercera. ¡Le esperamos en Costamar!</p>
+        <div class="acciones">
+          <a class="boton boton-secundario" th:href="@{|#{portada.ruta}|}" th:text="#{reserva.volverInicio}">Volver al inicio</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <th:block th:replace="~{fragments/footer :: pie}"></th:block>
+
+  <!-- Diálogo de aceptación: incluye el mismo fragmento de las regulaciones que la página. -->
+  <dialog id="dialogo-reglas" class="dialogo" aria-labelledby="dialogo-titulo">
+    <div class="dialogo-cabecera">
+      <h2 id="dialogo-titulo" th:text="#{reserva.dialogo.titulo}">Regulaciones de la casa para el servicio</h2>
+    </div>
+    <div class="dialogo-cuerpo" tabindex="0" role="region" th:aria-label="#{reserva.dialogo.region}" autofocus>
+      <dl class="dialogo-fechas">
+        <div>
+          <dt id="dialogo-entrada-etiqueta" th:text="#{reserva.entrada}">Entrada</dt>
+          <dd id="dialogo-entrada"></dd>
+        </div>
+        <div id="dialogo-salida-fila">
+          <dt th:text="#{reserva.salida}">Salida</dt>
+          <dd id="dialogo-salida"></dd>
+        </div>
+        <div id="dialogo-noches-fila">
+          <dt th:text="#{reserva.noches}">Cantidad de noches</dt>
+          <dd id="dialogo-noches"></dd>
+        </div>
+        <div>
+          <dt th:text="#{reserva.personas}">Personas</dt>
+          <dd id="dialogo-personas"></dd>
+        </div>
+        <div id="dialogo-habitaciones-fila">
+          <dt th:text="#{reserva.habitaciones}">Habitaciones</dt>
+          <dd id="dialogo-habitaciones"></dd>
+        </div>
+        <div id="dialogo-transporte-fila">
+          <dt th:text="#{reserva.transporte}">Transporte</dt>
+          <dd id="dialogo-transporte"></dd>
+        </div>
+        <div>
+          <dt th:text="#{reserva.precio}">Precio</dt>
+          <dd id="dialogo-precio"></dd>
+        </div>
+      </dl>
+      <p th:text="#{reserva.dialogo.leer}">Lea las regulaciones de la casa antes de confirmar su solicitud:</p>
+      <div th:replace="~{fragments/reglas :: reglas}"></div>
+    </div>
+    <div class="dialogo-pie">
+      <!-- Casilla nativa (no un botón-interruptor) y «Confirmar» siempre activo: si falta la casilla,
+           el error sale junto a ella en vez de un botón apagado sin explicación. -->
+      <label class="casilla casilla-aceptar" for="acepto-reglas">
+        <input type="checkbox" id="acepto-reglas">
+        <span th:text="#{reserva.dialogo.acepto}">He leído y acepto las regulaciones de la casa</span>
+      </label>
+      <p class="campo-error" id="acepto-reglas-error" hidden></p>
+      <p class="dialogo-mensaje" id="dialogo-mensaje" role="status"></p>
+      <div class="dialogo-botones">
+        <button type="button" class="boton boton-principal" id="boton-confirmar" th:text="#{reserva.dialogo.confirmar}">Confirmar reserva</button>
+        <button type="button" class="boton boton-texto" id="boton-cancelar" th:text="#{reserva.dialogo.cancelar}">Cancelar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Volver arriba: lo muestra reserva.js tras desplazar aproximadamente una pantalla. -->
+  <button type="button" class="volver-arriba" id="volver-arriba" th:aria-label="#{reserva.volverArriba}" hidden>
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+      <path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+</body>
+
+</html>

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es" th:lang="${#locale.language}" th:with="base='/sobre-nosotros'" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <th:block th:replace="~{fragments/head :: seo(#{sobre.titulo}, #{sobre.descripcion}, ${#messages.msg('ruta.prefijo') + base})}"></th:block>
+  <th:block th:replace="~{fragments/head :: alternativas}"></th:block>
+  <th:block th:replace="~{fragments/head :: recursos}"></th:block>
+</head>
+
+<body class="con-barra-reservar">
+  <th:block th:replace="~{fragments/header :: cabecera('sobre-nosotros')}"></th:block>
+
+  <main id="contenido" tabindex="-1">
+
+    <!-- Portada: una sola frase de propuesta de valor. -->
+    <section class="portada portada-sobre" aria-labelledby="titulo-sobre">
+      <div class="contenedor contenedor-estrecho">
+        <p class="antetitulo" th:text="#{sobre.antetitulo}">Sobre nosotros</p>
+        <h1 id="titulo-sobre" th:text="#{sobre.h1}">Conozca la Casita de Tercera</h1>
+        <p class="entradilla" th:text="#{sobre.entradilla}">La casa entera, solo para su grupo, en Costamar, La Habana: hasta 6 personas, 2 o 3 habitaciones y la casa para ustedes de 10:00 a 10:00.</p>
+      </div>
+    </section>
+
+    <!-- La casa: lo incluido, con icono + texto (fragments/incluido.html, la misma lista que la portada). -->
+    <section class="seccion beneficios" aria-labelledby="titulo-casa-sobre">
+      <div class="contenedor">
+        <h2 id="titulo-casa-sobre" th:text="#{casa.titulo}">La casa</h2>
+        <p class="entradilla" th:text="#{sobre.incluido}">Todo esto está incluido en el precio.</p>
+        <div th:replace="~{fragments/incluido :: incluido}"></div>
+      </div>
+    </section>
+
+    <!-- Nuestra historia: pendiente de que la escriban los dueños. No se inventa. -->
+    <section class="seccion" aria-labelledby="titulo-historia">
+      <div class="contenedor contenedor-estrecho">
+        <h2 id="titulo-historia" th:text="#{sobre.historia}">Nuestra historia</h2>
+        <p class="pendiente" th:text="#{sobre.historia.pendiente}">[PENDIENTE: historia de la casa y de quienes la atienden]</p>
+      </div>
+    </section>
+
+    <!-- Cómo encontrarnos. Sin mapas incrustados ni scripts externos: solo un enlace. -->
+    <section id="como-llegar" class="seccion" aria-labelledby="titulo-llegar">
+      <div class="contenedor contenedor-estrecho">
+        <h2 id="titulo-llegar" th:text="#{sobre.encontrarnos}">Cómo encontrarnos</h2>
+        <dl class="datos datos-contacto">
+          <div class="dato">
+            <dt th:text="#{sobre.zona}">Zona</dt>
+            <dd th:text="#{sobre.zona.valor}">Costamar, La Habana</dd>
+          </div>
+          <div class="dato">
+            <dt th:text="#{sobre.direccion}">Dirección</dt>
+            <dd th:insert="~{fragments/footer :: direccion}">Dirección</dd>
+          </div>
+          <!-- Aparece cuando el dueño escribe su número en «Servicios y precios». -->
+          <div class="dato" th:if="${config.whatsapp()}">
+            <dt>WhatsApp</dt>
+            <dd><a rel="noopener" target="_blank" th:href="|https://wa.me/${config.whatsapp()}|" th:text="|+${config.whatsapp()}|">WhatsApp</a></dd>
+          </div>
+          <div class="dato">
+            <dt th:text="#{reserva.telefono}">Teléfono</dt>
+            <dd><a href="tel:+5354698462">+53 54698462</a></dd>
+          </div>
+        </dl>
+        <div class="acciones">
+          <!-- TODO: confirmar la dirección y sustituir por el enlace exacto de la ubicación en el mapa. -->
+          <a class="boton boton-secundario" rel="noopener" target="_blank"
+             href="https://www.google.com/maps/search/?api=1&amp;query=Avenida%203era%2016224%2C%20Zona%201%2C%20Alamar%2C%20Habana%20del%20Este%2C%20Cuba">
+            <th:block th:text="#{sobre.comoLlegar}">Cómo llegar</th:block> <span class="solo-lectores" th:text="#{sobre.mapaPestana}">(abre el mapa en otra pestaña)</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final cálido: llamada a la acción, no un pie desnudo. -->
+    <section class="seccion llamada" aria-labelledby="titulo-cierre" data-ocultar-barra>
+      <div class="contenedor contenedor-estrecho">
+        <h2 id="titulo-cierre" th:text="#{sobre.cierre}">Le esperamos en Costamar</h2>
+        <p class="entradilla" th:text="#{sobre.cierre.texto}">Elija sus fechas y vea el precio de su estancia en un momento.</p>
+        <div class="acciones">
+          <a class="boton boton-principal boton-cta" th:href="@{|#{ruta.prefijo}/reserva|}">
+            <span th:text="#{cta.reservar}">Ver fechas y reservar</span>
+            <span class="boton-subtexto" th:text="#{cta.subtexto}">Sin pagar nada ahora</span>
+          </a>
+          <a class="boton boton-secundario" th:href="@{|#{portada.ruta}#contacto|}" th:text="#{sobre.preguntas}">¿Tiene preguntas? Escríbanos</a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <th:block th:replace="~{fragments/footer :: pie}"></th:block>
+  <div th:replace="~{fragments/footer :: barra-reservar}"></div>
+</body>
+
+</html>

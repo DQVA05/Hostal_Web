@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <!-- Recursos comunes del <head>. Cada página pone antes su charset, viewport y el fragmento «seo». -->
+  <th:block th:fragment="recursos">
+    <meta name="color-scheme" content="light dark">
+    <!-- Se ejecuta antes de pintar: aplica el tema guardado (sin destello) y marca que hay JavaScript.
+         Si no hay elección guardada, la hoja de estilos sigue prefers-color-scheme. -->
+    <script>
+      (function () {
+        var raiz = document.documentElement;
+        raiz.classList.add('js');
+        try {
+          var tema = window.localStorage.getItem('tema');
+          if (tema === 'claro' || tema === 'oscuro') {
+            raiz.setAttribute('data-tema', tema);
+          }
+        } catch (e) { /* almacenamiento no disponible: se usa el tema del sistema */ }
+      })();
+    </script>
+    <!-- Servicios que se ofrecen (pasadía, transporte). SIN defer a propósito: marca
+         <html data-pasadia="off" data-transporte="off"> antes de pintar, así lo que el dueño
+         dejó de ofrecer no aparece ni un instante. Es pequeño. Las páginas de error no traen el
+         estado (pueden salir con la base de datos caída). -->
+    <script th:if="${serviciosJson}" th:utext="|window.CASITA_SERVICIOS = ${serviciosJson};|"></script>
+    <script th:src="@{/js/servicios.js}"></script>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/api.js}" defer></script>
+    <script th:src="@{/js/app.js}" defer></script>
+  </th:block>
+
+  <!-- SEO de cada página: título, descripción, canonical y Open Graph.
+       titulo: «<tema> | Casita de Tercera», 60 caracteres como máximo.
+       descripcion: 155 caracteres como máximo, solo datos reales.
+       ruta: la dirección de la página, p. ej. '/reserva'.
+       La dirección de la web sale de SITIO_URL (config/Sitio.java).
+       og:image: la foto de 1200 × 630 px que se ve al compartir el enlace (static/img/casa). -->
+  <th:block th:fragment="seo(titulo, descripcion, ruta)">
+    <title th:text="${titulo}">Casita de Tercera</title>
+    <meta name="description" th:content="${descripcion}">
+    <th:block th:with="dominio=${@sitio.url()}">
+      <link rel="canonical" th:href="${dominio + ruta}">
+      <meta property="og:type" content="website">
+      <meta property="og:site_name" content="Casita de Tercera">
+      <meta property="og:title" th:content="${titulo}">
+      <meta property="og:description" th:content="${descripcion}">
+      <meta property="og:url" th:content="${dominio + ruta}">
+      <meta property="og:locale" th:content="#{og.locale}">
+      <meta property="og:image" th:content="${dominio + '/img/casa/casita-de-tercera-compartir.jpg'}">
+      <meta property="og:image:width" content="1200">
+      <meta property="og:image:height" content="630">
+      <meta property="og:image:alt" th:content="#{foto.portada}">
+    </th:block>
+  </th:block>
+
+  <!-- La misma página en los tres idiomas («base»: su ruta sin prefijo), para que Google muestre a
+       cada visitante la suya. x-default: la española, para el resto de idiomas. -->
+  <th:block th:fragment="alternativas" th:with="dominio=${@sitio.url()}, es=${base == '' ? '/' : base}">
+    <link rel="alternate" hreflang="es" th:href="${dominio + es}">
+    <link rel="alternate" hreflang="en" th:href="${dominio + '/en' + base}">
+    <link rel="alternate" hreflang="fr" th:href="${dominio + '/fr' + base}">
+    <link rel="alternate" hreflang="x-default" th:href="${dominio + es}">
+  </th:block>
+</head>
+</html>

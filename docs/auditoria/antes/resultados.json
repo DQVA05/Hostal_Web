@@ -1,0 +1,1350 @@
+{
+  "fase": "antes",
+  "desbordes": [
+    {
+      "ruta": "/",
+      "estado": "base",
+      "ancho": 320,
+      "tema": "claro",
+      "texto": "200%",
+      "W": 320,
+      "scroll": 536,
+      "fuera": [
+        "span.texto-a-oscuro 241→343",
+        "li 239→388",
+        "a 239→388",
+        "li 388→536",
+        "a 388→536",
+        "div.portada-texto 32→331"
+      ]
+    },
+    {
+      "ruta": "/",
+      "estado": "base",
+      "ancho": 320,
+      "tema": "oscuro",
+      "texto": "200%",
+      "W": 320,
+      "scroll": 536,
+      "fuera": [
+        "span.texto-a-claro 241→329",
+        "li 239→388",
+        "a 239→388",
+        "li 388→536",
+        "a 388→536",
+        "div.portada-texto 32→331"
+      ]
+    },
+    {
+      "ruta": "/reserva",
+      "estado": "base",
+      "ancho": 320,
+      "tema": "claro",
+      "texto": "200%",
+      "W": 320,
+      "scroll": 545,
+      "fuera": [
+        "span.texto-a-oscuro 241→343",
+        "li 239→388",
+        "a 239→388",
+        "li 388→545",
+        "a 388→545",
+        "fieldset.grupo.grupo-fechas 32→379"
+      ]
+    },
+    {
+      "ruta": "/reserva",
+      "estado": "base",
+      "ancho": 320,
+      "tema": "oscuro",
+      "texto": "200%",
+      "W": 320,
+      "scroll": 545,
+      "fuera": [
+        "span.texto-a-claro 241→329",
+        "li 239→388",
+        "a 239→388",
+        "li 388→545",
+        "a 388→545",
+        "fieldset.grupo.grupo-fechas 32→379"
+      ]
+    },
+    {
+      "ruta": "/reserva",
+      "estado": "transporte-y-errores",
+      "ancho": 320,
+      "tema": "claro",
+      "texto": "100%",
+      "W": 320,
+      "scroll": 364,
+      "fuera": [
+        "div#resumen-errores.resumen-errores 0→348",
+        "h2#resumen-errores-titulo 26→326",
+        "ul#resumen-errores-lista 26→326",
+        "li 46→326",
+        "a 46→326",
+        "li 46→326"
+      ]
+    },
+    {
+      "ruta": "/reserva",
+      "estado": "transporte-y-errores",
+      "ancho": 320,
+      "tema": "claro",
+      "texto": "200%",
+      "W": 320,
+      "scroll": 725,
+      "fuera": [
+        "span.texto-a-oscuro 225→327",
+        "li 223→372",
+        "a 223→372",
+        "li 372→529",
+        "a 372→529",
+        "div#resumen-errores.resumen-errores 16→709"
+      ]
+    },
+    {
+      "ruta": "/reserva",
+      "estado": "transporte-y-errores",
+      "ancho": 320,
+      "tema": "oscuro",
+      "texto": "100%",
+      "W": 320,
+      "scroll": 364,
+      "fuera": [
+        "div#resumen-errores.resumen-errores 0→348",
+        "h2#resumen-errores-titulo 26→326",
+        "ul#resumen-errores-lista 26→326",
+        "li 46→326",
+        "a 46→326",
+        "li 46→326"
+      ]
+    },
+    {
+      "ruta": "/reserva",
+      "estado": "transporte-y-errores",
+      "ancho": 320,
+      "tema": "oscuro",
+      "texto": "200%",
+      "W": 320,
+      "scroll": 725,
+      "fuera": [
+        "li 223→372",
+        "a 223→372",
+        "li 372→529",
+        "a 372→529",
+        "div#resumen-errores.resumen-errores 16→709",
+        "h2#resumen-errores-titulo 62→667"
+      ]
+    },
+    {
+      "ruta": "/sobre-nosotros",
+      "estado": "base",
+      "ancho": 320,
+      "tema": "claro",
+      "texto": "200%",
+      "W": 320,
+      "scroll": 543,
+      "fuera": [
+        "span.texto-a-oscuro 241→343",
+        "li 239→395",
+        "a 239→395",
+        "li 395→543",
+        "a 395→543",
+        "section.incluido-grupo 32→466"
+      ]
+    },
+    {
+      "ruta": "/sobre-nosotros",
+      "estado": "base",
+      "ancho": 320,
+      "tema": "oscuro",
+      "texto": "200%",
+      "W": 320,
+      "scroll": 543,
+      "fuera": [
+        "span.texto-a-claro 241→329",
+        "li 239→395",
+        "a 239→395",
+        "li 395→543",
+        "a 395→543",
+        "section.incluido-grupo 32→466"
+      ]
+    },
+    {
+      "ruta": "/no-existe",
+      "estado": "base",
+      "ancho": 320,
+      "tema": "claro",
+      "texto": "200%",
+      "W": 320,
+      "scroll": 536,
+      "fuera": [
+        "span.texto-a-oscuro 241→343",
+        "li 239→388",
+        "a 239→388",
+        "li 388→536",
+        "a 388→536"
+      ]
+    },
+    {
+      "ruta": "/no-existe",
+      "estado": "base",
+      "ancho": 320,
+      "tema": "oscuro",
+      "texto": "200%",
+      "W": 320,
+      "scroll": 536,
+      "fuera": [
+        "span.texto-a-claro 241→329",
+        "li 239→388",
+        "a 239→388",
+        "li 388→536",
+        "a 388→536"
+      ]
+    },
+    {
+      "ruta": "/",
+      "estado": "base",
+      "ancho": 360,
+      "tema": "claro",
+      "texto": "200%",
+      "W": 360,
+      "scroll": 536,
+      "fuera": [
+        "li 239→388",
+        "a 239→388",
+        "li 388→536",
+        "a 388→536",
+        "li.destacado 32→386",
+        "li.destacado 32→386"
+      ]
+    },
+    {
+      "ruta": "/",
+      "estado": "base",
+      "ancho": 360,
+      "tema": "oscuro",
+      "texto": "200%",
+      "W": 360,
+      "scroll": 536,
+      "fuera": [
+        "li 239→388",
+        "a 239→388",
+        "li 388→536",
+        "a 388→536",
+        "li.destacado 32→386",
+        "li.destacado 32→386"
+      ]
+    },
+    {
+      "ruta": "/reserva",
+      "estado": "base",
+      "ancho": 360,
+      "tema": "claro",
+      "texto": "200%",
+      "W": 360,
+      "scroll": 545,
+      "fuera": [
+        "li 239→388",
+        "a 239→388",
+        "li 388→545",
+        "a 388→545",
+        "fieldset.grupo.grupo-fechas 32→379",
+        "legend 32→379"
+      ]
+    },
+    {
+      "ruta": "/reserva",
+      "estado": "base",
+      "ancho": 360,
+      "tema": "oscuro",
+      "texto": "200%",
+      "W": 360,
+      "scroll": 545,
+      "fuera": [
+        "li 239→388",
+        "a 239→388",
+        "li 388→545",
+        "a 388→545",
+        "fieldset.grupo.grupo-fechas 32→379",
+        "legend 32→379"
+      ]
+    },
+    {
+      "ruta": "/reserva",
+      "estado": "transporte-y-errores",
+      "ancho": 360,
+      "tema": "claro",
+      "texto": "100%",
+      "W": 360,
+      "scroll": 364,
+      "fuera": []
+    },
+    {
+      "ruta": "/reserva",
+      "estado": "transporte-y-errores",
+      "ancho": 360,
+      "tema": "claro",
+      "texto": "200%",
+      "W": 360,
+      "scroll": 725,
+      "fuera": [
+        "li 235→384",
+        "a 235→384",
+        "li 384→541",
+        "a 384→541",
+        "div#resumen-errores.resumen-errores 28→721",
+        "h2#resumen-errores-titulo 74→679"
+      ]
+    },
+    {
+      "ruta": "/reserva",
+      "estado": "transporte-y-errores",
+      "ancho": 360,
+      "tema": "oscuro",
+      "texto": "100%",
+      "W": 360,
+      "scroll": 364,
+      "fuera": []
+    },
+    {
+      "ruta": "/reserva",
+      "estado": "transporte-y-errores",
+      "ancho": 360,
+      "tema": "oscuro",
+      "texto": "200%",
+      "W": 360,
+      "scroll": 725,
+      "fuera": [
+        "li 235→384",
+        "a 235→384",
+        "li 384→541",
+        "a 384→541",
+        "div#resumen-errores.resumen-errores 28→721",
+        "h2#resumen-errores-titulo 74→679"
+      ]
+    },
+    {
+      "ruta": "/sobre-nosotros",
+      "estado": "base",
+      "ancho": 360,
+      "tema": "claro",
+      "texto": "200%",
+      "W": 360,
+      "scroll": 543,
+      "fuera": [
+        "li 239→395",
+        "a 239→395",
+        "li 395→543",
+        "a 395→543",
+        "section.incluido-grupo 32→466",
+        "h3#incluido-confort 73→425"
+      ]
+    },
+    {
+      "ruta": "/sobre-nosotros",
+      "estado": "base",
+      "ancho": 360,
+      "tema": "oscuro",
+      "texto": "200%",
+      "W": 360,
+      "scroll": 543,
+      "fuera": [
+        "li 239→395",
+        "a 239→395",
+        "li 395→543",
+        "a 395→543",
+        "section.incluido-grupo 32→466",
+        "h3#incluido-confort 73→425"
+      ]
+    },
+    {
+      "ruta": "/no-existe",
+      "estado": "base",
+      "ancho": 360,
+      "tema": "claro",
+      "texto": "200%",
+      "W": 360,
+      "scroll": 536,
+      "fuera": [
+        "li 239→388",
+        "a 239→388",
+        "li 388→536",
+        "a 388→536"
+      ]
+    },
+    {
+      "ruta": "/no-existe",
+      "estado": "base",
+      "ancho": 360,
+      "tema": "oscuro",
+      "texto": "200%",
+      "W": 360,
+      "scroll": 536,
+      "fuera": [
+        "li 239→388",
+        "a 239→388",
+        "li 388→536",
+        "a 388→536"
+      ]
+    },
+    {
+      "ruta": "/",
+      "estado": "base",
+      "ancho": 390,
+      "tema": "claro",
+      "texto": "200%",
+      "W": 390,
+      "scroll": 536,
+      "fuera": [
+        "li 388→536",
+        "a 388→536",
+        "section.incluido-grupo 32→466",
+        "h3#incluido-confort 73→425",
+        "ul.incluido-lista 73→425",
+        "li 73→425"
+      ]
+    },
+    {
+      "ruta": "/",
+      "estado": "base",
+      "ancho": 390,
+      "tema": "oscuro",
+      "texto": "200%",
+      "W": 390,
+      "scroll": 536,
+      "fuera": [
+        "li 388→536",
+        "a 388→536",
+        "section.incluido-grupo 32→466",
+        "h3#incluido-confort 73→425",
+        "ul.incluido-lista 73→425",
+        "li 73→425"
+      ]
+    },
+    {
+      "ruta": "/reserva",
+      "estado": "base",
+      "ancho": 390,
+      "tema": "claro",
+      "texto": "200%",
+      "W": 390,
+      "scroll": 545,
+      "fuera": [
+        "li 388→545",
+        "a 388→545",
+        "div#calendario.calendario 32→494",
+        "div.calendario-cabecera 41→485",
+        "button#mes-siguiente.calendario-mes 381→477",
+        "span 421→436"
+      ]
+    },
+    {
+      "ruta": "/reserva",
+      "estado": "base",
+      "ancho": 390,
+      "tema": "oscuro",
+      "texto": "200%",
+      "W": 390,
+      "scroll": 545,
+      "fuera": [
+        "li 388→545",
+        "a 388→545",
+        "div#calendario.calendario 32→494",
+        "div.calendario-cabecera 41→485",
+        "button#mes-siguiente.calendario-mes 381→477",
+        "span 421→436"
+      ]
+    },
+    {
+      "ruta": "/reserva",
+      "estado": "transporte-y-errores",
+      "ancho": 390,
+      "tema": "claro",
+      "texto": "200%",
+      "W": 390,
+      "scroll": 725,
+      "fuera": [
+        "li 388→545",
+        "a 388→545",
+        "div#resumen-errores.resumen-errores 32→725",
+        "h2#resumen-errores-titulo 78→683",
+        "ul#resumen-errores-lista 78→683",
+        "li 118→683"
+      ]
+    },
+    {
+      "ruta": "/reserva",
+      "estado": "transporte-y-errores",
+      "ancho": 390,
+      "tema": "oscuro",
+      "texto": "200%",
+      "W": 390,
+      "scroll": 725,
+      "fuera": [
+        "li 388→545",
+        "a 388→545",
+        "div#resumen-errores.resumen-errores 32→725",
+        "h2#resumen-errores-titulo 78→683",
+        "ul#resumen-errores-lista 78→683",
+        "li 118→683"
+      ]
+    },
+    {
+      "ruta": "/sobre-nosotros",
+      "estado": "base",
+      "ancho": 390,
+      "tema": "claro",
+      "texto": "200%",
+      "W": 390,
+      "scroll": 543,
+      "fuera": [
+        "li 239→395",
+        "a 239→395",
+        "li 395→543",
+        "a 395→543",
+        "section.incluido-grupo 32→466",
+        "h3#incluido-confort 73→425"
+      ]
+    },
+    {
+      "ruta": "/sobre-nosotros",
+      "estado": "base",
+      "ancho": 390,
+      "tema": "oscuro",
+      "texto": "200%",
+      "W": 390,
+      "scroll": 543,
+      "fuera": [
+        "li 239→395",
+        "a 239→395",
+        "li 395→543",
+        "a 395→543",
+        "section.incluido-grupo 32→466",
+        "h3#incluido-confort 73→425"
+      ]
+    },
+    {
+      "ruta": "/no-existe",
+      "estado": "base",
+      "ancho": 390,
+      "tema": "claro",
+      "texto": "200%",
+      "W": 390,
+      "scroll": 536,
+      "fuera": [
+        "li 388→536",
+        "a 388→536"
+      ]
+    },
+    {
+      "ruta": "/no-existe",
+      "estado": "base",
+      "ancho": 390,
+      "tema": "oscuro",
+      "texto": "200%",
+      "W": 390,
+      "scroll": 536,
+      "fuera": [
+        "li 388→536",
+        "a 388→536"
+      ]
+    },
+    {
+      "ruta": "/",
+      "estado": "base",
+      "ancho": 768,
+      "tema": "claro",
+      "texto": "200%",
+      "W": 768,
+      "scroll": 1102,
+      "fuera": [
+        "button.boton-tema 939→1035",
+        "svg 964→984",
+        "path 967→981",
+        "span.texto-a-oscuro 1000→1102",
+        "nav.navegacion 196→907",
+        "ul 196→907"
+      ]
+    },
+    {
+      "ruta": "/",
+      "estado": "base",
+      "ancho": 768,
+      "tema": "oscuro",
+      "texto": "200%",
+      "W": 768,
+      "scroll": 1087,
+      "fuera": [
+        "button.boton-tema 939→1035",
+        "svg 964→984",
+        "circle 970→978",
+        "path 965→983",
+        "span.texto-a-claro 1000→1087",
+        "nav.navegacion 196→907"
+      ]
+    },
+    {
+      "ruta": "/reserva",
+      "estado": "base",
+      "ancho": 768,
+      "tema": "claro",
+      "texto": "200%",
+      "W": 768,
+      "scroll": 1112,
+      "fuera": [
+        "button.boton-tema 950→1046",
+        "svg 975→995",
+        "path 978→992",
+        "span.texto-a-oscuro 1011→1112",
+        "nav.navegacion 196→918",
+        "ul 196→918"
+      ]
+    },
+    {
+      "ruta": "/reserva",
+      "estado": "base",
+      "ancho": 768,
+      "tema": "oscuro",
+      "texto": "200%",
+      "W": 768,
+      "scroll": 1098,
+      "fuera": [
+        "button.boton-tema 950→1046",
+        "svg 975→995",
+        "circle 980→989",
+        "path 975→994",
+        "span.texto-a-claro 1011→1098",
+        "nav.navegacion 196→918"
+      ]
+    },
+    {
+      "ruta": "/reserva",
+      "estado": "transporte-y-errores",
+      "ancho": 768,
+      "tema": "claro",
+      "texto": "200%",
+      "W": 768,
+      "scroll": 1112,
+      "fuera": [
+        "button.boton-tema 950→1046",
+        "svg 975→995",
+        "path 978→992",
+        "span.texto-a-oscuro 1011→1112",
+        "nav.navegacion 196→918",
+        "ul 196→918"
+      ]
+    },
+    {
+      "ruta": "/reserva",
+      "estado": "transporte-y-errores",
+      "ancho": 768,
+      "tema": "oscuro",
+      "texto": "200%",
+      "W": 768,
+      "scroll": 1098,
+      "fuera": [
+        "button.boton-tema 950→1046",
+        "svg 975→995",
+        "circle 980→989",
+        "path 975→994",
+        "span.texto-a-claro 1011→1098",
+        "nav.navegacion 196→918"
+      ]
+    },
+    {
+      "ruta": "/sobre-nosotros",
+      "estado": "base",
+      "ancho": 768,
+      "tema": "claro",
+      "texto": "200%",
+      "W": 768,
+      "scroll": 1110,
+      "fuera": [
+        "button.boton-tema 947→1043",
+        "svg 972→992",
+        "path 975→990",
+        "span.texto-a-oscuro 1008→1110",
+        "nav.navegacion 196→915",
+        "ul 196→915"
+      ]
+    },
+    {
+      "ruta": "/sobre-nosotros",
+      "estado": "base",
+      "ancho": 768,
+      "tema": "oscuro",
+      "texto": "200%",
+      "W": 768,
+      "scroll": 1096,
+      "fuera": [
+        "button.boton-tema 947→1043",
+        "svg 972→992",
+        "circle 978→986",
+        "path 973→991",
+        "span.texto-a-claro 1008→1096",
+        "nav.navegacion 196→915"
+      ]
+    },
+    {
+      "ruta": "/no-existe",
+      "estado": "base",
+      "ancho": 768,
+      "tema": "claro",
+      "texto": "200%",
+      "W": 768,
+      "scroll": 1102,
+      "fuera": [
+        "button.boton-tema 939→1035",
+        "svg 964→984",
+        "path 967→981",
+        "span.texto-a-oscuro 1000→1102",
+        "nav.navegacion 196→907",
+        "ul 196→907"
+      ]
+    },
+    {
+      "ruta": "/no-existe",
+      "estado": "base",
+      "ancho": 768,
+      "tema": "oscuro",
+      "texto": "200%",
+      "W": 768,
+      "scroll": 1087,
+      "fuera": [
+        "button.boton-tema 939→1035",
+        "svg 964→984",
+        "circle 970→978",
+        "path 965→983",
+        "span.texto-a-claro 1000→1087",
+        "nav.navegacion 196→907"
+      ]
+    },
+    {
+      "ruta": "/",
+      "estado": "base",
+      "ancho": 1280,
+      "tema": "claro",
+      "texto": "200%",
+      "W": 1280,
+      "scroll": 1462,
+      "fuera": [
+        "section.incluido-grupo 1028→1462",
+        "h3#incluido-comodidades 1069→1421",
+        "ul.incluido-lista 1069→1421",
+        "li 1069→1421",
+        "li 1069→1421",
+        "span 1173→1292"
+      ]
+    },
+    {
+      "ruta": "/",
+      "estado": "base",
+      "ancho": 1280,
+      "tema": "oscuro",
+      "texto": "200%",
+      "W": 1280,
+      "scroll": 1462,
+      "fuera": [
+        "section.incluido-grupo 1028→1462",
+        "h3#incluido-comodidades 1069→1421",
+        "ul.incluido-lista 1069→1421",
+        "li 1069→1421",
+        "li 1069→1421",
+        "span 1173→1292"
+      ]
+    },
+    {
+      "ruta": "/sobre-nosotros",
+      "estado": "base",
+      "ancho": 1280,
+      "tema": "claro",
+      "texto": "200%",
+      "W": 1280,
+      "scroll": 1462,
+      "fuera": [
+        "section.incluido-grupo 1028→1462",
+        "h3#incluido-comodidades 1069→1421",
+        "ul.incluido-lista 1069→1421",
+        "li 1069→1421",
+        "li 1069→1421",
+        "span 1173→1292"
+      ]
+    },
+    {
+      "ruta": "/sobre-nosotros",
+      "estado": "base",
+      "ancho": 1280,
+      "tema": "oscuro",
+      "texto": "200%",
+      "W": 1280,
+      "scroll": 1462,
+      "fuera": [
+        "section.incluido-grupo 1028→1462",
+        "h3#incluido-comodidades 1069→1421",
+        "ul.incluido-lista 1069→1421",
+        "li 1069→1421",
+        "li 1069→1421",
+        "span 1173→1292"
+      ]
+    }
+  ],
+  "pulgar": {
+    "portada-arriba": {
+      "derecha": [
+        {
+          "control": "Casita de Tercera",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Modo oscuro Modo claro",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "La casa",
+          "zona": "dificil",
+          "y": 48
+        },
+        {
+          "control": "Precios",
+          "zona": "dificil",
+          "y": 48
+        },
+        {
+          "control": "Sobre nosotros",
+          "zona": "dificil",
+          "y": 48
+        },
+        {
+          "control": "Reservar",
+          "zona": "dificil",
+          "y": 48
+        },
+        {
+          "control": "Ver fechas libres Vea el precio de su es",
+          "zona": "media",
+          "y": 508
+        },
+        {
+          "control": "Conocer la casa",
+          "zona": "facil",
+          "y": 581
+        }
+      ],
+      "izquierda": [
+        {
+          "control": "Casita de Tercera",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Modo oscuro Modo claro",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "La casa",
+          "zona": "dificil",
+          "y": 48
+        },
+        {
+          "control": "Precios",
+          "zona": "dificil",
+          "y": 48
+        },
+        {
+          "control": "Sobre nosotros",
+          "zona": "dificil",
+          "y": 48
+        },
+        {
+          "control": "Reservar",
+          "zona": "dificil",
+          "y": 48
+        },
+        {
+          "control": "Ver fechas libres Vea el precio de su es",
+          "zona": "media",
+          "y": 508
+        },
+        {
+          "control": "Conocer la casa",
+          "zona": "facil",
+          "y": 581
+        }
+      ]
+    },
+    "portada-la-casa": {
+      "derecha": [
+        {
+          "control": "La casa",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Precios",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Sobre nosotros",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Reservar",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Reservar ahora Parqueo y WiFi incluidos",
+          "zona": "dificil",
+          "y": -37
+        }
+      ],
+      "izquierda": [
+        {
+          "control": "La casa",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Precios",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Sobre nosotros",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Reservar",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Reservar ahora Parqueo y WiFi incluidos",
+          "zona": "dificil",
+          "y": -37
+        }
+      ]
+    },
+    "reserva-arriba": {
+      "derecha": [
+        {
+          "control": "Casita de Tercera",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Modo oscuro Modo claro",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "La casa",
+          "zona": "dificil",
+          "y": 48
+        },
+        {
+          "control": "Precios",
+          "zona": "dificil",
+          "y": 48
+        },
+        {
+          "control": "Sobre nosotros",
+          "zona": "dificil",
+          "y": 48
+        },
+        {
+          "control": "Reservar",
+          "zona": "dificil",
+          "y": 48
+        }
+      ],
+      "izquierda": [
+        {
+          "control": "Casita de Tercera",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Modo oscuro Modo claro",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "La casa",
+          "zona": "dificil",
+          "y": 48
+        },
+        {
+          "control": "Precios",
+          "zona": "dificil",
+          "y": 48
+        },
+        {
+          "control": "Sobre nosotros",
+          "zona": "dificil",
+          "y": 48
+        },
+        {
+          "control": "Reservar",
+          "zona": "dificil",
+          "y": 48
+        }
+      ]
+    },
+    "reserva-calendario": {
+      "derecha": [
+        {
+          "control": "La casa",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Precios",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Sobre nosotros",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Reservar",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "#mes-anterior",
+          "zona": "dificil",
+          "y": 85
+        },
+        {
+          "control": "#mes-siguiente",
+          "zona": "dificil",
+          "y": 85
+        },
+        {
+          "control": "#boton-borrar",
+          "zona": "facil",
+          "y": 803
+        }
+      ],
+      "izquierda": [
+        {
+          "control": "La casa",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Precios",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Sobre nosotros",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Reservar",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "#mes-anterior",
+          "zona": "dificil",
+          "y": 85
+        },
+        {
+          "control": "#mes-siguiente",
+          "zona": "dificil",
+          "y": 85
+        },
+        {
+          "control": "#boton-borrar",
+          "zona": "facil",
+          "y": 803
+        }
+      ]
+    },
+    "reserva-boton": {
+      "derecha": [
+        {
+          "control": "La casa",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Precios",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Sobre nosotros",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Reservar",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "#boton-reservar",
+          "zona": "media",
+          "y": 428
+        },
+        {
+          "control": "+53 54698462",
+          "zona": "facil",
+          "y": 753
+        },
+        {
+          "control": "Sobre nosotros",
+          "zona": "facil",
+          "y": 817
+        },
+        {
+          "control": "#volver-arriba",
+          "zona": "media",
+          "y": 780
+        }
+      ],
+      "izquierda": [
+        {
+          "control": "La casa",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Precios",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Sobre nosotros",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Reservar",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "#boton-reservar",
+          "zona": "media",
+          "y": 428
+        },
+        {
+          "control": "+53 54698462",
+          "zona": "facil",
+          "y": 753
+        },
+        {
+          "control": "Sobre nosotros",
+          "zona": "media",
+          "y": 817
+        },
+        {
+          "control": "#volver-arriba",
+          "zona": "media",
+          "y": 780
+        }
+      ]
+    },
+    "reserva-dialogo": {
+      "derecha": [
+        {
+          "control": "La casa",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Precios",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Sobre nosotros",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Reservar",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "#mes-anterior",
+          "zona": "dificil",
+          "y": 243
+        },
+        {
+          "control": "#mes-siguiente",
+          "zona": "dificil",
+          "y": 243
+        },
+        {
+          "control": "#boton-aceptar",
+          "zona": "facil",
+          "y": 627
+        },
+        {
+          "control": "#boton-confirmar",
+          "zona": "facil",
+          "y": 706
+        },
+        {
+          "control": "#boton-cancelar",
+          "zona": "facil",
+          "y": 763
+        }
+      ],
+      "izquierda": [
+        {
+          "control": "La casa",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Precios",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Sobre nosotros",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "Reservar",
+          "zona": "dificil",
+          "y": 0
+        },
+        {
+          "control": "#mes-anterior",
+          "zona": "dificil",
+          "y": 243
+        },
+        {
+          "control": "#mes-siguiente",
+          "zona": "dificil",
+          "y": 243
+        },
+        {
+          "control": "#boton-aceptar",
+          "zona": "facil",
+          "y": 627
+        },
+        {
+          "control": "#boton-confirmar",
+          "zona": "facil",
+          "y": 706
+        },
+        {
+          "control": "#boton-cancelar",
+          "zona": "facil",
+          "y": 763
+        }
+      ]
+    }
+  },
+  "flujo": [
+    {
+      "paso": "Pulsar la llamada principal de la portada",
+      "ok": true,
+      "dato": "/"
+    },
+    {
+      "paso": "Página de reserva cargada",
+      "ok": true,
+      "dato": "/reserva"
+    },
+    {
+      "paso": "Pulsar «Reservar» sin fechas",
+      "ok": true,
+      "dato": {
+        "deshabilitado": true,
+        "resumenVisible": false,
+        "foco": "BODY"
+      }
+    },
+    {
+      "paso": "Elegir entrada y salida",
+      "ok": true,
+      "dato": {
+        "reservarActivo": true
+      }
+    },
+    {
+      "paso": "Personas, habitaciones y datos",
+      "ok": true,
+      "dato": {
+        "habitacionElegida": true
+      }
+    },
+    {
+      "paso": "Pulsar «Reservar»",
+      "ok": true,
+      "dato": {
+        "dialogo": true
+      }
+    },
+    {
+      "paso": "Confirmar sin aceptar las regulaciones",
+      "ok": true,
+      "dato": {
+        "confirmarDeshabilitado": true,
+        "mensaje": "",
+        "error": null
+      }
+    },
+    {
+      "paso": "Aceptar las regulaciones",
+      "ok": true,
+      "dato": "boton-interruptor"
+    },
+    {
+      "paso": "Confirmar",
+      "ok": true,
+      "dato": true
+    },
+    {
+      "paso": "Solicitud recibida",
+      "ok": true,
+      "dato": {
+        "visible": true,
+        "codigo": "CT-9999"
+      }
+    }
+  ],
+  "medidas": {
+    "reserva": {
+      "calendarioTop": 1254,
+      "reglasAlto": 672,
+      "botonReservarTop": 4587,
+      "altoPagina": 5245,
+      "pantalla": 844
+    },
+    "portada": {
+      "h1": "Hostal en La Habana: la casa entera solo para su grupo",
+      "piscinaEnPrimeraPantalla": false,
+      "ctas": [
+        "Ver fechas libres Vea el precio de su estancia al momento",
+        "Reservar ahora Parqueo y WiFi incluidos",
+        "Elegir mis fechas Climatización y energía solar incluidas",
+        "Reservar Parqueo y WiFi incluidos"
+      ],
+      "alturaPrimeraCTA": 508
+    }
+  }
+}
